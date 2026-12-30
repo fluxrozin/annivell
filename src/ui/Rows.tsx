@@ -29,7 +29,7 @@ export function Group({ title, footer, children }: { title?: string; footer?: st
 type ValueRowProps = {
   label: string;
   value: string;
-  /** 値の前に添える飾りの記号。読み上げには含めない。 */
+  /** 値の後に括弧で添える飾りの記号。読み上げには含めない。 */
   symbol?: string;
   note?: string | undefined;
 };
@@ -46,7 +46,7 @@ export function ValueRow({ label, value, symbol, note }: ValueRowProps) {
       <View style={[styles.line, { rowGap: space(2) }]}>
         <Text style={[styles.label, { color: theme.secondary }]}>{label}</Text>
         <View style={[styles.values, { gap: space(2) }]}>
-          <Text style={[styles.value, { color: theme.text }]}>{symbol !== undefined && `${symbol} `}{value}</Text>
+          <Text style={[styles.value, { color: theme.text }]}>{value}{symbol !== undefined && ` (${symbol})`}</Text>
           {note !== undefined && <Text style={[styles.note, { color: theme.secondary }]}>{note}</Text>}
         </View>
       </View>

@@ -29,7 +29,14 @@
       ],
       "expo-router",
       "expo-localization",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1f6658",
+          "image": "./assets/splash-blank.png"
+        }
+      ]
     ]
   }
 }

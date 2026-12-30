@@ -1,4 +1,4 @@
-import { toEpochDay, type CivilDate } from '../domain/date/index.ts';
+import { japaneseYear, toEpochDay, type CivilDate } from '../domain/date/index.ts';
 import { STRINGS, type Strings } from './strings.ts';
 
 export const LANGUAGE_MODES = ['system', 'ja', 'en'] as const;
@@ -16,6 +16,8 @@ export type I18n = Readonly<{
   /** 2027年1月 */
   yearMonth: (date: CivilDate) => string;
   year: (year: number) => string;
+  /** 平成2年。日本語で表示しているときだけある */
+  japaneseYear: ((date: CivilDate) => string | undefined) | undefined;
 }>;
 
 /** deviceLocales は端末の優先順。日付の並びなど地域ごとの違いは、同じ言語の端末設定があればそれに従う。 */
@@ -40,6 +42,7 @@ export function createI18n(mode: LanguageMode, deviceLocales: readonly string[])
     fullDate: formatter({ year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }),
     yearMonth: formatter({ year: 'numeric', month: 'long' }),
     year: (year) => (language === 'ja' ? `${year}年` : String(year)),
+    japaneseYear: language === 'ja' ? japaneseYear : undefined,
   };
 }
 

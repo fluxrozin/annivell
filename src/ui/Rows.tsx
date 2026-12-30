@@ -33,27 +33,32 @@ type ValueRowProps = {
   symbol?: string;
   note?: string | undefined;
   highlighted?: boolean;
+  /** 電話をかけるなど、値を押したときの動作 */
+  onPress?: (() => void) | undefined;
 };
 
-export function ValueRow({ label, value, symbol, note, highlighted = false }: ValueRowProps) {
+export function ValueRow({ label, value, symbol, note, highlighted = false, onPress }: ValueRowProps) {
   const theme = useTheme();
   const { space, stacked } = useTextScale();
   // 値が下の行へ回るほど文字が大きいときは、見出しと左端をそろえる。
   const align = !stacked && styles.right;
   return (
-    <View
+    <Pressable
       accessible
+      accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityLabel={[label, value, note].filter(Boolean).join(', ')}
-      style={[styles.row, { paddingVertical: space(12) }]}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, { paddingVertical: space(12) }, pressed && { backgroundColor: theme.separator }]}
     >
       <View style={[styles.line, { rowGap: space(2) }]}>
         <Text style={[styles.label, { color: theme.secondary }]}>{label}</Text>
         <View style={[styles.values, { gap: space(2) }]}>
-          <Text style={[styles.value, align, { color: highlighted ? theme.soon : theme.text }]}>{value}{symbol !== undefined && ` (${symbol})`}</Text>
+          <Text style={[styles.value, align, { color: onPress ? theme.accent : highlighted ? theme.soon : theme.text }]}>{value}{symbol !== undefined && ` (${symbol})`}</Text>
           {note !== undefined && <Text style={[styles.note, align, { color: theme.secondary }]}>{note}</Text>}
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -86,19 +91,19 @@ export function ControlRow({ label, children }: { label: string; children: React
 }
 
 /** 別の画面を開く行。 */
-export function NavigationRow({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
+export function NavigationRow({ label, value, onPress }: { label: string; value?: string; onPress: () => void }) {
   const theme = useTheme();
   const { space } = useTextScale();
   return (
     <Pressable
       accessible
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${value}`}
+      accessibilityLabel={value === undefined ? label : `${label}, ${value}`}
       onPress={onPress}
       style={({ pressed }) => [styles.control, { paddingVertical: space(10) }, pressed && { backgroundColor: theme.separator }]}
     >
       <Text style={[styles.action, { color: theme.text }]}>{label}</Text>
-      <Text style={[styles.action, { color: theme.secondary }]}>{value} ›</Text>
+      <Text style={[styles.action, { color: theme.secondary }]}>{value !== undefined && `${value} `}›</Text>
     </Pressable>
   );
 }

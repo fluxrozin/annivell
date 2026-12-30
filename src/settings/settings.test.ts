@@ -4,6 +4,7 @@ import { leadDaysOf, parseSettings, toggleLeadDays } from './settings.ts';
 
 const defaults = {
   languageMode: 'system', appearance: 'system', showContactPhotos: true, leapDayPolicy: 'feb28',
+  showJapaneseYear: true, showZodiac: true, showChineseZodiac: true, showDaysSinceBirth: true, showContactMethods: true,
   birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc',
   anniversaryView: 'elapsed', elapsedOrder: 'desc', upcomingRange: 'year', upcomingOrder: 'asc',
   notifyBirthdays: false, birthdayLeadDays: '1,0', notifyAnniversaries: false, anniversaryLeadDays: '1,0', notifyMinutes: 540,

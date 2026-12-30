@@ -41,6 +41,7 @@ export function SettingsScreen() {
 
         <Group title={s.birthdays}>
           <SwitchRow label={s.showPhotos} value={settings.showContactPhotos} onChange={(showContactPhotos) => update({ showContactPhotos })} />
+          <NavigationRow label={s.personItems} onPress={() => router.push('/settings/person')} />
         </Group>
 
         <Group>

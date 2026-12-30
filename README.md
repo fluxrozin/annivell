@@ -9,7 +9,7 @@
 - `src/domain/`：日付計算、写真の位置の計算、一覧の並べ替え・絞り込み・検索、星座・十二支。React Native に依存しない
 - `src/anniversaries/`：記念日（SQLite）と写真（ファイル）の保存。iPhone の中だけに置く
 - `src/notifications/`：端末内の通知の予約。何をいつ知らせるかの計算は `src/domain/notifications/`
-- `src/contacts/`：連絡先の読み込みと変換。連絡先はアプリ内に保存しない
+- `src/contacts/`：連絡先の読み込みと変換。連絡先はアプリ内に保存しない。電話とメールは、人物の画面を開いたときにその人の分だけを読む
 - `src/settings/`、`src/i18n/`：設定の保存、日英の文言と日付の書式
 - `src/app/`：画面の経路（Expo Router）。中身は `src/screens/`、共通部品は `src/ui/`
 - `.github/workflows/ios-unsigned.yml`：未署名 IPA のビルド（手動実行のみ）
@@ -44,7 +44,7 @@ npm test
 |---|---|---|
 | BD-01〜08 | `domain/people/lists.ts`、`screens/BirthdaysScreen.tsx` | 「N日以内」は今日とN日後の両端を含む |
 | BT-01〜06 | `domain/people/lists.ts`、`screens/BirthdatesScreen.tsx` | 絞り込みは年代別 |
-| PERSON-01〜03 | `screens/PersonScreen.tsx` | 星座は一般的な月日の区切り、十二支は西暦の年 |
+| PERSON-01〜04、07、08 | `screens/PersonScreen.tsx`、`screens/PersonItemsScreen.tsx`、`contacts/useContactMethods.ts` | 星座は一般的な月日の区切り、十二支は西暦の年。和暦は日本語で表示しているときだけ出し、1873年より前は出さない。連絡先はアプリから書き換えず、iOS の連絡先の画面で編集する |
 | AN-01〜09 | `domain/anniversaries/`、`anniversaries/repository.ts`、`screens/Anniversar*Screen.tsx` | 一覧は経過日数と近日の2つ。メモ（AN-11）も含む |
 | AN-10 の一部 | `anniversaries/photos.ts`、`ui/PhotoAnniversary.tsx`、`screens/AnniversaryShareScreen.tsx` | 写真は1件に1枚。記念画像の共有を含む。テーマカラーと表示文言の変更は未実装 |
 | NOT-01〜08、11 | `domain/notifications/`、`notifications/`、`screens/NotificationSettingsScreen.tsx` | 誕生日と記念日で別々に、7日前・前日・当日から選ぶ。個別の設定はオンとオフだけ |
@@ -107,6 +107,9 @@ npm test
 | 一部の連絡先だけ許可 | 設定の「連絡先へのアクセス」に説明が出る。設定アプリで範囲を変えて戻ると反映される。一覧が空のときや検索で見つからないときも説明が出る |
 | 許可しない | 誕生日の2タブに案内が出て、記念日と設定は開ける |
 | 連絡先アプリで編集して戻る | 内容が更新される |
+| 人物の電話とメール | 連絡先に登録した種類の名前で出る。番号を押すと発信の確認、アドレスを押すとメールの作成画面が開く。英字を含む番号は押せない |
+| 「連絡先を開いて編集」 | iOS の連絡先の画面が開き、「閉じる」で戻れる。誕生日を直すと、人物の画面と一覧に反映される。一部の連絡先だけを許可しているときも開く |
+| 人物画面の表示項目 | オフにした項目が消え、再起動後も残る。和暦は日本語で表示しているときだけ、生年月日の下に出る |
 | 表示言語 | 3つの選択肢がすぐに切り替わる |
 | 外観 | 3つの選択肢がすぐに切り替わり、タブバーやメニューも同じ色になる。再起動後も残る。起動画面は外観によらず灰色で、そのまま選んだ外観の画面に変わる（起動画面は iOS がアプリより先に描くため、アプリ内の設定を反映できない） |
 | ダークモード、大きい文字 | 文字が読め、値が切れない |

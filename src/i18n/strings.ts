@@ -46,7 +46,7 @@ const ja = {
 
   loading: '読み込み中',
   permissionTitle: '連絡先の誕生日を表示します',
-  permissionBody: '連絡先に登録された誕生日を読み取り、この iPhone の中だけで使います。外部へ送信することはありません。',
+  permissionBody: '連絡先に登録された誕生日や電話番号などを読み取り、この iPhone の中だけで使います。外部へ送信することはありません。',
   allowContacts: '連絡先へのアクセスを設定',
   deniedTitle: '連絡先へのアクセスがオフです',
   deniedBody: '設定アプリで連絡先へのアクセスを許可すると、誕生日が表示されます。',
@@ -72,6 +72,17 @@ const ja = {
   daysSinceBirth: '生まれてからの日数',
   zodiac: '星座',
   chineseZodiac: '十二支',
+  japaneseYear: '和暦',
+  phone: '電話',
+  email: 'メール',
+  editContact: '連絡先を開いて編集',
+  openFailed: '開けませんでした',
+  personItems: '人物画面の表示項目',
+  phoneAndEmail: '電話とメール',
+  contactLabels: {
+    mobile: '携帯', home: '自宅', work: '勤務先', school: '学校', main: '代表', iPhone: 'iPhone', iCloud: 'iCloud',
+    appleWatch: 'Apple Watch', faxHome: '自宅 FAX', faxWork: '勤務先 FAX', otherFax: 'その他の FAX', pager: 'ポケットベル', other: 'その他',
+  },
 
   add: '記念日を追加',
   edit: '編集',
@@ -242,7 +253,7 @@ const en: Strings = {
 
   loading: 'Loading',
   permissionTitle: 'See the birthdays in your contacts',
-  permissionBody: 'Annivell reads birthdays from your contacts and uses them only on this iPhone. They are never sent anywhere.',
+  permissionBody: 'Annivell reads birthdays, phone numbers, and other details from your contacts and uses them only on this iPhone. They are never sent anywhere.',
   allowContacts: 'Set Up Contacts Access',
   deniedTitle: 'Contacts access is off',
   deniedBody: 'Allow access to contacts in the Settings app to see birthdays.',
@@ -268,6 +279,17 @@ const en: Strings = {
   daysSinceBirth: 'Days since birth',
   zodiac: 'Zodiac sign',
   chineseZodiac: 'Chinese zodiac',
+  japaneseYear: 'Japanese year',
+  phone: 'Phone',
+  email: 'Email',
+  editContact: 'Open and Edit Contact',
+  openFailed: 'Couldn’t open',
+  personItems: 'Details to show',
+  phoneAndEmail: 'Phone and email',
+  contactLabels: {
+    mobile: 'Mobile', home: 'Home', work: 'Work', school: 'School', main: 'Main', iPhone: 'iPhone', iCloud: 'iCloud',
+    appleWatch: 'Apple Watch', faxHome: 'Home fax', faxWork: 'Work fax', otherFax: 'Other fax', pager: 'Pager', other: 'Other',
+  },
 
   add: 'Add Anniversary',
   edit: 'Edit',

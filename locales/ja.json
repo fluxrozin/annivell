@@ -1,4 +1,4 @@
 {
-  "NSContactsUsageDescription": "連絡先の誕生日と年齢をこの端末上で表示するために使用します。外部へ送信することはありません。",
+  "NSContactsUsageDescription": "連絡先の誕生日、年齢、電話番号、メールアドレスをこの端末上で表示するために使用します。外部へ送信することはありません。",
   "NSPhotoLibraryAddUsageDescription": "共有で「画像を保存」を選んだときに、記念画像を写真に追加します。ほかの写真は見ません。"
 }

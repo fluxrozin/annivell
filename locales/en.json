@@ -1,4 +1,4 @@
 {
-  "NSContactsUsageDescription": "Annivell reads your contacts to show birthdays and ages on this device. They are never sent anywhere.",
+  "NSContactsUsageDescription": "Annivell reads your contacts to show birthdays, ages, phone numbers, and email addresses on this device. They are never sent anywhere.",
   "NSPhotoLibraryAddUsageDescription": "Annivell saves an anniversary image to your photo library only when you choose to. It can’t see your other photos."
 }

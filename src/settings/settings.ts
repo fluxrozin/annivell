@@ -27,6 +27,12 @@ export type Settings = Readonly<{
   languageMode: LanguageMode;
   appearance: Appearance;
   showContactPhotos: boolean;
+  /** ここから5つは、人物の画面に出す項目。和暦は日本語で表示しているときだけ */
+  showJapaneseYear: boolean;
+  showZodiac: boolean;
+  showChineseZodiac: boolean;
+  showDaysSinceBirth: boolean;
+  showContactMethods: boolean;
   leapDayPolicy: LeapDayPolicy;
   birthdayRange: DateRange;
   birthdayOrder: SortOrder;
@@ -52,6 +58,11 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   languageMode: LANGUAGE_MODES,
   appearance: APPEARANCES,
   showContactPhotos: [true, false],
+  showJapaneseYear: [true, false],
+  showZodiac: [true, false],
+  showChineseZodiac: [true, false],
+  showDaysSinceBirth: [true, false],
+  showContactMethods: [true, false],
   leapDayPolicy: ['feb28', 'mar1'],
   birthdayRange: ['year', ...DATE_RANGES],
   birthdayOrder: ORDERS,

@@ -1,7 +1,9 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
+import { methodLabel, type ContactMethod } from '../contacts/methods.ts';
+import { openContact, useContactMethods } from '../contacts/useContactMethods.ts';
 import { currentAge, diffDays, knownBirthDate, nextBirthday } from '../domain/date/index.ts';
 import { chineseZodiac, zodiacSign, zodiacSymbol } from '../domain/people/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
@@ -10,7 +12,7 @@ import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import { daysUntilText, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
-import { Group, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { Group, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
@@ -23,6 +25,7 @@ export function PersonScreen() {
   const { mutedPeople, setPersonMuted } = useNotifications();
   const theme = useTheme();
   const { space, avatar } = useTextScale();
+  const { phones, emails } = useContactMethods(id, settings.showContactMethods);
 
   if (contacts.status === 'loading') return <Message title={s.loading} />;
   const person = contacts.status === 'ready' ? contacts.people.find((p) => p.id === id) : undefined;
@@ -33,6 +36,15 @@ export function PersonScreen() {
   const age = currentAge(birth, today, settings.leapDayPolicy);
   const born = knownBirthDate(birth, today);
   const sign = zodiacSign(birth);
+  const showFailure = () => Alert.alert(s.openFailed);
+  const methodRow = ({ id: key, label, value, url }: ContactMethod) => (
+    <ValueRow
+      key={key}
+      label={methodLabel(label, s)}
+      value={value}
+      onPress={url === undefined ? undefined : () => void Linking.openURL(url).catch(showFailure)}
+    />
+  );
 
   return (
     <ScrollView
@@ -62,11 +74,11 @@ export function PersonScreen() {
       <Group>
         {birth.year === undefined
           ? <ValueRow label={s.birthday} value={i18n.monthDay(birth)} note={s.birthYearUnknown} />
-          : <ValueRow label={s.birthDate} value={i18n.fullDate({ ...birth, year: birth.year })} />}
+          : <ValueRow label={s.birthDate} value={i18n.fullDate({ ...birth, year: birth.year })} note={settings.showJapaneseYear ? i18n.japaneseYear?.({ ...birth, year: birth.year }) : undefined} />}
         {age !== undefined && <ValueRow label={s.age} value={s.ageValue(age)} />}
-        {born && <ValueRow label={s.daysSinceBirth} value={s.days(diffDays(born, today))} />}
-        <ValueRow label={s.zodiac} value={s.signs[sign]} symbol={zodiacSymbol(sign)} />
-        {born && <ValueRow label={s.chineseZodiac} value={s.animals[chineseZodiac(born.year)]} />}
+        {born && settings.showDaysSinceBirth && <ValueRow label={s.daysSinceBirth} value={s.days(diffDays(born, today))} />}
+        {settings.showZodiac && <ValueRow label={s.zodiac} value={s.signs[sign]} symbol={zodiacSymbol(sign)} />}
+        {born && settings.showChineseZodiac && <ValueRow label={s.chineseZodiac} value={s.animals[chineseZodiac(born.year)]} />}
       </Group>
 
       <Group>
@@ -74,11 +86,18 @@ export function PersonScreen() {
         {person.organization !== undefined && <ValueRow label={s.organization} value={person.organization} />}
       </Group>
 
+      <Group title={s.phone}>{phones.map(methodRow)}</Group>
+      <Group title={s.email}>{emails.map(methodRow)}</Group>
+
       {settings.notifyBirthdays && (
         <Group>
           <SwitchRow label={s.notify} value={!mutedPeople.has(person.id)} onChange={(on) => setPersonMuted(person.id, !on)} />
         </Group>
       )}
+
+      <Group>
+        <LinkRow label={s.editContact} onPress={() => void openContact(person.id, s.close).catch(showFailure)} />
+      </Group>
     </ScrollView>
   );
 }

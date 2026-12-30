@@ -3,8 +3,10 @@
     "name": "Annivell",
     "slug": "annivell",
     "scheme": "annivell",
-    "version": "0.1.0",
-    "platforms": ["ios"],
+    "version": "0.2.0",
+    "platforms": [
+      "ios"
+    ],
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "locales": {
@@ -21,8 +23,13 @@
     "plugins": [
       [
         "expo-contacts",
-        { "contactsPermission": "Annivell reads your contacts to show birthdays and ages on this device. They are never sent anywhere." }
-      ]
+        {
+          "contactsPermission": "Annivell reads your contacts to show birthdays and ages on this device. They are never sent anywhere."
+        }
+      ],
+      "expo-router",
+      "expo-localization",
+      "expo-sqlite"
     ]
   }
 }

@@ -1,0 +1,53 @@
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { NativeTabs } from 'expo-router/native-tabs';
+import { StatusBar } from 'expo-status-bar';
+import { useMemo } from 'react';
+import { useColorScheme } from 'react-native';
+
+import { ContactsProvider } from '../contacts/ContactsProvider.tsx';
+import { SettingsProvider, useSettings } from '../settings/SettingsProvider.tsx';
+import { useTheme } from '../ui/theme.ts';
+
+export default function RootLayout() {
+  return (
+    <SettingsProvider>
+      <ContactsProvider>
+        <StatusBar style="auto" />
+        <Tabs />
+      </ContactsProvider>
+    </SettingsProvider>
+  );
+}
+
+function Tabs() {
+  const { s } = useSettings().i18n;
+  const theme = useTheme();
+  const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
+  // 見出しやタブバーなど、ナビゲーション側の色もライト/ダークに合わせる。
+  const navigationTheme = useMemo(() => ({
+    ...base,
+    colors: { ...base.colors, primary: theme.accent, background: theme.background, card: theme.background, text: theme.text, border: theme.separator },
+  }), [base, theme]);
+  return (
+    <ThemeProvider value={navigationTheme}>
+      <NativeTabs tintColor={theme.accent}>
+        <NativeTabs.Trigger name="(birthdays)">
+          <NativeTabs.Trigger.Icon sf="gift" />
+          <NativeTabs.Trigger.Label>{s.birthdays}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="birthdates">
+          <NativeTabs.Trigger.Icon sf="person.2" />
+          <NativeTabs.Trigger.Label>{s.birthdates}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="anniversaries">
+          <NativeTabs.Trigger.Icon sf="heart" />
+          <NativeTabs.Trigger.Label>{s.anniversaries}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="settings">
+          <NativeTabs.Trigger.Icon sf="gearshape" />
+          <NativeTabs.Trigger.Label>{s.settings}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+      </NativeTabs>
+    </ThemeProvider>
+  );
+}

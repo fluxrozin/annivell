@@ -1,0 +1,39 @@
+import type { LeapDayPolicy } from '../domain/date/index.ts';
+import { BIRTHDAY_RANGES, type BirthdayRange, type SortOrder } from '../domain/people/index.ts';
+import { LANGUAGE_MODES, type LanguageMode } from '../i18n/i18n.ts';
+
+export type Settings = Readonly<{
+  languageMode: LanguageMode;
+  showContactPhotos: boolean;
+  leapDayPolicy: LeapDayPolicy;
+  birthdayRange: BirthdayRange;
+  birthdayOrder: SortOrder;
+  birthdateOrder: SortOrder;
+}>;
+
+const ORDERS = ['asc', 'desc'] as const;
+
+/** 項目ごとの、受け付ける値の一覧。先頭が既定値。 */
+const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Settings[K][]] } = {
+  languageMode: LANGUAGE_MODES,
+  showContactPhotos: [true, false],
+  leapDayPolicy: ['feb28', 'mar1'],
+  birthdayRange: ['year', ...BIRTHDAY_RANGES],
+  birthdayOrder: ORDERS,
+  birthdateOrder: ORDERS,
+};
+
+/** 保存された内容を読む。壊れている項目や知らない値は、その項目だけ既定値に戻す。 */
+export function parseSettings(json: string | null): Settings {
+  let saved: Record<string, unknown> = {};
+  try {
+    const value: unknown = json === null ? {} : JSON.parse(json);
+    if (typeof value === 'object' && value !== null) saved = value as Record<string, unknown>;
+  } catch {
+    // 読めない内容は既定値で置き換える
+  }
+  return Object.fromEntries(
+    Object.entries(ALLOWED).map(([key, allowed]) =>
+      [key, (allowed as readonly unknown[]).includes(saved[key]) ? saved[key] : allowed[0]]),
+  ) as Settings;
+}

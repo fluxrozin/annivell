@@ -1,0 +1,54 @@
+import { isValidBirthDate, type BirthDate } from '../domain/date/index.ts';
+import type { Person } from '../domain/people/index.ts';
+
+type RawDate = { year?: number | null; month: number; day: number };
+
+/** expo-contacts が返す項目のうち、一覧と詳細で使うもの。 */
+export type RawContact = Readonly<{
+  id: string;
+  fullName?: string | null | undefined;
+  company?: string | null | undefined;
+  phoneticFamilyName?: string | null | undefined;
+  phoneticGivenName?: string | null | undefined;
+  nickname?: string | null | undefined;
+  birthday?: RawDate | null | undefined;
+  nonGregorianBirthday?: RawDate | null | undefined;
+}>;
+
+/** 生年なしの誕生日を保存するために、Apple などが仮に入れる年。実際の生年として扱わない。 */
+const PLACEHOLDER_YEAR = 1604;
+
+/** 生年不明を保ったまま変換する。暦にない日付なら undefined。 */
+export function toBirthDate({ year, month, day }: RawDate): BirthDate | undefined {
+  const birth: BirthDate = year == null || year === PLACEHOLDER_YEAR ? { month, day } : { year, month, day };
+  return isValidBirthDate(birth) ? birth : undefined;
+}
+
+export type LoadedPeople = Readonly<{
+  people: readonly Person[];
+  /** 誕生日はあるが表示できない件数（グレゴリオ暦以外だけ、または不正な日付）。推測で変換しない。 */
+  unsupportedCount: number;
+}>;
+
+export function toPeople(contacts: readonly RawContact[]): LoadedPeople {
+  const people: Person[] = [];
+  let unsupportedCount = 0;
+  for (const c of contacts) {
+    const birth = c.birthday ? toBirthDate(c.birthday) : undefined;
+    if (birth) {
+      people.push({
+        id: c.id,
+        name: text(c.fullName),
+        organization: text(c.company),
+        phoneticName: text([c.phoneticFamilyName, c.phoneticGivenName].filter(Boolean).join(' ')),
+        nickname: text(c.nickname),
+        birth,
+      });
+    } else if (c.birthday || c.nonGregorianBirthday) {
+      unsupportedCount++;
+    }
+  }
+  return { people, unsupportedCount };
+}
+
+const text = (value: string | null | undefined): string | undefined => value?.trim() || undefined;

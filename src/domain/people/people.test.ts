@@ -1,0 +1,145 @@
+// 人物・日付はすべて架空。
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { civilDate, type BirthDate } from '../date/index.ts';
+import {
+  birthdateSections, birthdaySections, birthDecades, chineseZodiac, normalizeForSearch, searchPeople, zodiacSign,
+  type Person,
+} from './index.ts';
+
+const today = civilDate(2026, 12, 30);
+const person = (id: string, birth: BirthDate, rest: Partial<Person> = {}): Person => ({
+  id, birth, name: id, organization: undefined, phoneticName: undefined, nickname: undefined, ...rest,
+});
+const ids = (sections: readonly { data: readonly { person: Person }[] }[]) =>
+  sections.map((s) => s.data.map((i) => i.person.id));
+const birthdays = { range: 'year', order: 'asc', query: '', leapDayPolicy: 'feb28' } as const;
+const birthdates = { order: 'asc', query: '', decade: undefined, leapDayPolicy: 'feb28' } as const;
+
+test('誕生日：次回の年月でまとめ、昇順・降順を切り替える', () => {
+  const people = [
+    person('dec29', { year: 1990, month: 12, day: 29 }),
+    person('jan', { month: 1, day: 5 }),
+    person('today', { year: 2000, month: 12, day: 30 }),
+    person('dec31', { month: 12, day: 31 }),
+  ];
+  const asc = birthdaySections(people, today, birthdays);
+  assert.deepEqual(ids(asc), [['today', 'dec31'], ['jan'], ['dec29']]);
+  assert.deepEqual(asc.map((s) => s.key), ['2026-12', '2027-1', '2027-12']);
+  assert.deepEqual(ids(birthdaySections(people, today, { ...birthdays, order: 'desc' })), [['dec29'], ['jan'], ['dec31', 'today']]);
+});
+
+test('誕生日：期間は両端を含む', () => {
+  const people = [
+    person('d0', { month: 12, day: 30 }), person('d7', { month: 1, day: 6 }), person('d8', { month: 1, day: 7 }),
+    person('d30', { month: 1, day: 29 }), person('d31', { month: 1, day: 30 }),
+    person('d90', { month: 3, day: 30 }), person('d91', { month: 3, day: 31 }), person('d364', { month: 12, day: 29 }),
+  ];
+  const within = (range: 'days7' | 'days30' | 'days90' | 'year') =>
+    ids(birthdaySections(people, today, { ...birthdays, range })).flat();
+  assert.deepEqual(within('days7'), ['d0', 'd7']);
+  assert.deepEqual(within('days30'), ['d0', 'd7', 'd8', 'd30']);
+  assert.deepEqual(within('days90'), ['d0', 'd7', 'd8', 'd30', 'd31', 'd90']);
+  assert.equal(within('year').length, 8);
+});
+
+test('誕生日：2月29日に見ても、2月28日生まれが1年間から漏れない', () => {
+  const people = [person('a', { month: 2, day: 28 }), person('b', { month: 2, day: 29 })];
+  assert.deepEqual(ids(birthdaySections(people, civilDate(2028, 2, 29), birthdays)), [['b'], ['a']]);
+});
+
+test('同じ日は、ふりがな・氏名・IDの順で、並び順や入力順によらず安定する', () => {
+  const birth = { year: 1990, month: 1, day: 5 };
+  const people = [
+    person('3', birth, { name: '同名' }), person('1', birth, { name: '同名' }),
+    person('2', birth, { name: '山田', phoneticName: 'やまだ' }), person('4', birth, { name: '青木', phoneticName: 'アオキ' }),
+  ];
+  const expected = ids(birthdaySections(people, today, birthdays));
+  assert.deepEqual(expected[0]!.filter((id) => id === '4' || id === '2'), ['4', '2']);
+  assert.ok(expected[0]!.indexOf('1') < expected[0]!.indexOf('3'));
+  assert.deepEqual(ids(birthdaySections([...people].reverse(), today, birthdays)), expected);
+  assert.deepEqual(ids(birthdaySections(people, today, { ...birthdays, order: 'desc' })), expected);
+  assert.deepEqual(ids(birthdateSections(people, today, { ...birthdates, order: 'desc' })), expected);
+});
+
+test('生年月日：年でまとめ、同じ年齢でも生年月日順。生年不明は常に最後', () => {
+  const people = [
+    person('unknownMay', { month: 5, day: 1 }), person('unknownJan', { month: 1, day: 1 }),
+    person('nov90', { year: 1990, month: 11, day: 2 }), person('feb90', { year: 1990, month: 2, day: 3 }),
+    person('y85', { year: 1985, month: 12, day: 31 }),
+  ];
+  const asc = birthdateSections(people, today, birthdates);
+  assert.deepEqual(ids(asc), [['y85'], ['feb90', 'nov90'], ['unknownJan', 'unknownMay']]);
+  assert.deepEqual(asc.map((s) => s.year), [1985, 1990, undefined]);
+  assert.deepEqual(asc[0]!.data[0]!.age, 40);
+  assert.equal(asc[2]!.data[0]!.age, undefined);
+  assert.deepEqual(ids(birthdateSections(people, today, { ...birthdates, order: 'desc' })), [['nov90', 'feb90'], ['y85'], ['unknownJan', 'unknownMay']]);
+});
+
+test('生年月日：年代で絞り込む', () => {
+  const people = [
+    person('a', { year: 1989, month: 1, day: 1 }), person('b', { year: 1990, month: 1, day: 1 }),
+    person('c', { year: 1999, month: 1, day: 1 }), person('d', { month: 1, day: 1 }),
+  ];
+  assert.deepEqual(birthDecades(people), [1980, 1990]);
+  assert.deepEqual(ids(birthdateSections(people, today, { ...birthdates, decade: 1990 })), [['b'], ['c']]);
+});
+
+test('検索：かな・全半角・大小文字・アクセント・空白の違いを吸収する', () => {
+  const birth = { month: 1, day: 1 };
+  const people = [
+    person('1', birth, { name: '架空 太郎', phoneticName: 'カクウ タロウ', nickname: 'たろちゃん' }),
+    person('2', birth, { name: 'Zoë Example' }),
+    person('3', birth, { name: undefined, organization: 'サンプル商店' }),
+    person('4', birth, { name: 'ハナ' }),
+  ];
+  const find = (q: string) => searchPeople(people, q).map((p) => p.id);
+  assert.deepEqual(find('かくう'), ['1']);
+  assert.deepEqual(find('ｶｸｳ'), ['1']);
+  assert.deepEqual(find('たろう　かくう'), ['1']);
+  assert.deepEqual(find('架空太郎'), ['1']);
+  assert.deepEqual(find('タロチャン'), ['1']);
+  assert.deepEqual(find('ZOE'), ['2']);
+  assert.deepEqual(find('ｅｘａｍｐｌｅ'), ['2']);
+  assert.deepEqual(find('さんぷる'), ['3']);
+  assert.deepEqual(find('ばな'), []);
+  assert.deepEqual(find('  '), ['1', '2', '3', '4']);
+  assert.equal(normalizeForSearch('ガ'), 'が');
+});
+
+test('検索と期間を併用する', () => {
+  const people = [person('sora', { month: 1, day: 1 }), person('soraFar', { month: 6, day: 1 }), person('umi', { month: 1, day: 2 })];
+  assert.deepEqual(ids(birthdaySections(people, today, { ...birthdays, range: 'days7', query: 'SORA' })), [['sora']]);
+});
+
+test('星座の境界', () => {
+  const sign = (month: number, day: number) => zodiacSign({ month, day });
+  const starts = [
+    [1, 20, 'aquarius', 'capricorn'], [2, 19, 'pisces', 'aquarius'], [3, 21, 'aries', 'pisces'], [4, 20, 'taurus', 'aries'],
+    [5, 21, 'gemini', 'taurus'], [6, 22, 'cancer', 'gemini'], [7, 23, 'leo', 'cancer'], [8, 23, 'virgo', 'leo'],
+    [9, 23, 'libra', 'virgo'], [10, 24, 'scorpio', 'libra'], [11, 23, 'sagittarius', 'scorpio'], [12, 22, 'capricorn', 'sagittarius'],
+  ] as const;
+  for (const [month, day, from, before] of starts) {
+    assert.equal(sign(month, day), from);
+    assert.equal(sign(month, day - 1), before);
+  }
+  assert.equal(sign(12, 31), 'capricorn');
+  assert.equal(sign(1, 1), 'capricorn');
+});
+
+test('十二支は西暦の年で決まる', () => {
+  assert.equal(chineseZodiac(2020), 'rat');
+  assert.equal(chineseZodiac(2026), 'horse');
+  assert.equal(chineseZodiac(2031), 'boar');
+  assert.equal(chineseZodiac(1), 'rooster');
+});
+
+test('5,000人でも一覧の計算が実用的な速さで終わる', () => {
+  const people = Array.from({ length: 5000 }, (_, i) =>
+    person(`p${i}`, { year: 1940 + (i % 80), month: (i % 12) + 1, day: (i % 28) + 1 }, { name: `架空 ${i % 700}`, phoneticName: `カクウ ${i % 700}` }));
+  const started = performance.now();
+  assert.equal(ids(birthdaySections(people, today, birthdays)).flat().length, 5000);
+  birthdateSections(people, today, birthdates);
+  birthdaySections(people, today, { ...birthdays, query: 'かくう 1' });
+  assert.ok(performance.now() - started < 2000);
+});

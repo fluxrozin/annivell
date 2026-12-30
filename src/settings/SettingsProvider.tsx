@@ -1,0 +1,47 @@
+import { useLocales } from 'expo-localization';
+import Storage from 'expo-sqlite/kv-store';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+
+import { createI18n, type I18n } from '../i18n/i18n.ts';
+import { parseSettings, type Settings } from './settings.ts';
+
+const STORAGE_KEY = 'settings';
+
+type Value = Readonly<{ settings: Settings; update: (change: Partial<Settings>) => void; i18n: I18n }>;
+
+const SettingsContext = createContext<Value | undefined>(undefined);
+
+function load(): Settings {
+  try {
+    return parseSettings(Storage.getItemSync(STORAGE_KEY));
+  } catch {
+    return parseSettings(null);
+  }
+}
+
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState(load);
+  const locales = useLocales();
+
+  const update = useCallback((change: Partial<Settings>) => {
+    setSettings((current) => {
+      const next = { ...current, ...change };
+      // 保存できなくても、起動中の表示には反映する。
+      Storage.setItemAsync(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  const i18n = useMemo(
+    () => createI18n(settings.languageMode, locales.map((l) => l.languageTag)),
+    [settings.languageMode, locales],
+  );
+  const value = useMemo(() => ({ settings, update, i18n }), [settings, update, i18n]);
+  return <SettingsContext value={value}>{children}</SettingsContext>;
+}
+
+export function useSettings(): Value {
+  const value = useContext(SettingsContext);
+  if (!value) throw new Error('SettingsProvider is missing');
+  return value;
+}

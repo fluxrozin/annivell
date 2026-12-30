@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { civilDate, type BirthDate } from '../date/index.ts';
 import {
-  birthdateSections, birthdaySections, birthDecades, chineseZodiac, searchPeople, zodiacSign, zodiacSymbol, ZODIAC_SIGNS,
+  birthdateSections, birthdaySections, birthDecades, searchPeople, sexagenaryYear, zodiacSign, zodiacSymbol, ZODIAC_SIGNS,
   type Person,
 } from './index.ts';
 import { normalizeForSearch } from '../search.ts';
@@ -135,11 +135,9 @@ test('星座の境界', () => {
   assert.equal(sign(1, 1), 'capricorn');
 });
 
-test('十二支は西暦の年で決まる', () => {
-  assert.equal(chineseZodiac(2020), 'rat');
-  assert.equal(chineseZodiac(2026), 'horse');
-  assert.equal(chineseZodiac(2031), 'boar');
-  assert.equal(chineseZodiac(1), 'rooster');
+test('干支は西暦の年で決まり、60年で一巡する', () => {
+  assert.deepEqual([1984, 2020, 2026, 2043, 2044].map(sexagenaryYear), [0, 36, 42, 59, 0]);
+  assert.equal(sexagenaryYear(1), 57);
 });
 
 test('5,000人でも一覧の計算が実用的な速さで終わる', () => {

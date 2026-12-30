@@ -20,3 +20,11 @@ export function japaneseYear(date: CivilDate): string | undefined {
   const year = date.year - era[1].year + 1;
   return `${era[0]}${year === 1 ? '元' : year}年`;
 }
+
+const MONTH_NAMES = ['睦月', '如月', '弥生', '卯月', '皐月', '水無月', '文月', '葉月', '長月', '神無月', '霜月', '師走'];
+
+/** 「平成2年 皐月」。和風月名は旧暦の月の名前だが、今の慣習どおり新暦の月にそのまま当てる。 */
+export function japaneseYearMonth(date: CivilDate): string | undefined {
+  const year = japaneseYear(date);
+  return year && `${year} ${MONTH_NAMES[date.month - 1]}`;
+}

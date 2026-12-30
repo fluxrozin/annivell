@@ -22,8 +22,8 @@ const plan = (input: Partial<NoticePlanInput>) => planNotices({
 });
 const days = (input: Partial<NoticePlanInput>) =>
   plan(input).map(({ date, notices }) => `${date.year}-${date.month}-${date.day} ${notices.map((n) => n.daysUntil).join()}`);
-const notify = (input: Partial<NoticePlanInput>, language: 'ja' | 'en' = 'ja') =>
-  plan(input).map((notice) => toNotification(notice, 570, STRINGS[language]));
+const notify = (input: Partial<NoticePlanInput>, language: 'ja' | 'en' = 'ja', preferNickname = false) =>
+  plan(input).map((notice) => toNotification(notice, 570, preferNickname, STRINGS[language]));
 
 test('誕生日の前日と当日を、年をまたいで2年先まで予定する', () => {
   assert.deepEqual(days({ people: [person('a', { month: 1, day: 1 })] }),
@@ -124,4 +124,13 @@ test('続けて変えたときは、最後の内容になる。失敗しても�
   fail = false;
   await flaky([note('e')]);
   assert.deepEqual([...pending.keys()], ['e']);
+});
+
+test('ニックネームを優先すると、登録のある人だけ通知の名前が変わる', () => {
+  const birth = { month: 12, day: 30 };
+  const titles = (people: Person[], prefer: boolean) => notify({ people, birthdayLeadDays: [0] }, 'ja', prefer)[0]?.title;
+  const nicknamed = { ...person('架空 太郎', birth), nickname: 'たろちゃん' };
+  assert.equal(titles([nicknamed], true), 'たろちゃん');
+  assert.equal(titles([nicknamed], false), '架空 太郎');
+  assert.equal(titles([person('架空 花子', birth)], true), '架空 花子');
 });

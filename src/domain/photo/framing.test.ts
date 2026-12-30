@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  applyGesture, gestureBetween, initialFraming, MAX_ZOOM, parseFraming, placePhoto, snapRotation, turnRight,
+  applyGesture, initialFraming, MAX_ZOOM, parseFraming, placePhoto, roundTilt, splitRotation, withRotation,
   type PhotoFraming, type Point, type Size,
 } from './framing.ts';
 
@@ -35,15 +35,15 @@ test('最初は写真の中央を、枠をちょうど覆う大きさで見せ�
   assert.deepEqual(placePhoto(initialFraming(0.25), square), { width: 400, height: 1600, translateX: 0, translateY: 0, rotation: 0 });
 });
 
-test('指の下の写真の位置が、移動・拡大・回転の後も指の下に残る', () => {
+test('指の下の写真の位置が、移動・拡大の後も指の下に残る', () => {
   const start = { ...initialFraming(1.5), zoom: 2, rotation: 10 };
   const from = { x: 60, y: -90 };
   const to = { x: 75, y: -70 };
-  const moved = applyGesture(start, screen, { from, to, scale: 1.2, rotation: 7 });
+  const moved = applyGesture(start, screen, { from, to, scale: 1.2 });
   const [a, b] = [photoAt(start, screen, from), photoAt(moved, screen, to)];
   near(a.x, b.x);
   near(a.y, b.y);
-  near(moved.rotation, 17);
+  near(moved.rotation, 10);
 });
 
 test('どう動かしても隙間ができず、拡大は範囲に収まる。形の違う枠でも同じ', () => {
@@ -56,8 +56,8 @@ test('どう動かしても隙間ができず、拡大は範囲に収まる。�
     let framing = initialFraming(aspect);
     for (let i = 0; i < 300; i += 1) {
       const point = () => ({ x: random(-200, 200), y: random(-400, 400) });
-      framing = applyGesture(framing, screen, { from: point(), to: point(), scale: random(0.5, 2), rotation: random(-60, 60) });
-      if (i % 20 === 0) framing = turnRight(framing, screen);
+      framing = applyGesture(framing, screen, { from: point(), to: point(), scale: random(0.5, 2) });
+      framing = withRotation(framing, screen, framing.rotation + random(-60, 60));
       assert.ok(framing.zoom >= 1 && framing.zoom <= MAX_ZOOM && Math.abs(framing.rotation) <= 180);
       assertCovered(framing, screen);
       assertCovered(framing, square);
@@ -65,20 +65,26 @@ test('どう動かしても隙間ができず、拡大は範囲に収まる。�
   }
 });
 
-test('指の動きから、移動・拡大・回転を求める', () => {
-  const p = (x: number, y: number) => ({ x, y });
-  assert.deepEqual(gestureBetween([p(0, 0)], [p(5, 6)]), { from: p(0, 0), to: p(5, 6), scale: 1, rotation: 0 });
-  assert.deepEqual(gestureBetween([p(-10, 0), p(10, 0)], [p(0, -20), p(0, 20)]), { from: p(0, 0), to: p(0, 0), scale: 2, rotation: 90 });
-  near(gestureBetween([p(0, 0), p(-10, 1)], [p(0, 0), p(-10, -1)])?.rotation ?? NaN, 2 * (Math.atan(0.1) * 180) / Math.PI); // ±180度をまたぐ
-  assert.equal(gestureBetween([p(0, 0)], [p(0, 0), p(1, 1)]), undefined);
+test('枠の中央を軸に傾け、元の向きに戻せば元の見え方に戻る', () => {
+  const start = { ...initialFraming(1.5), x: 0.45, zoom: 3 };
+  const tilted = withRotation(start, screen, 12.3);
+  const [a, b] = [photoAt(start, screen, { x: 0, y: 0 }), photoAt(tilted, screen, { x: 0, y: 0 })];
+  near(a.x, b.x);
+  near(a.y, b.y);
+  assert.deepEqual(withRotation(tilted, screen, 0), start);
+  near(withRotation(start, screen, 270).rotation, -90);
 });
 
-test('まっすぐに近ければそろえ、ボタンでは次の直角へ回す', () => {
-  const at = (rotation: number) => ({ ...initialFraming(1), rotation });
-  assert.deepEqual([3, 5, 88, -177].map((r) => Math.abs(snapRotation(at(r), screen).rotation)), [0, 5, 90, 180]);
-  assert.equal(turnRight(at(0), screen).rotation, 90);
-  assert.equal(turnRight(at(20), screen).rotation, 90);
-  assert.equal(Math.abs(turnRight(at(-90), screen).rotation), 0);
+test('向きを、90度ごとの回転と傾きに分ける', () => {
+  for (const [rotation, quarter, tilt] of [[0, 0, 0], [3, 0, 3], [88, 90, -2], [-100, -90, -10], [178, 180, -2]] as const) {
+    const split = splitRotation(rotation);
+    near(split.quarter, quarter);
+    near(split.tilt, tilt);
+  }
+});
+
+test('傾きは0.1度単位で、前後45度まで。0の近くだけそろえる', () => {
+  assert.deepEqual([0.4, -0.5, 0.6, 1.04, -3.26, 60, -60].map(roundTilt), [0, 0, 0.6, 1, -3.3, 45, -45]);
 });
 
 test('保存した位置を読む。空や壊れた値は null', () => {

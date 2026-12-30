@@ -100,7 +100,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [refreshPermission]);
 
   const {
-    notifyBirthdays, birthdayLeadDays, notifyAnniversaries, anniversaryLeadDays, notifyMinutes, leapDayPolicy,
+    notifyBirthdays, birthdayLeadDays, notifyAnniversaries, anniversaryLeadDays, notifyMinutes, leapDayPolicy, preferNickname,
   } = settings;
 
   const planned = useMemo((): readonly PlannedNotification[] | undefined => {
@@ -118,11 +118,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       anniversaryLeadDays: leadDaysOf(anniversaryLeadDays),
       from: passed ? addDays(localToday(), 1) : localToday(),
       leapDayPolicy,
-    }).map((notice) => toNotification(notice, notifyMinutes, s));
+    }).map((notice) => toNotification(notice, notifyMinutes, preferNickname, s));
     // today は、日付が変わったときに計算し直すために見る。
   }, [
     permission, contacts, anniversaries, mutedPeople, today, s,
-    notifyBirthdays, birthdayLeadDays, notifyAnniversaries, anniversaryLeadDays, notifyMinutes, leapDayPolicy,
+    notifyBirthdays, birthdayLeadDays, notifyAnniversaries, anniversaryLeadDays, notifyMinutes, leapDayPolicy, preferNickname,
   ]);
 
   useEffect(() => {

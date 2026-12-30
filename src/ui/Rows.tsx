@@ -137,11 +137,13 @@ type InputRowProps = Omit<TextInputProps, 'style'> & Readonly<{
   /** 省くと、欄の幅いっぱいを入力に使う */
   label?: string;
   name: string;
+  /** 入力した値のすぐ後ろに出す単位。空欄のときは出さない */
+  unit?: string;
   error?: string | undefined;
 }>;
 
 /** 文字の入力欄。name は読み上げ用の名前。 */
-export function InputRow({ label, name, error, multiline = false, ...input }: InputRowProps) {
+export function InputRow({ label, name, unit, error, multiline = false, ...input }: InputRowProps) {
   const theme = useTheme();
   const { space } = useTextScale();
   return (
@@ -158,6 +160,8 @@ export function InputRow({ label, name, error, multiline = false, ...input }: In
             styles.field, { color: theme.text }, label !== undefined && styles.fieldRight, multiline && { minHeight: space(88) },
           ]}
         />
+        {unit !== undefined && !!input.value &&
+          <Text accessible={false} style={[styles.action, styles.unit, { color: theme.text }]}>{unit}</Text>}
       </View>
       {error !== undefined && <Text style={[styles.note, { color: theme.destructive }]}>{error}</Text>}
     </View>
@@ -214,6 +218,8 @@ const styles = StyleSheet.create({
   check: { fontSize: 18, fontWeight: '700' },
   input: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   field: { flex: 1, minWidth: 96, padding: 0, fontSize: 17 },
+  // 欄どうしの間隔を詰め、数字と続けて読めるようにする。
+  unit: { marginLeft: -14 },
   fieldRight: { textAlign: 'right' },
   segments: { flexDirection: 'row', borderRadius: 10, padding: 2 },
   segment: { flex: 1, minHeight: 40, borderRadius: 8, paddingHorizontal: 8, justifyContent: 'center' },

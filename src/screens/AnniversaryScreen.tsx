@@ -8,6 +8,7 @@ import { nextOccurrences } from '../domain/date/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { captionOf, conversions, headline, occurrenceText } from '../ui/anniversaryText.ts';
+import { CountText } from '../ui/CountText.tsx';
 import { daysUntilText } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { PhotoAnniversary } from '../ui/PhotoAnniversary.tsx';
@@ -63,10 +64,7 @@ export function AnniversaryDetailsScreen() {
       >
         <View style={[styles.header, { gap: space(8) }]}>
           <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{event.title}</Text>
-          {/* もともと大きいので、拡大は1.5倍までに抑える。 */}
-          <Text maxFontSizeMultiplier={1.5} style={[styles.count, { color: theme.accent }]}>
-            {headline(event, today, leapDayPolicy, s)}
-          </Text>
+          <CountText text={headline(event, today, leapDayPolicy, s)} color={theme.accent} size={40} unitSize={26} />
         </View>
         <Group>
           <ValueRow label={s.date} value={i18n.fullDate(event.date)} />
@@ -117,6 +115,5 @@ const styles = StyleSheet.create({
   content: { padding: 16 },
   header: { alignItems: 'center' },
   title: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
-  count: { fontSize: 40, fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'center' },
   note: { fontSize: 17, lineHeight: 26, paddingHorizontal: 16 },
 });

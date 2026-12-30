@@ -20,9 +20,10 @@ export type PlannedNotification = Readonly<{
 /** 本文に並べる件数。iPhone では、通知を長押しすると全文が読める。 */
 const MAX_LINES = 8;
 
-export function toNotification({ date, notices }: DailyNotice, minutes: number, s: Strings): PlannedNotification {
+export function toNotification({ date, notices }: DailyNotice, minutes: number, preferNickname: boolean, s: Strings): PlannedNotification {
+  const nameOf = (notice: Notice) => (notice.kind === 'birthday' ? personName(notice.person, preferNickname, s) : notice.event.title);
   const [first] = notices;
-  const lines = notices.slice(0, MAX_LINES).map((notice) => `${nameOf(notice, s)}: ${detailOf(notice, s)}`);
+  const lines = notices.slice(0, MAX_LINES).map((notice) => `${nameOf(notice)}: ${detailOf(notice, s)}`);
   if (notices.length > MAX_LINES) lines.push(s.moreNotices(notices.length - MAX_LINES));
   return {
     id: `day-${date.year}-${date.month}-${date.day}`,
@@ -30,14 +31,10 @@ export function toNotification({ date, notices }: DailyNotice, minutes: number, 
     hour: Math.floor(minutes / 60),
     minute: minutes % 60,
     ...(notices.length === 1
-      ? { title: nameOf(first, s), body: detailOf(first, s) }
+      ? { title: nameOf(first), body: detailOf(first, s) }
       : { title: summaryOf(notices, s), body: lines.join('\n') }),
     path: pathOf(notices),
   };
-}
-
-function nameOf(notice: Notice, s: Strings): string {
-  return notice.kind === 'birthday' ? personName(notice.person, s) : notice.event.title;
 }
 
 /** 「今日 · 誕生日 · 36歳になる」「あと7日 · 10周年」 */

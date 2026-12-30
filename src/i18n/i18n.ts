@@ -1,4 +1,4 @@
-import { japaneseYear, toEpochDay, type CivilDate } from '../domain/date/index.ts';
+import { japaneseYearMonth, toEpochDay, type CivilDate } from '../domain/date/index.ts';
 import { STRINGS, type Strings } from './strings.ts';
 
 export const LANGUAGE_MODES = ['system', 'ja', 'en'] as const;
@@ -6,6 +6,8 @@ export type LanguageMode = (typeof LANGUAGE_MODES)[number];
 
 export type I18n = Readonly<{
   s: Strings;
+  /** 日本の慣習による項目（数え年、長寿のお祝い、季節）を出すか */
+  japaneseCustoms: boolean;
   /** 標準の日付選択に渡す言語と地域 */
   locale: string;
   /** 1月5日 (火) */
@@ -16,8 +18,8 @@ export type I18n = Readonly<{
   /** 2027年1月 */
   yearMonth: (date: CivilDate) => string;
   year: (year: number) => string;
-  /** 平成2年。日本語で表示しているときだけある */
-  japaneseYear: ((date: CivilDate) => string | undefined) | undefined;
+  /** 平成2年 皐月。日本語で表示しているときだけある */
+  japaneseYearMonth: ((date: CivilDate) => string | undefined) | undefined;
 }>;
 
 /** deviceLocales は端末の優先順。日付の並びなど地域ごとの違いは、同じ言語の端末設定があればそれに従う。 */
@@ -36,13 +38,14 @@ export function createI18n(mode: LanguageMode, deviceLocales: readonly string[])
 
   return {
     s,
+    japaneseCustoms: language === 'ja',
     locale,
     monthDayWeekday: formatter({ month: 'short', day: 'numeric', weekday: 'short' }),
     monthDay: ({ month, day }) => monthDay({ year: 2000, month, day }), // 2月29日も書式化できるよう閏年を使う
     fullDate: formatter({ year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }),
     yearMonth: formatter({ year: 'numeric', month: 'long' }),
     year: (year) => (language === 'ja' ? `${year}年` : String(year)),
-    japaneseYear: language === 'ja' ? japaneseYear : undefined,
+    japaneseYearMonth: language === 'ja' ? japaneseYearMonth : undefined,
   };
 }
 

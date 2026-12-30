@@ -24,12 +24,10 @@ export function zodiacSymbol(sign: ZodiacSign): string {
   return SYMBOLS[sign] + TEXT_STYLE;
 }
 
-export const CHINESE_ZODIAC = [
-  'rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'boar',
-] as const;
-export type ChineseZodiac = (typeof CHINESE_ZODIAC)[number];
-
-/** 西暦の1月1日で切り替える。旧正月や立春は基準にしない。 */
-export function chineseZodiac(year: number): ChineseZodiac {
-  return CHINESE_ZODIAC[(((year - 4) % 12) + 12) % 12]!;
+/**
+ * 十干と十二支を組み合わせた干支の番号。0が甲子、59が癸亥で、60年で一巡する。10で割った余りが十干、12で割った余りが十二支。
+ * 西暦の1月1日で切り替える。旧正月や立春は基準にしない。
+ */
+export function sexagenaryYear(year: number): number {
+  return (((year - 4) % 60) + 60) % 60;
 }

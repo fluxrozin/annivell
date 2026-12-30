@@ -33,7 +33,7 @@ export function BirthdaysScreen() {
         renderItem={({ person, next }) => (
           <PersonRow
             person={person}
-            name={personName(person, s)}
+            name={personName(person, settings.preferNickname, s)}
             detail={i18n.monthDayWeekday(next.date)}
             value={daysUntilText(next.daysUntil, s)}
             note={next.turningAge === undefined ? undefined : s.turning(next.turningAge)}

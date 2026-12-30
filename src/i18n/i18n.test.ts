@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { civilDate } from '../domain/date/index.ts';
 import { createI18n } from './i18n.ts';
+import { sexagenaryYear } from '../domain/people/index.ts';
 import { STRINGS } from './strings.ts';
 
 test('表示言語を選ぶ', () => {
@@ -51,4 +52,11 @@ test('文言の約物は欧文のものを使う（日本語の句読点を除�
     assert.deepEqual(texts(s).filter((text) => /[（）［］｛｝【】「」『』：；！？・…〜～＋％／　]/.test(text)), []);
     assert.deepEqual(texts(s).filter((text) => /\S\(/.test(text)), [], '括弧の前は半角スペースを空ける');
   }
+});
+
+test('十干と干支の名前。日本語は読みと動物を添え、英語は五行と動物', () => {
+  const names = (language: 'ja' | 'en') => [1924, 1966, 1990, 2024, 2043].map(sexagenaryYear)
+    .map((index) => [STRINGS[language].stem(index), STRINGS[language].branch(index)].join(' '));
+  assert.deepEqual(names('ja'), ['甲 (きのえ) 子 (ね : 鼠)', '丙 (ひのえ) 午 (うま : 馬)', '庚 (かのえ) 午 (うま : 馬)', '甲 (きのえ) 辰 (たつ : 龍)', '癸 (みずのと) 亥 (い : 猪)']);
+  assert.deepEqual(names('en'), ['Wood Rat', 'Fire Horse', 'Metal Horse', 'Wood Dragon', 'Water Boar']);
 });

@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, Share, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { useTheme } from '../ui/theme.ts';
 /** 記念画像を確かめてから共有する。経路の shape が screen なら画面と同じ形、それ以外は正方形。 */
 export function AnniversaryShareScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { shape } = useLocalSearchParams<{ shape?: string }>();
   const event = useSelectedAnniversary();
   const { today } = useContacts();
@@ -42,7 +43,8 @@ export function AnniversaryShareScreen() {
     try {
       const path = await captureRef(card, { format: 'jpg', quality: 0.9 });
       setExporting(false);
-      void shareImage(path);
+      // 共有先のアプリから通知などで別の画面へ移っていたら、その画面を閉じてしまわないようにする。
+      void shareImage(path).then((shared) => { if (shared && navigation.isFocused()) router.back(); });
     } catch {
       onFailed();
     }
@@ -78,14 +80,18 @@ export function AnniversaryShareScreen() {
   );
 }
 
-async function shareImage(path: string): Promise<void> {
+/** 共有や保存を終えたら true。共有シートを閉じただけ、または失敗なら false。 */
+async function shareImage(path: string): Promise<boolean> {
+  let shared = false;
   try {
     // 共有先を選んだ後に取り消すと、完了が返らない。その場合の一時ファイルは、アプリの終了後に消える。
-    await Share.share({ url: path.startsWith('file://') ? path : `file://${path}` });
+    const { action } = await Share.share({ url: path.startsWith('file://') ? path : `file://${path}` });
+    shared = action === Share.sharedAction;
   } catch {
     // 共有先での失敗は、iOS が知らせる
   }
   releaseCapture(path);
+  return shared;
 }
 
 const styles = StyleSheet.create({

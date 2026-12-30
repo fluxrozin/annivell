@@ -1,6 +1,7 @@
+import type { MoonPhase } from '../domain/date/index.ts';
 import type { BackgroundName } from '../domain/photo/background.ts';
 import type { Conversion } from '../ui/anniversaryText.ts';
-import type { ChineseZodiac, ZodiacSign } from '../domain/people/index.ts';
+import type { ZodiacSign } from '../domain/people/index.ts';
 import type { DateRange } from '../domain/range.ts';
 
 const n = (value: number): string => value.toString().replace(/\B(?=(\d{3})+$)/g, ',');
@@ -11,6 +12,33 @@ function ordinal(value: number): string {
   const suffix = lastTwo >= 11 && lastTwo <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][value % 10] ?? 'th');
   return n(value) + suffix;
 }
+
+const STEMS_JA = [
+  '甲 (きのえ)', '乙 (きのと)', '丙 (ひのえ)', '丁 (ひのと)', '戊 (つちのえ)',
+  '己 (つちのと)', '庚 (かのえ)', '辛 (かのと)', '壬 (みずのえ)', '癸 (みずのと)',
+];
+const BRANCHES_JA = [
+  '子 (ね : 鼠)', '丑 (うし : 牛)', '寅 (とら : 虎)', '卯 (う : 兎)', '辰 (たつ : 龍)', '巳 (み : 蛇)',
+  '午 (うま : 馬)', '未 (ひつじ : 羊)', '申 (さる : 猿)', '酉 (とり : 鶏)', '戌 (いぬ : 犬)', '亥 (い : 猪)',
+];
+/** 英語では、十干を2つずつ五行にまとめて Metal Horse のように呼ぶので、五行を出す。 */
+const ELEMENTS_EN = ['Wood', 'Fire', 'Earth', 'Metal', 'Water'];
+const ANIMALS_EN = ['Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon', 'Snake', 'Horse', 'Goat', 'Monkey', 'Rooster', 'Dog', 'Boar'];
+
+/** 1月から順に、誕生石。日本は2021年に改訂された29石。 */
+const BIRTHSTONES_JA: readonly (readonly string[])[] = [
+  ['ガーネット'], ['アメシスト', 'クリソベリルキャッツアイ'], ['アクアマリン', 'サンゴ', 'ブラッドストーン', 'アイオライト'],
+  ['ダイヤモンド', 'モルガナイト'], ['エメラルド', 'ヒスイ'], ['真珠', 'ムーンストーン', 'アレキサンドライト'],
+  ['ルビー', 'スフェーン'], ['ペリドット', 'サードオニックス', 'スピネル'], ['サファイア', 'クンツァイト'],
+  ['オパール', 'トルマリン'], ['トパーズ', 'シトリン'], ['トルコ石', 'ラピスラズリ', 'タンザナイト', 'ジルコン'],
+];
+/** 米国の宝石業界団体 Jewelers of America の一覧。日本とは石が違う。 */
+const BIRTHSTONES_EN: readonly (readonly string[])[] = [
+  ['Garnet'], ['Amethyst'], ['Aquamarine'],
+  ['Diamond'], ['Emerald'], ['Pearl', 'Moonstone', 'Alexandrite'],
+  ['Ruby'], ['Peridot', 'Spinel'], ['Sapphire'],
+  ['Opal', 'Tourmaline'], ['Citrine', 'Topaz'], ['Turquoise', 'Blue zircon', 'Tanzanite'],
+];
 
 const ja = {
   birthdays: '誕生日',
@@ -26,6 +54,7 @@ const ja = {
   currentlyAged: (age: number) => `現在${n(age)}歳`,
   /** 「年齢」の項目に出す値。英語は項目名の Age と重ならないよう、数字だけにする。 */
   ageValue: (age: number) => `現在${n(age)}歳`,
+  ageYears: (age: number) => `${n(age)}歳`,
   ageUnknown: '年齢不明',
   birthYearUnknown: '生年不明',
   noName: '名前なし',
@@ -69,9 +98,24 @@ const ja = {
   birthday: '誕生日',
   age: '年齢',
   nextBirthday: '次の誕生日',
+  traditionalAge: '数え年',
   daysSinceBirth: '生まれてからの日数',
+  longevity: '長寿のお祝い',
+  longevityValue: (name: string, age: number) => `${name} (${age}歳)`,
+  birthstone: '誕生石',
+  birthstones: BIRTHSTONES_JA,
+  dayOfBirth: '生まれた日',
+  season: '季節',
+  moon: '月相',
+  moonPhases: {
+    newMoon: '新月', waxingCrescent: '満ちていく三日月', firstQuarter: '上弦の月', waxingGibbous: '満ちていく月',
+    fullMoon: '満月', waningGibbous: '欠けていく月', lastQuarter: '下弦の月', waningCrescent: '欠けていく三日月',
+  } as Record<MoonPhase, string>,
+  moonAge: (age: number) => `正午の月齢 ${age.toFixed(1)}`,
   zodiac: '星座',
-  chineseZodiac: '十二支',
+  heavenlyStem: '十干',
+  chineseZodiac: '干支',
+  stemAndZodiac: '十干と干支',
   japaneseYear: '和暦',
   phone: '電話',
   email: 'メール',
@@ -140,7 +184,8 @@ const ja = {
     sky: '空色', periwinkle: '青ふじ色', lilac: 'ふじ色', orchid: 'らん色', pink: '桃色', gray: '灰色',
   } as Record<BackgroundName, string>,
   adjustPhoto: '写真を調整',
-  adjustHint: '1本の指で移動、2本の指で拡大と回転',
+  adjustHint: '1本の指で移動、2本の指で拡大',
+  photoAngle: '傾き',
   rotateRight: '90°回転',
   resetPhoto: '元に戻す',
   done: '完了',
@@ -156,11 +201,13 @@ const ja = {
   close: '閉じる',
   displayFormat: '表示形式',
   targets: '節目',
-  targetsNote: 'その日を過ぎた後の周年や日数を、近日の一覧と通知で知らせます。',
+  targetsNote: 'その日を過ぎた後の周年や日数を、近日の一覧と通知で知らせます。たとえば、100日ごとのくり返しなら100日、200日、300日と続き、好きな日数に777と入れると777日も節目になります。',
   yearly: '毎年の周年',
-  dayInterval: '日数の間隔',
+  dayInterval: 'くり返し',
+  /** 入力した数字のすぐ後ろに出す単位 */
+  dayIntervalUnit: '日ごと',
   dayIntervalNone: 'なし',
-  exactDays: '特定の日数',
+  exactDays: '好きな日数',
   exactDaysExample: '例: 777, 1111',
   invalidDays: '1以上の整数で入力してください',
   deleteAnniversary: '記念日を削除',
@@ -179,6 +226,7 @@ const ja = {
   light: 'ライト',
   dark: 'ダーク',
   showPhotos: '一覧に写真を表示',
+  preferNickname: 'ニックネームを優先',
   leapDay: '2月29日の扱い (平年)',
   leapDayFeb28: '2月28日に祝う',
   leapDayMar1: '3月1日に祝う',
@@ -214,10 +262,9 @@ const ja = {
     aries: '牡羊座', taurus: '牡牛座', gemini: '双子座', cancer: '蟹座', leo: '獅子座', virgo: '乙女座',
     libra: '天秤座', scorpio: '蠍座', sagittarius: '射手座', capricorn: '山羊座', aquarius: '水瓶座', pisces: '魚座',
   } as Record<ZodiacSign, string>,
-  animals: {
-    rat: '子 (ね)', ox: '丑 (うし)', tiger: '寅 (とら)', rabbit: '卯 (う)', dragon: '辰 (たつ)', snake: '巳 (み)',
-    horse: '午 (うま)', goat: '未 (ひつじ)', monkey: '申 (さる)', rooster: '酉 (とり)', dog: '戌 (いぬ)', boar: '亥 (い)',
-  } as Record<ChineseZodiac, string>,
+  /** 干支の番号 (0〜59) から、十干は「庚 (かのえ)」、十二支は「午 (うま : 馬)」 */
+  stem: (index: number) => STEMS_JA[index % 10]!,
+  branch: (index: number) => BRANCHES_JA[index % 12]!,
 };
 
 export type Strings = typeof ja;
@@ -235,6 +282,7 @@ const en: Strings = {
   turning: (age) => `Turns ${n(age)}`,
   currentlyAged: (age) => `Age ${n(age)}`,
   ageValue: (age) => n(age),
+  ageYears: (age) => plural(age, 'year', 'years'),
   ageUnknown: 'Age unknown',
   birthYearUnknown: 'Birth year unknown',
   noName: 'No name',
@@ -278,9 +326,25 @@ const en: Strings = {
   birthday: 'Birthday',
   age: 'Age',
   nextBirthday: 'Next birthday',
+  // 数え年、長寿のお祝い、季節は、日本語で表示しているときだけ使う。
+  traditionalAge: 'East Asian age',
   daysSinceBirth: 'Days since birth',
+  longevity: 'Longevity celebration',
+  longevityValue: (name, age) => `${name} (${age})`,
+  birthstone: 'Birthstone',
+  birthstones: BIRTHSTONES_EN,
+  dayOfBirth: 'Day of birth',
+  season: 'Season',
+  moon: 'Moon phase',
+  moonPhases: {
+    newMoon: 'New moon', waxingCrescent: 'Waxing crescent', firstQuarter: 'First quarter', waxingGibbous: 'Waxing gibbous',
+    fullMoon: 'Full moon', waningGibbous: 'Waning gibbous', lastQuarter: 'Last quarter', waningCrescent: 'Waning crescent',
+  },
+  moonAge: (age) => `${age.toFixed(1)} days old at noon in Japan`,
   zodiac: 'Zodiac sign',
+  heavenlyStem: 'Element',
   chineseZodiac: 'Chinese zodiac',
+  stemAndZodiac: 'Element and Chinese zodiac',
   japaneseYear: 'Japanese year',
   phone: 'Phone',
   email: 'Email',
@@ -349,7 +413,8 @@ const en: Strings = {
     sky: 'Sky', periwinkle: 'Periwinkle', lilac: 'Lilac', orchid: 'Orchid', pink: 'Pink', gray: 'Gray',
   } as Record<BackgroundName, string>,
   adjustPhoto: 'Adjust Photo',
-  adjustHint: 'Drag with one finger to move. Use two fingers to zoom and rotate.',
+  adjustHint: 'Drag with one finger to move. Pinch to zoom.',
+  photoAngle: 'Angle',
   rotateRight: 'Rotate 90°',
   resetPhoto: 'Reset',
   done: 'Done',
@@ -365,11 +430,12 @@ const en: Strings = {
   close: 'Close',
   displayFormat: 'Display',
   targets: 'Milestones',
-  targetsNote: 'Shows anniversaries and day counts after the date in Upcoming and in notifications.',
+  targetsNote: 'Shows anniversaries and day counts after the date in Upcoming and in notifications. For example, repeating every 100 days marks 100, 200, 300 and so on, and entering 777 in Custom days adds that day too.',
   yearly: 'Every year',
-  dayInterval: 'Days between milestones',
+  dayInterval: 'Repeat every',
+  dayIntervalUnit: 'days',
   dayIntervalNone: 'None',
-  exactDays: 'Specific days',
+  exactDays: 'Custom days',
   exactDaysExample: 'Such as 777, 1111',
   invalidDays: 'Enter whole numbers of 1 or more',
   deleteAnniversary: 'Delete Anniversary',
@@ -388,6 +454,7 @@ const en: Strings = {
   light: 'Light',
   dark: 'Dark',
   showPhotos: 'Show photos in lists',
+  preferNickname: 'Prefer nicknames',
   leapDay: 'February 29 in common years',
   leapDayFeb28: 'Celebrate on February 28',
   leapDayMar1: 'Celebrate on March 1',
@@ -423,10 +490,8 @@ const en: Strings = {
     aries: 'Aries', taurus: 'Taurus', gemini: 'Gemini', cancer: 'Cancer', leo: 'Leo', virgo: 'Virgo',
     libra: 'Libra', scorpio: 'Scorpio', sagittarius: 'Sagittarius', capricorn: 'Capricorn', aquarius: 'Aquarius', pisces: 'Pisces',
   },
-  animals: {
-    rat: 'Rat', ox: 'Ox', tiger: 'Tiger', rabbit: 'Rabbit', dragon: 'Dragon', snake: 'Snake',
-    horse: 'Horse', goat: 'Goat', monkey: 'Monkey', rooster: 'Rooster', dog: 'Dog', boar: 'Boar',
-  },
+  stem: (index) => ELEMENTS_EN[Math.floor((index % 10) / 2)]!,
+  branch: (index) => ANIMALS_EN[index % 12]!,
 };
 
 export const STRINGS = { ja, en };

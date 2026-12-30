@@ -27,8 +27,16 @@ export type Settings = Readonly<{
   languageMode: LanguageMode;
   appearance: Appearance;
   showContactPhotos: boolean;
-  /** ここから5つは、人物の画面に出す項目。和暦は日本語で表示しているときだけ */
+  /** ニックネームの登録があれば、氏名の代わりに出す */
+  preferNickname: boolean;
+  /** ここから11個は、人物の画面に出す項目。和暦、数え年、長寿のお祝い、季節は日本語で表示しているときだけ */
   showJapaneseYear: boolean;
+  showTraditionalAge: boolean;
+  showNextMilestone: boolean;
+  showLongevity: boolean;
+  showBirthstone: boolean;
+  showSeason: boolean;
+  showMoon: boolean;
   showZodiac: boolean;
   showChineseZodiac: boolean;
   showDaysSinceBirth: boolean;
@@ -58,7 +66,14 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   languageMode: LANGUAGE_MODES,
   appearance: APPEARANCES,
   showContactPhotos: [true, false],
+  preferNickname: [false, true],
   showJapaneseYear: [true, false],
+  showTraditionalAge: [true, false],
+  showNextMilestone: [true, false],
+  showLongevity: [true, false],
+  showBirthstone: [true, false],
+  showSeason: [true, false],
+  showMoon: [true, false],
   showZodiac: [true, false],
   showChineseZodiac: [true, false],
   showDaysSinceBirth: [true, false],

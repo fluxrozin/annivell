@@ -39,7 +39,7 @@ export function BirthdatesScreen() {
         renderItem={({ person, age }) => (
           <PersonRow
             person={person}
-            name={personName(person, s)}
+            name={personName(person, settings.preferNickname, s)}
             detail={i18n.monthDay(person.birth)}
             value={age === undefined ? s.ageUnknown : s.currentlyAged(age)}
             showPhoto={settings.showContactPhotos}

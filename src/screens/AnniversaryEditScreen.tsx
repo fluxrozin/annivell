@@ -171,7 +171,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
         <Group title={s.targets} footer={s.targetsNote}>
           <SwitchRow label={s.yearly} value={draft.yearly} onChange={(yearly) => change({ yearly })} />
           <InputRow
-            label={s.dayInterval} name={s.dayInterval} placeholder={s.dayIntervalNone} keyboardType="number-pad"
+            label={s.dayInterval} name={`${s.dayInterval}, ${s.dayIntervalUnit}`} unit={s.dayIntervalUnit} placeholder={s.dayIntervalNone} keyboardType="number-pad"
             value={draft.dayInterval} onChangeText={(dayInterval) => change({ dayInterval })}
             error={errors.includes('dayInterval') ? s.invalidDays : undefined}
           />

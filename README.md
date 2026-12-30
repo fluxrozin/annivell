@@ -18,6 +18,7 @@
 
 ```bash
 npm ci
+npm run check:native
 npm run typecheck
 npm test
 ```

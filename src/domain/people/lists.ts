@@ -1,13 +1,25 @@
 import {
-  compareDates, currentAge, nextBirthday, type CivilDate, type LeapDayPolicy, type NextBirthday,
+  addMonths, compareDates, currentAge, diffDays, nextBirthday, type CivilDate, type LeapDayPolicy, type NextBirthday,
 } from '../date/index.ts';
 import { compareByName, type Person, type SortOrder } from './person.ts';
 import { searchPeople } from './search.ts';
 
-/** 「N日以内」は、今日（0日後）から N 日後までの両端を含む。year は日付で切らず、全員を1件ずつ含む。 */
-export const BIRTHDAY_RANGES = ['days7', 'days30', 'days90', 'year'] as const;
+/**
+ * 「N日以内」は、今日（0日後）から N 日後までの両端を含む。halfYear は暦の6か月後の同じ日（なければ月末）まで。
+ * year は日付で切らず、全員を1件ずつ含む。
+ */
+export const BIRTHDAY_RANGES = ['days7', 'days30', 'days90', 'halfYear', 'year'] as const;
 export type BirthdayRange = (typeof BIRTHDAY_RANGES)[number];
-const RANGE_DAYS: Record<BirthdayRange, number> = { days7: 7, days30: 30, days90: 90, year: Infinity };
+
+function rangeDays(range: BirthdayRange, today: CivilDate, policy: LeapDayPolicy): number {
+  switch (range) {
+    case 'days7': return 7;
+    case 'days30': return 30;
+    case 'days90': return 90;
+    case 'halfYear': return diffDays(today, addMonths(today, 6, policy));
+    case 'year': return Infinity;
+  }
+}
 
 /** 強調表示する「近い誕生日」。 */
 export const SOON_DAYS = 7;
@@ -21,9 +33,10 @@ export function birthdaySections(
   options: { range: BirthdayRange; order: SortOrder; query: string; leapDayPolicy: LeapDayPolicy },
 ): BirthdaySection[] {
   const direction = options.order === 'asc' ? 1 : -1;
+  const maxDays = rangeDays(options.range, today, options.leapDayPolicy);
   const items = searchPeople(people, options.query)
     .map((person): BirthdayItem => ({ person, next: nextBirthday(person.birth, today, options.leapDayPolicy) }))
-    .filter(({ next }) => next.daysUntil <= RANGE_DAYS[options.range])
+    .filter(({ next }) => next.daysUntil <= maxDays)
     .sort((a, b) => direction * (a.next.daysUntil - b.next.daysUntil) || compareByName(a.person, b.person));
   return groupBy(items, ({ next: { date } }) => `${date.year}-${date.month}`)
     .map(([key, data]) => ({ key, month: { ...data[0].next.date, day: 1 }, data }));

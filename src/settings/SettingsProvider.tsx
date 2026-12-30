@@ -1,6 +1,7 @@
 import { useLocales } from 'expo-localization';
 import Storage from 'expo-sqlite/kv-store';
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Appearance } from 'react-native';
 
 import { createI18n, type I18n } from '../i18n/i18n.ts';
 import { parseSettings, type Settings } from './settings.ts';
@@ -19,8 +20,17 @@ function load(): Settings {
   }
 }
 
+/** iOS の画面全体に適用する。標準のタブバー、メニュー、キーボードの色も変わる。 */
+function applyAppearance(appearance: Settings['appearance']): void {
+  Appearance.setColorScheme(appearance === 'system' ? 'auto' : appearance);
+}
+
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState(load);
+  const [settings, setSettings] = useState(() => {
+    const loaded = load();
+    applyAppearance(loaded.appearance); // 最初の描画から指定の色にする
+    return loaded;
+  });
   const locales = useLocales();
 
   const update = useCallback((change: Partial<Settings>) => {
@@ -31,6 +41,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
+
+  useEffect(() => applyAppearance(settings.appearance), [settings.appearance]);
 
   const i18n = useMemo(
     () => createI18n(settings.languageMode, locales.map((l) => l.languageTag)),

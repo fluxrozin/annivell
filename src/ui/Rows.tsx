@@ -5,7 +5,7 @@ import { useTheme } from './theme.ts';
 import { useTextScale } from './useTextScale.ts';
 
 /** 項目をまとめる枠。null の子は区切り線ごと省く。 */
-export function Group({ title, children }: { title?: string; children: ReactNode }) {
+export function Group({ title, footer, children }: { title?: string; footer?: string | undefined; children: ReactNode }) {
   const theme = useTheme();
   const { space } = useTextScale();
   const rows = Children.toArray(children);
@@ -21,6 +21,7 @@ export function Group({ title, children }: { title?: string; children: ReactNode
           </Fragment>
         ))}
       </View>
+      {footer !== undefined && <Text style={[styles.footer, { color: theme.secondary }]}>{footer}</Text>}
     </View>
   );
 }
@@ -55,6 +56,7 @@ export function ValueRow({ label, value, symbol, note }: ValueRowProps) {
 
 const styles = StyleSheet.create({
   title: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16 },
+  footer: { fontSize: 14, lineHeight: 20, paddingHorizontal: 16 },
   card: { borderRadius: 14, overflow: 'hidden' },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   // 最小の高さで余った分は、外側の枠で上下均等に分ける。折り返す行に直接 minHeight を付けると、余りがすべて下に付く。

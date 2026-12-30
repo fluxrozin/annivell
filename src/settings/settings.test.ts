@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { parseSettings } from './settings.ts';
 
 const defaults = {
-  languageMode: 'system', showContactPhotos: true, leapDayPolicy: 'feb28',
+  languageMode: 'system', appearance: 'system', showContactPhotos: true, leapDayPolicy: 'feb28',
   birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc',
 };
 
@@ -13,8 +13,8 @@ test('保存がない・壊れているときは既定値', () => {
 
 test('正しい項目だけを引き継ぐ', () => {
   assert.deepEqual(
-    parseSettings(JSON.stringify({ languageMode: 'en', showContactPhotos: false, birthdayRange: 'days999', unknown: 1 })),
-    { ...defaults, languageMode: 'en', showContactPhotos: false },
+    parseSettings(JSON.stringify({ languageMode: 'en', appearance: 'dark', showContactPhotos: false, birthdayRange: 'days999', unknown: 1 })),
+    { ...defaults, languageMode: 'en', appearance: 'dark', showContactPhotos: false },
   );
 });
 

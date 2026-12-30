@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Linking, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Linking, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import type { Person } from '../domain/people/index.ts';
@@ -69,20 +69,12 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
         </Text>
       )}
       ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: theme.separator }]} />}
-      ListHeaderComponent={limited ? (
-        <View style={styles.notice}>
-          {/* 許可範囲の変更は設定アプリで行う。Contact.presentAccessPicker() は iOS の不具合により
-              実機で空白の画面になる: https://github.com/expo/expo/issues/46977 */}
-          <Text style={[styles.noticeText, { color: theme.secondary }]}>{s.limitedNotice}</Text>
-          <Pressable accessibilityRole="button" onPress={openSettings} style={styles.link}>
-            <Text style={[styles.linkText, { color: theme.accent }]}>{s.changeAccess}</Text>
-          </Pressable>
-        </View>
-      ) : undefined}
       ListEmptyComponent={(
         <View style={[styles.empty, { gap: space(12) }]}>
           <Text accessibilityRole="header" style={[styles.emptyTitle, { color: theme.text }]}>{empty.title}</Text>
           <Text style={[styles.emptyBody, { color: theme.secondary }]}>{empty.body}</Text>
+          {/* 探している人がいない理由が、許可の範囲かもしれないときだけ知らせる。 */}
+          {limited && <Text style={[styles.emptyBody, { color: theme.secondary }]}>{s.limitedNote}</Text>}
         </View>
       )}
       ListFooterComponent={unsupportedCount > 0
@@ -101,10 +93,6 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
 const styles = StyleSheet.create({
   header: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
-  notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, paddingHorizontal: 16, paddingTop: 8 },
-  noticeText: { fontSize: 14, flexShrink: 1 },
-  link: { minHeight: 44, justifyContent: 'center' },
-  linkText: { fontSize: 15, fontWeight: '600' },
   empty: { alignItems: 'center', padding: 32 },
   emptyTitle: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
   emptyBody: { fontSize: 16, lineHeight: 24, textAlign: 'center' },

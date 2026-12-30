@@ -4,6 +4,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from '
 import { useContacts, type ContactsState } from '../contacts/ContactsProvider.tsx';
 import type { LanguageMode } from '../i18n/i18n.ts';
 import type { Strings } from '../i18n/strings.ts';
+import type { Appearance } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Group, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
@@ -15,7 +16,8 @@ export function SettingsScreen() {
   const { settings, update, i18n: { s } } = useSettings();
   const { contacts, requestAccess } = useContacts();
   // 言語名は、読めない言語を選んでしまっても戻せるように、それぞれの言語で書く。
-  const languages: [LanguageMode, string][] = [['system', s.languageSystem], ['ja', '日本語'], ['en', 'English']];
+  const languages: [LanguageMode, string][] = [['system', s.followDevice], ['ja', '日本語'], ['en', 'English']];
+  const appearances: [Appearance, string][] = [['system', s.followDevice], ['light', s.light], ['dark', s.dark]];
 
   return (
     <>
@@ -27,6 +29,12 @@ export function SettingsScreen() {
         <Group title={s.language}>
           {languages.map(([mode, text]) => (
             <ChoiceRow key={mode} label={text} selected={settings.languageMode === mode} onPress={() => update({ languageMode: mode })} />
+          ))}
+        </Group>
+
+        <Group title={s.appearance}>
+          {appearances.map(([appearance, text]) => (
+            <ChoiceRow key={appearance} label={text} selected={settings.appearance === appearance} onPress={() => update({ appearance })} />
           ))}
         </Group>
 
@@ -47,10 +55,12 @@ export function SettingsScreen() {
           <ChoiceRow label={s.leapDayMar1} selected={settings.leapDayPolicy === 'mar1'} onPress={() => update({ leapDayPolicy: 'mar1' })} />
         </Group>
 
-        <Group title={s.contactsAccess}>
+        <Group title={s.contactsAccess} footer={contacts.status === 'ready' && contacts.limited ? s.limitedNote : undefined}>
           <ValueRow label={s.accessStatus} value={accessText(contacts, s)} />
           {contacts.status === 'undetermined'
             ? <LinkRow label={s.allowContacts} onPress={() => void requestAccess()} />
+            // 許可範囲も設定アプリで変える。Contact.presentAccessPicker() は iOS の不具合により
+            // 実機で空白の画面になる: https://github.com/expo/expo/issues/46977
             : <LinkRow label={s.openSettings} onPress={() => void Linking.openSettings()} />}
         </Group>
       </ScrollView>

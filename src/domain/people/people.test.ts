@@ -43,6 +43,13 @@ test('誕生日：期間は両端を含む', () => {
   assert.equal(within('year').length, 8);
 });
 
+test('誕生日：半年以内は、暦の6か月後の同じ日まで。同じ日がなければ月末まで', () => {
+  const within = (from: ReturnType<typeof civilDate>, ...births: [string, number, number][]) =>
+    ids(birthdaySections(births.map(([id, month, day]) => person(id, { month, day })), from, { ...birthdays, range: 'halfYear' })).flat();
+  assert.deepEqual(within(today, ['today', 12, 30], ['last', 6, 30], ['over', 7, 1], ['yesterday', 12, 29]), ['today', 'last']);
+  assert.deepEqual(within(civilDate(2026, 8, 31), ['last', 2, 28], ['over', 3, 1]), ['last']);
+});
+
 test('誕生日：2月29日に見ても、2月28日生まれが1年間から漏れない', () => {
   const people = [person('a', { month: 2, day: 28 }), person('b', { month: 2, day: 29 })];
   assert.deepEqual(ids(birthdaySections(people, civilDate(2028, 2, 29), birthdays)), [['b'], ['a']]);

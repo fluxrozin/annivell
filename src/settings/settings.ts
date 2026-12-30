@@ -2,8 +2,12 @@ import type { LeapDayPolicy } from '../domain/date/index.ts';
 import { BIRTHDAY_RANGES, type BirthdayRange, type SortOrder } from '../domain/people/index.ts';
 import { LANGUAGE_MODES, type LanguageMode } from '../i18n/i18n.ts';
 
+export const APPEARANCES = ['system', 'light', 'dark'] as const;
+export type Appearance = (typeof APPEARANCES)[number];
+
 export type Settings = Readonly<{
   languageMode: LanguageMode;
+  appearance: Appearance;
   showContactPhotos: boolean;
   leapDayPolicy: LeapDayPolicy;
   birthdayRange: BirthdayRange;
@@ -16,6 +20,7 @@ const ORDERS = ['asc', 'desc'] as const;
 /** 項目ごとの、受け付ける値の一覧。先頭が既定値。 */
 const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Settings[K][]] } = {
   languageMode: LANGUAGE_MODES,
+  appearance: APPEARANCES,
   showContactPhotos: [true, false],
   leapDayPolicy: ['feb28', 'mar1'],
   birthdayRange: ['year', ...BIRTHDAY_RANGES],

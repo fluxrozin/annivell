@@ -7,9 +7,11 @@ import type { Strings } from '../i18n/strings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Group, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
+import { useTextScale } from '../ui/useTextScale.ts';
 
 export function SettingsScreen() {
   const theme = useTheme();
+  const { space } = useTextScale();
   const { settings, update, i18n: { s } } = useSettings();
   const { contacts, requestAccess } = useContacts();
   // 言語名は、読めない言語を選んでしまっても戻せるように、それぞれの言語で書く。
@@ -20,7 +22,7 @@ export function SettingsScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: theme.background }}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
         <Group title={s.language}>
           {languages.map(([mode, text]) => (
@@ -29,7 +31,7 @@ export function SettingsScreen() {
         </Group>
 
         <Group title={s.birthdays}>
-          <View style={styles.row}>
+          <View style={[styles.row, { paddingVertical: space(10) }]}>
             <Text style={[styles.label, { color: theme.text }]}>{s.showPhotos}</Text>
             <Switch
               accessibilityLabel={s.showPhotos}
@@ -69,12 +71,13 @@ function accessText(contacts: ContactsState, s: Strings): string {
 
 function ChoiceRow({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const theme = useTheme();
+  const { space } = useTextScale();
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.separator }]}
+      style={({ pressed }) => [styles.row, { paddingVertical: space(10) }, pressed && { backgroundColor: theme.separator }]}
     >
       <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
       {selected && <Text accessibilityElementsHidden style={[styles.check, { color: theme.accent }]}>✓</Text>}
@@ -84,11 +87,12 @@ function ChoiceRow({ label, selected, onPress }: { label: string; selected: bool
 
 function LinkRow({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
+  const { space } = useTextScale();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.separator }]}
+      style={({ pressed }) => [styles.row, { paddingVertical: space(10) }, pressed && { backgroundColor: theme.separator }]}
     >
       <Text style={[styles.label, { color: theme.accent }]}>{label}</Text>
     </Pressable>
@@ -96,10 +100,10 @@ function LinkRow({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 28 },
+  content: { padding: 16 },
   row: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16,
-    paddingHorizontal: 16, paddingVertical: 10, minHeight: 48,
+    paddingHorizontal: 16, minHeight: 48,
   },
   label: { flexShrink: 1, fontSize: 17 },
   check: { fontSize: 18, fontWeight: '700' },

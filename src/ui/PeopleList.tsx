@@ -7,6 +7,7 @@ import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Button } from './Button.tsx';
 import { Message } from './Message.tsx';
 import { useTheme } from './theme.ts';
+import { useTextScale } from './useTextScale.ts';
 
 type Section<Item> = Readonly<{ key: string; title: string; data: readonly Item[] }>;
 
@@ -20,6 +21,7 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
   const { contacts, reload, requestAccess } = useContacts();
   const { s } = useSettings().i18n;
   const theme = useTheme();
+  const { space } = useTextScale();
   const openSettings = () => void Linking.openSettings();
 
   switch (contacts.status) {
@@ -56,7 +58,13 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
       keyExtractor={(item) => item.person.id}
       renderItem={({ item }) => renderItem(item)}
       renderSectionHeader={({ section }) => (
-        <Text accessibilityRole="header" style={[styles.header, { color: theme.secondary, backgroundColor: theme.background }]}>
+        <Text
+          accessibilityRole="header"
+          style={[
+            styles.header,
+            { paddingTop: space(20), paddingBottom: space(6), color: theme.secondary, backgroundColor: theme.background },
+          ]}
+        >
           {section.title}
         </Text>
       )}
@@ -72,7 +80,7 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
         </View>
       ) : undefined}
       ListEmptyComponent={(
-        <View style={styles.empty}>
+        <View style={[styles.empty, { gap: space(12) }]}>
           <Text accessibilityRole="header" style={[styles.emptyTitle, { color: theme.text }]}>{empty.title}</Text>
           <Text style={[styles.emptyBody, { color: theme.secondary }]}>{empty.body}</Text>
         </View>
@@ -91,13 +99,13 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
 }
 
 const styles = StyleSheet.create({
-  header: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 6 },
+  header: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, paddingHorizontal: 16, paddingTop: 8 },
   noticeText: { fontSize: 14, flexShrink: 1 },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { fontSize: 15, fontWeight: '600' },
-  empty: { alignItems: 'center', padding: 32, gap: 12 },
+  empty: { alignItems: 'center', padding: 32 },
   emptyTitle: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
   emptyBody: { fontSize: 16, lineHeight: 24, textAlign: 'center' },
   footer: { fontSize: 14, lineHeight: 20, padding: 16 },

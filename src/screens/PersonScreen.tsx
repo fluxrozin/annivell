@@ -10,6 +10,7 @@ import { daysUntilText, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { Group, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
+import { useTextScale } from '../ui/useTextScale.ts';
 
 /** 誕生日タブと生年月日タブで共通の人物詳細。 */
 export function PersonScreen() {
@@ -18,6 +19,7 @@ export function PersonScreen() {
   const { settings, i18n } = useSettings();
   const { s } = i18n;
   const theme = useTheme();
+  const { space, avatar } = useTextScale();
 
   if (contacts.status === 'loading') return <Message title={s.loading} />;
   const person = contacts.status === 'ready' ? contacts.people.find((p) => p.id === id) : undefined;
@@ -33,19 +35,20 @@ export function PersonScreen() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: theme.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { gap: space(24) }]}
     >
       <Stack.Screen options={{ title: '' }} />
-      <View style={styles.header}>
-        <Avatar person={person} size={96} showPhoto />
+      <View style={[styles.header, { gap: space(8) }]}>
+        <Avatar person={person} size={avatar(96)} showPhoto />
         <Text accessibilityRole="header" style={[styles.name, { color: theme.text }]}>{personName(person, s)}</Text>
         {person.phoneticName !== undefined &&
           <Text style={[styles.sub, { color: theme.secondary }]}>{person.phoneticName}</Text>}
       </View>
 
-      <View accessible style={styles.next}>
+      <View accessible style={[styles.next, { gap: space(4) }]}>
         <Text style={[styles.sub, { color: theme.secondary }]}>{s.nextBirthday}</Text>
-        <Text style={[styles.countdown, { color: next.daysUntil <= SOON_DAYS ? theme.soon : theme.accent }]}>
+        {/* もともと大きいので、拡大は1.5倍までに抑えて1行に収める。 */}
+        <Text maxFontSizeMultiplier={1.5} style={[styles.countdown, { color: next.daysUntil <= SOON_DAYS ? theme.soon : theme.accent }]}>
           {daysUntilText(next.daysUntil, s)}
         </Text>
         <Text style={[styles.nextDate, { color: theme.text }]}>
@@ -72,11 +75,11 @@ export function PersonScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 24 },
-  header: { alignItems: 'center', gap: 8 },
+  content: { padding: 16 },
+  header: { alignItems: 'center' },
   name: { fontSize: 26, fontWeight: '700', textAlign: 'center' },
   sub: { fontSize: 15, textAlign: 'center' },
-  next: { alignItems: 'center', gap: 4 },
+  next: { alignItems: 'center' },
   countdown: { fontSize: 44, fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'center' },
   nextDate: { fontSize: 17, fontVariant: ['tabular-nums'], textAlign: 'center' },
 });

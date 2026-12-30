@@ -8,6 +8,7 @@
       "ios"
     ],
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "locales": {
       "en": "./locales/en.json",

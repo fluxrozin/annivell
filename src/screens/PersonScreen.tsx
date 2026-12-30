@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { currentAge, diffDays, knownBirthDate, nextBirthday } from '../domain/date/index.ts';
-import { chineseZodiac, SOON_DAYS, zodiacSign } from '../domain/people/index.ts';
+import { chineseZodiac, SOON_DAYS, zodiacSign, zodiacSymbol } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import { daysUntilText, personName } from '../ui/format.ts';
@@ -16,7 +16,7 @@ export function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { contacts, today } = useContacts();
   const { settings, i18n } = useSettings();
-  const { s, label } = i18n;
+  const { s } = i18n;
   const theme = useTheme();
 
   if (contacts.status === 'loading') return <Message title={s.loading} />;
@@ -27,6 +27,7 @@ export function PersonScreen() {
   const next = nextBirthday(birth, today, settings.leapDayPolicy);
   const age = currentAge(birth, today, settings.leapDayPolicy);
   const born = knownBirthDate(birth, today);
+  const sign = zodiacSign(birth);
 
   return (
     <ScrollView
@@ -43,28 +44,28 @@ export function PersonScreen() {
       </View>
 
       <View accessible style={styles.next}>
-        <Text style={[styles.sub, { color: theme.secondary }]}>{label('nextBirthday')}</Text>
+        <Text style={[styles.sub, { color: theme.secondary }]}>{s.nextBirthday}</Text>
         <Text style={[styles.countdown, { color: next.daysUntil <= SOON_DAYS ? theme.soon : theme.accent }]}>
           {daysUntilText(next.daysUntil, s)}
         </Text>
         <Text style={[styles.nextDate, { color: theme.text }]}>
-          {[i18n.fullDate(next.date), next.turningAge !== undefined && s.turning(next.turningAge)].filter(Boolean).join('・')}
+          {[i18n.fullDate(next.date), next.turningAge !== undefined && s.turning(next.turningAge)].filter(Boolean).join(' · ')}
         </Text>
       </View>
 
       <Group>
         {birth.year === undefined
-          ? <ValueRow label={label('birthday')} value={i18n.monthDay(birth)} note={s.birthYearUnknown} />
-          : <ValueRow label={label('birthDate')} value={i18n.fullDate({ ...birth, year: birth.year })} />}
-        {age !== undefined && <ValueRow label={label('age')} value={s.years(age)} />}
-        {born && <ValueRow label={label('daysSinceBirth')} value={s.days(diffDays(born, today))} />}
-        <ValueRow label={label('zodiac')} value={s.signs[zodiacSign(birth)]} />
-        {born && <ValueRow label={label('chineseZodiac')} value={s.animals[chineseZodiac(born.year)]} />}
+          ? <ValueRow label={s.birthday} value={i18n.monthDay(birth)} note={s.birthYearUnknown} />
+          : <ValueRow label={s.birthDate} value={i18n.fullDate({ ...birth, year: birth.year })} />}
+        {age !== undefined && <ValueRow label={s.age} value={s.ageValue(age)} />}
+        {born && <ValueRow label={s.daysSinceBirth} value={s.days(diffDays(born, today))} />}
+        <ValueRow label={s.zodiac} value={s.signs[sign]} symbol={zodiacSymbol(sign)} />
+        {born && <ValueRow label={s.chineseZodiac} value={s.animals[chineseZodiac(born.year)]} />}
       </Group>
 
       <Group>
-        {person.nickname !== undefined && <ValueRow label={label('nickname')} value={person.nickname} />}
-        {person.organization !== undefined && <ValueRow label={label('organization')} value={person.organization} />}
+        {person.nickname !== undefined && <ValueRow label={s.nickname} value={person.nickname} />}
+        {person.organization !== undefined && <ValueRow label={s.organization} value={person.organization} />}
       </Group>
     </ScrollView>
   );

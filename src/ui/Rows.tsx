@@ -23,14 +23,24 @@ export function Group({ title, children }: { title?: string; children: ReactNode
   );
 }
 
-export function ValueRow({ label, value, note }: { label: string; value: string; note?: string | undefined }) {
+type ValueRowProps = {
+  label: string;
+  value: string;
+  /** 値の前に添える飾りの記号。読み上げには含めない。 */
+  symbol?: string;
+  note?: string | undefined;
+};
+
+export function ValueRow({ label, value, symbol, note }: ValueRowProps) {
   const theme = useTheme();
   return (
-    <View accessible style={styles.row}>
-      <Text style={[styles.label, { color: theme.secondary }]}>{label}</Text>
-      <View style={styles.values}>
-        <Text style={[styles.value, { color: theme.text }]}>{value}</Text>
-        {note !== undefined && <Text style={[styles.note, { color: theme.secondary }]}>{note}</Text>}
+    <View accessible accessibilityLabel={[label, value, note].filter(Boolean).join(', ')} style={styles.row}>
+      <View style={styles.line}>
+        <Text style={[styles.label, { color: theme.secondary }]}>{label}</Text>
+        <View style={styles.values}>
+          <Text style={[styles.value, { color: theme.text }]}>{symbol !== undefined && `${symbol} `}{value}</Text>
+          {note !== undefined && <Text style={[styles.note, { color: theme.secondary }]}>{note}</Text>}
+        </View>
       </View>
     </View>
   );
@@ -41,10 +51,12 @@ const styles = StyleSheet.create({
   title: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16 },
   card: { borderRadius: 14, overflow: 'hidden' },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+  // 最小の高さで余った分は、外側の枠で上下均等に分ける。折り返す行に直接 minHeight を付けると、余りがすべて下に付く。
+  row: { justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 12, minHeight: 48 },
   // 1行に収まらないときは、値を次の行へ折り返す。
-  row: {
+  line: {
     flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline',
-    columnGap: 16, rowGap: 2, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48,
+    columnGap: 16, rowGap: 2,
   },
   label: { fontSize: 16 },
   values: { flexShrink: 1, gap: 2 },

@@ -42,7 +42,7 @@ export function BirthdaysScreen() {
           />
         )}
       />
-      <Stack.Screen options={{ title: i18n.label('birthdays') }} />
+      <Stack.Screen options={{ title: s.birthdays }} />
       {people && <SearchBar onChange={setQuery} />}
       {people && (
         <Stack.Toolbar placement="right">

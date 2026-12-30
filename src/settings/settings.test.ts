@@ -13,7 +13,11 @@ test('保存がない・壊れているときは既定値', () => {
 
 test('正しい項目だけを引き継ぐ', () => {
   assert.deepEqual(
-    parseSettings(JSON.stringify({ languageMode: 'both', showContactPhotos: false, birthdayRange: 'days999', unknown: 1 })),
-    { ...defaults, languageMode: 'both', showContactPhotos: false },
+    parseSettings(JSON.stringify({ languageMode: 'en', showContactPhotos: false, birthdayRange: 'days999', unknown: 1 })),
+    { ...defaults, languageMode: 'en', showContactPhotos: false },
   );
+});
+
+test('廃止した日英併記モードは、iPhone の設定に合わせる', () => {
+  assert.deepEqual(parseSettings(JSON.stringify({ languageMode: 'both', birthdayOrder: 'desc' })), { ...defaults, birthdayOrder: 'desc' });
 });

@@ -15,12 +15,13 @@ const ja = {
   days: (d: number) => `${n(d)}日`,
   turning: (age: number) => `${n(age)}歳になる`,
   currentlyAged: (age: number) => `現在${n(age)}歳`,
-  years: (age: number) => `${n(age)}歳`,
+  /** 「年齢」の項目に出す値。英語は項目名の Age と重ならないよう、数字だけにする。 */
+  ageValue: (age: number) => `現在${n(age)}歳`,
   ageUnknown: '年齢不明',
   birthYearUnknown: '生年不明',
   noName: '名前なし',
 
-  searchPlaceholder: '名前・ふりがなで検索',
+  searchPlaceholder: '名前やふりがなで検索',
   cancel: 'キャンセル',
   listOptions: '並び順と期間',
   sortOrder: '並び順',
@@ -69,9 +70,8 @@ const ja = {
 
   language: '表示言語',
   languageSystem: 'iPhone の設定に合わせる',
-  languageBoth: '日本語＋English',
   showPhotos: '一覧に写真を表示',
-  leapDay: '2月29日の誕生日（平年）',
+  leapDay: '2月29日の誕生日 (平年)',
   leapDayFeb28: '2月28日に祝う',
   leapDayMar1: '3月1日に祝う',
   contactsAccess: '連絡先へのアクセス',
@@ -86,8 +86,8 @@ const ja = {
     libra: '天秤座', scorpio: '蠍座', sagittarius: '射手座', capricorn: '山羊座', aquarius: '水瓶座', pisces: '魚座',
   } as Record<ZodiacSign, string>,
   animals: {
-    rat: '子（ね）', ox: '丑（うし）', tiger: '寅（とら）', rabbit: '卯（う）', dragon: '辰（たつ）', snake: '巳（み）',
-    horse: '午（うま）', goat: '未（ひつじ）', monkey: '申（さる）', rooster: '酉（とり）', dog: '戌（いぬ）', boar: '亥（い）',
+    rat: '子 (ね)', ox: '丑 (うし)', tiger: '寅 (とら)', rabbit: '卯 (う)', dragon: '辰 (たつ)', snake: '巳 (み)',
+    horse: '午 (うま)', goat: '未 (ひつじ)', monkey: '申 (さる)', rooster: '酉 (とり)', dog: '戌 (いぬ)', boar: '亥 (い)',
   } as Record<ChineseZodiac, string>,
 };
 
@@ -105,7 +105,7 @@ const en: Strings = {
   days: (d) => plural(d, 'day', 'days'),
   turning: (age) => `Turns ${n(age)}`,
   currentlyAged: (age) => `Age ${n(age)}`,
-  years: (age) => n(age),
+  ageValue: (age) => n(age),
   ageUnknown: 'Age unknown',
   birthYearUnknown: 'Birth year unknown',
   noName: 'No name',
@@ -160,7 +160,6 @@ const en: Strings = {
 
   language: 'Language',
   languageSystem: 'Match iPhone',
-  languageBoth: '日本語＋English',
   showPhotos: 'Show photos in lists',
   leapDay: 'February 29 birthdays in common years',
   leapDayFeb28: 'Celebrate on February 28',

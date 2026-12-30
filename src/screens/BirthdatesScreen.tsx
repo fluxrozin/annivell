@@ -25,7 +25,7 @@ export function BirthdatesScreen() {
   const sections = useMemo(
     () => birthdateSections(people ?? [], today, { order, query, decade, leapDayPolicy }).map((section) => ({
       key: section.key,
-      title: section.year === undefined ? i18n.label('birthYearUnknown') : i18n.year(section.year),
+      title: section.year === undefined ? s.birthYearUnknown : i18n.year(section.year),
       data: section.data,
     })),
     [people, today, order, query, decade, leapDayPolicy, i18n],
@@ -47,7 +47,7 @@ export function BirthdatesScreen() {
           />
         )}
       />
-      <Stack.Screen options={{ title: i18n.label('birthdates') }} />
+      <Stack.Screen options={{ title: s.birthdates }} />
       {people && <SearchBar onChange={setQuery} />}
       {people && (
         <Stack.Toolbar placement="right">

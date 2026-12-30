@@ -10,12 +10,10 @@ import { useTheme } from '../ui/theme.ts';
 
 export function SettingsScreen() {
   const theme = useTheme();
-  const { settings, update, i18n: { s, label } } = useSettings();
+  const { settings, update, i18n: { s } } = useSettings();
   const { contacts, requestAccess } = useContacts();
   // 言語名は、読めない言語を選んでしまっても戻せるように、それぞれの言語で書く。
-  const languages: [LanguageMode, string][] = [
-    ['system', s.languageSystem], ['ja', '日本語'], ['en', 'English'], ['both', s.languageBoth],
-  ];
+  const languages: [LanguageMode, string][] = [['system', s.languageSystem], ['ja', '日本語'], ['en', 'English']];
 
   return (
     <>
@@ -24,15 +22,15 @@ export function SettingsScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={styles.content}
       >
-        <Group title={label('language')}>
+        <Group title={s.language}>
           {languages.map(([mode, text]) => (
             <ChoiceRow key={mode} label={text} selected={settings.languageMode === mode} onPress={() => update({ languageMode: mode })} />
           ))}
         </Group>
 
-        <Group title={label('birthdays')}>
+        <Group title={s.birthdays}>
           <View style={styles.row}>
-            <Text style={[styles.label, { color: theme.text }]}>{label('showPhotos')}</Text>
+            <Text style={[styles.label, { color: theme.text }]}>{s.showPhotos}</Text>
             <Switch
               accessibilityLabel={s.showPhotos}
               value={settings.showContactPhotos}
@@ -42,19 +40,19 @@ export function SettingsScreen() {
           </View>
         </Group>
 
-        <Group title={label('leapDay')}>
+        <Group title={s.leapDay}>
           <ChoiceRow label={s.leapDayFeb28} selected={settings.leapDayPolicy === 'feb28'} onPress={() => update({ leapDayPolicy: 'feb28' })} />
           <ChoiceRow label={s.leapDayMar1} selected={settings.leapDayPolicy === 'mar1'} onPress={() => update({ leapDayPolicy: 'mar1' })} />
         </Group>
 
-        <Group title={label('contactsAccess')}>
-          <ValueRow label={label('accessStatus')} value={accessText(contacts, s)} />
+        <Group title={s.contactsAccess}>
+          <ValueRow label={s.accessStatus} value={accessText(contacts, s)} />
           {contacts.status === 'undetermined'
             ? <LinkRow label={s.allowContacts} onPress={() => void requestAccess()} />
             : <LinkRow label={s.openSettings} onPress={() => void Linking.openSettings()} />}
         </Group>
       </ScrollView>
-      <Stack.Screen options={{ title: label('settings') }} />
+      <Stack.Screen options={{ title: s.settings }} />
     </>
   );
 }

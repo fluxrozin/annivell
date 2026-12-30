@@ -14,6 +14,16 @@ export function zodiacSign({ month, day }: BirthDate): ZodiacSign {
   return ZODIAC_SIGNS[index % 12]!;
 }
 
+const TEXT_STYLE = '\uFE0E'; // 絵文字ではなく、文字と同じ色の記号で表示させる
+const SYMBOLS: Record<ZodiacSign, string> = {
+  aries: '\u2648', taurus: '\u2649', gemini: '\u264A', cancer: '\u264B', leo: '\u264C', virgo: '\u264D',
+  libra: '\u264E', scorpio: '\u264F', sagittarius: '\u2650', capricorn: '\u2651', aquarius: '\u2652', pisces: '\u2653',
+};
+
+export function zodiacSymbol(sign: ZodiacSign): string {
+  return SYMBOLS[sign] + TEXT_STYLE;
+}
+
 export const CHINESE_ZODIAC = [
   'rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'boar',
 ] as const;

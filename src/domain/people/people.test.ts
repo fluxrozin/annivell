@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { civilDate, type BirthDate } from '../date/index.ts';
 import {
-  birthdateSections, birthdaySections, birthDecades, chineseZodiac, normalizeForSearch, searchPeople, zodiacSign,
+  birthdateSections, birthdaySections, birthDecades, chineseZodiac, normalizeForSearch, searchPeople, zodiacSign, zodiacSymbol, ZODIAC_SIGNS,
   type Person,
 } from './index.ts';
 
@@ -142,4 +142,12 @@ test('5,000人でも一覧の計算が実用的な速さで終わる', () => {
   birthdateSections(people, today, birthdates);
   birthdaySections(people, today, { ...birthdays, query: 'かくう 1' });
   assert.ok(performance.now() - started < 2000);
+});
+
+test('星座記号は12種類とも異なり、絵文字ではなく文字として表示する', () => {
+  const symbols = ZODIAC_SIGNS.map(zodiacSymbol);
+  assert.equal(new Set(symbols).size, 12);
+  assert.ok(symbols.every((symbol) => /^[\u2648-\u2653]\uFE0E$/.test(symbol)));
+  assert.equal(zodiacSymbol('aries'), '♈\uFE0E');
+  assert.equal(zodiacSymbol('pisces'), '♓\uFE0E');
 });

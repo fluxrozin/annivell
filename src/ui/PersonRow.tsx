@@ -28,7 +28,7 @@ export const PersonRow = memo(function PersonRow({
     <Pressable
       accessible
       accessibilityRole="button"
-      accessibilityLabel={[name, detail, value, note].filter(Boolean).join('、')}
+      accessibilityLabel={[name, detail, value, note].filter(Boolean).join(', ')}
       onPress={() => onPress(person.id)}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.separator : theme.card }]}
     >

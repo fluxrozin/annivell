@@ -1,41 +1,59 @@
-import { countOf, type Anniversary, type Count, type DisplayFormat } from '../domain/anniversaries/index.ts';
-import { compareDates, diffDays, type CivilDate, type LeapDayPolicy, type Occurrence } from '../domain/date/index.ts';
+import { countOf, type Anniversary, type Count } from '../domain/anniversaries/index.ts';
+import { compareDates, diffDays, type CivilDate, type LeapDayPolicy, type Occurrence, type SpanUnits } from '../domain/date/index.ts';
+import type { I18n } from '../i18n/i18n.ts';
 import type { Strings } from '../i18n/strings.ts';
 import { daysUntilText } from './format.ts';
 
 export function countText(count: Count, s: Strings): string {
-  // 「10年0か月19日」の0は省く。すべて0なら「0日」。
-  const join = (...parts: [number, (value: number) => string][]) =>
-    s.joinUnits(parts.filter(([value]) => value > 0).map(([value, text]) => text(value))) || s.days(0);
   switch (count.kind) {
     case 'until': return daysUntilText(count.days, s);
     case 'elapsed': return s.days(count.days);
     case 'ordinal': return s.dayOrdinal(count.day);
-    case 'weeksDays': return join([count.weeks, s.weeks], [count.days, s.days]);
-    case 'monthsDays': return join([count.months, s.months], [count.days, s.days]);
-    case 'yearsMonthsDays': return join([count.years, s.years], [count.months, s.months], [count.days, s.days]);
-    case 'years': return count.years === 0 ? s.lessThanYear : s.years(count.years);
+    case 'span': {
+      // 「10年0か月19日」の0は省く。すべて0なら「0日」。
+      const parts: [number, (value: number) => string][] =
+        [[count.years, s.years], [count.months, s.months], [count.weeks, s.weeks], [count.days, s.days]];
+      return s.joinUnits(parts.filter(([value]) => value > 0).map(([value, text]) => text(value))) || s.days(0);
+    }
   }
 }
 
 /** 一覧や詳細に大きく出す日数。当日は「0日」ではなく「今日」。 */
 export function headline(event: Anniversary, today: CivilDate, policy: LeapDayPolicy, s: Strings): string {
   if (compareDates(event.date, today) === 0) return s.today;
-  return countText(countOf(event, event.displayFormat, today, policy), s);
+  return countText(countOf(event, today, policy), s);
 }
 
-const CONVERSIONS: readonly DisplayFormat[] = ['days', 'weeksDays', 'monthsDays', 'yearsMonthsDays'];
+/** 「2015年11月20日 (金) – 2026年12月30日 (水)」。これから来る日と当日は、その日付だけ。 */
+export function periodText(event: Anniversary, today: CivilDate, i18n: I18n): string {
+  const start = i18n.fullDate(event.date);
+  return compareDates(event.date, today) < 0 ? `${start} – ${i18n.fullDate(today)}` : start;
+}
 
-/** 大きく出した日数を、ほかの単位でも示す。「1日」のように日数と同じ表記になるものは省く。 */
+/** 写真に重ねる文 */
+export function captionOf(event: Anniversary, today: CivilDate, policy: LeapDayPolicy, i18n: I18n) {
+  return { title: event.title, count: headline(event, today, policy, i18n.s), period: periodText(event, today, i18n) };
+}
+
+const NO_UNITS: SpanUnits = { years: false, months: false, weeks: false };
+const CONVERSIONS = {
+  days: NO_UNITS,
+  weeksDays: { ...NO_UNITS, weeks: true },
+  monthsDays: { ...NO_UNITS, months: true },
+  yearsMonthsDays: { ...NO_UNITS, years: true, months: true },
+} as const satisfies Record<string, SpanUnits>;
+export type Conversion = keyof typeof CONVERSIONS;
+
+/** 大きく出した日数を、ほかの単位でも示す。大きい表示や日数と同じ表記になるものは省く。 */
 export function conversions(
   event: Anniversary, today: CivilDate, policy: LeapDayPolicy, s: Strings,
-): readonly (readonly [DisplayFormat, string])[] {
+): readonly (readonly [Conversion, string])[] {
   if (compareDates(event.date, today) > 0) return [];
+  const shown = headline(event, today, policy, s);
   const days = s.days(diffDays(event.date, today));
-  return CONVERSIONS
-    .filter((format) => format !== event.displayFormat)
-    .map((format) => [format, countText(countOf(event, format, today, policy), s)] as const)
-    .filter(([format, text]) => format === 'days' || text !== days);
+  return (Object.keys(CONVERSIONS) as Conversion[])
+    .map((key) => [key, countText(countOf({ ...event, units: CONVERSIONS[key] }, today, policy), s)] as const)
+    .filter(([key, text]) => text !== shown && (key === 'days' || text !== days));
 }
 
 /** 「11周年」「4,000日」「4,000日目」。起算日・対象日そのものには名前がない。 */

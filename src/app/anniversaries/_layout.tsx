@@ -6,6 +6,7 @@ export default function AnniversariesLayout() {
   return (
     <TabStack>
       <Stack.Screen name="edit" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="share" options={{ presentation: 'modal' }} />
     </TabStack>
   );
 }

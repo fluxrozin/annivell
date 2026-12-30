@@ -1,17 +1,19 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Image, ScrollView, StyleSheet } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
+import { photoUri } from '../anniversaries/photos.ts';
+import { usePhotoPicker } from '../anniversaries/usePhotoPicker.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { DISPLAY_FORMATS, draftOf, newDraft, parseDraft, withNewDate, type Draft } from '../domain/anniversaries/index.ts';
+import { draftOf, newDraft, parseDraft, withNewDate, type Draft } from '../domain/anniversaries/index.ts';
 import { civilDate, diffDays, nextOccurrences, type CivilDate } from '../domain/date/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { headline, occurrencesText } from '../ui/anniversaryText.ts';
 import { daysUntilText } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
-import { ChoiceRow, ControlRow, Group, InputRow, LinkRow, Segments, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { ControlRow, Group, InputRow, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
@@ -71,10 +73,19 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
   const changeDate = (date: CivilDate) => (id === undefined
     ? setDraft((current) => withNewDate(current, date, today))
     : change({ date }));
+  const photo = photoUri(draft.photo, 'full');
+  const onPickPhoto = usePhotoPicker((picked) => change({ photo: picked }));
   const onSave = () => {
     if (!('content' in parsed)) return;
-    if (save(parsed.content, id)) leave(() => router.back());
-    else Alert.alert(s.saveFailed);
+    if (!save(parsed.content, id)) {
+      Alert.alert(s.saveFailed);
+      return;
+    }
+    // 写真を外すと、写真の画面も詳細になる。同じ画面が2つ重ならないよう、そこまで戻る。
+    const photoRemoved = initial.photo !== '' && parsed.content.photo === '';
+    leave(() => (id !== undefined && photoRemoved
+      ? router.dismissTo({ pathname: '/anniversaries/[id]', params: { id } })
+      : router.back()));
   };
   const onDelete = (target: string) => Alert.alert(s.deleteTitle, s.deleteBody, [
     { text: s.cancel, style: 'cancel' },
@@ -123,9 +134,23 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
               onValueChange={(_, date) => changeDate(civilDate(date.getFullYear(), date.getMonth() + 1, date.getDate()))}
             />
           </ControlRow>
+        </Group>
+
+        <Group title={s.displayFormat} footer={s.includeStartNote}>
+          <SwitchRow
+            label={s.includeStart} value={draft.countStartMode === 'oneBased'}
+            onChange={(on) => change({ countStartMode: on ? 'oneBased' : 'zeroBased' })}
+          />
+          <SwitchRow label={s.showYears} value={draft.years} onChange={(years) => change({ years })} />
+          <SwitchRow label={s.showMonths} value={draft.months} onChange={(months) => change({ months })} />
+          <SwitchRow label={s.showWeeks} value={draft.weeks} onChange={(weeks) => change({ weeks })} />
           {event && <ValueRow label={s.preview} value={headline(event, today, leapDayPolicy, s)} note={i18n.fullDate(event.date)} />}
-          {next && nextName !== undefined &&
-            <ValueRow label={s.nextTarget} value={nextName} note={`${i18n.fullDate(next.date)} · ${daysUntilText(next.daysUntil, s)}`} />}
+        </Group>
+
+        <Group title={s.photo}>
+          {photo !== undefined && <Image accessibilityLabel={s.photo} accessible source={{ uri: photo }} style={styles.photo} />}
+          <LinkRow label={photo === undefined ? s.choosePhoto : s.changePhoto} onPress={() => void onPickPhoto()} />
+          {photo !== undefined && <LinkRow destructive label={s.removePhoto} onPress={() => change({ photo: '' })} />}
         </Group>
 
         <Group title={s.targets} footer={s.targetsNote}>
@@ -140,23 +165,8 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
             value={draft.exactDays} onChangeText={(exactDays) => change({ exactDays })}
             error={errors.includes('exactDays') ? s.invalidDays : undefined}
           />
-        </Group>
-
-        <Section title={s.countStart} note={s.countStartNote}>
-          <Segments
-            options={[['zeroBased', s.zeroBased], ['oneBased', s.oneBased]]}
-            value={draft.countStartMode}
-            onChange={(countStartMode) => change({ countStartMode })}
-          />
-        </Section>
-
-        <Group title={s.displayFormat}>
-          {DISPLAY_FORMATS.map((format) => (
-            <ChoiceRow
-              key={format} label={s.formats[format]} selected={draft.displayFormat === format}
-              onPress={() => change({ displayFormat: format })}
-            />
-          ))}
+          {next && nextName !== undefined &&
+            <ValueRow label={s.nextTarget} value={nextName} note={`${i18n.fullDate(next.date)} · ${daysUntilText(next.daysUntil, s)}`} />}
         </Group>
 
         <Group title={s.note}>
@@ -176,21 +186,4 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
   );
 }
 
-/** 枠を持たない部品に、見出しと説明を添える。 */
-function Section({ title, note, children }: { title: string; note: string; children: ReactNode }) {
-  const theme = useTheme();
-  const { space } = useTextScale();
-  return (
-    <View style={{ gap: space(8) }}>
-      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.secondary }]}>{title}</Text>
-      {children}
-      <Text style={[styles.sectionNote, { color: theme.secondary }]}>{note}</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  content: { padding: 16 },
-  sectionTitle: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16 },
-  sectionNote: { fontSize: 14, lineHeight: 20, paddingHorizontal: 16 },
-});
+const styles = StyleSheet.create({ content: { padding: 16 }, photo: { height: 200 } });

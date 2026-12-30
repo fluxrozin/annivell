@@ -2,6 +2,7 @@ import { openDatabaseSync } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import type { AnniversaryContent } from '../domain/anniversaries/index.ts';
+import { deleteUnusedPhotos } from './photos.ts';
 import { createRepository, type AnniversaryRepository, type Loaded } from './repository.ts';
 
 type State = Readonly<{ status: 'error' }> | (Readonly<{ status: 'ready'; repository: AnniversaryRepository }> & Loaded);
@@ -24,13 +25,15 @@ function open(): State {
       run: (sql, params) => void db.runSync(sql, params),
       all: (sql) => db.getAllSync<Record<string, unknown>>(sql),
     });
-    return { status: 'ready', repository, ...repository.load() };
+    const state = { status: 'ready', repository, ...repository.load() } as const;
+    deleteUnusedPhotos(repository.photos());
+    return state;
   } catch {
     return { status: 'error' };
   }
 }
 
-/** 記念日はこの iPhone の中だけに保存する。 */
+/** 記念日と写真は、この iPhone の中だけに保存する。 */
 export function AnniversariesProvider({ children }: { children: ReactNode }) {
   const [anniversaries, setAnniversaries] = useState(open);
 
@@ -40,6 +43,7 @@ export function AnniversariesProvider({ children }: { children: ReactNode }) {
     try {
       action(repository);
       setAnniversaries({ status: 'ready', repository, ...repository.load() });
+      deleteUnusedPhotos(repository.photos());
       return true;
     } catch {
       return false;

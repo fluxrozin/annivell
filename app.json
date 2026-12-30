@@ -3,7 +3,7 @@
     "name": "Annivell",
     "slug": "annivell",
     "scheme": "annivell",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "platforms": [
       "ios"
     ],
@@ -17,7 +17,8 @@
       "bundleIdentifier": "com.annivell.app",
       "supportsTablet": false,
       "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "NSPhotoLibraryAddUsageDescription": "Annivell saves an anniversary image to your photo library only when you choose to. It can’t see your other photos."
       }
     },
     "plugins": [
@@ -42,6 +43,14 @@
         "expo-notifications",
         {
           "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ]
     ]

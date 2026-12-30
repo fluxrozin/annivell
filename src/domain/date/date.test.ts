@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import {
   addDays, addMonths, civilDate, compareDates, currentAge, dayCount, dayOfWeek, diffDays, fromEpochDay,
   isValidBirthDate, localToday, monthsAndDays, nextBirthday, nextOccurrences, nextTarget, toEpochDay,
-  weeksAndDays, yearsMonthsAndDays,
+  splitSpan, type SpanUnits,
   type CivilDate, type EventSchedule, type LeapDayPolicy, type MilestoneRule, type RecurrenceRule,
 } from './index.ts';
 
@@ -63,14 +63,21 @@ test('経過日数と「○日目」を区別する', () => {
 });
 
 test('週・月・年の換算', () => {
-  assert.deepEqual(weeksAndDays(start, today), { weeks: 579, days: 5 });
-  assert.deepEqual(yearsMonthsAndDays(start, today), { years: 11, months: 1, days: 10 });
+  const split = (units: Partial<SpanUnits>) =>
+    Object.values(splitSpan(start, today, { years: false, months: false, weeks: false, ...units }));
+  assert.deepEqual(split({}), [0, 0, 0, 4058]);
+  assert.deepEqual(split({ weeks: true }), [0, 0, 579, 5]);
+  assert.deepEqual(split({ months: true }), [0, 133, 0, 10]);
+  assert.deepEqual(split({ years: true }), [11, 0, 0, 40]);
+  assert.deepEqual(split({ years: true, months: true }), [11, 1, 0, 10]);
+  assert.deepEqual(split({ years: true, weeks: true }), [11, 0, 5, 5]);
+  assert.deepEqual(split({ years: true, months: true, weeks: true }), [11, 1, 1, 3]);
   assert.deepEqual(monthsAndDays(d('2026-01-31'), d('2026-02-28')), { months: 1, days: 0 });
   assert.deepEqual(monthsAndDays(d('2026-01-31'), d('2026-03-01')), { months: 1, days: 1 });
   assert.deepEqual(monthsAndDays(d('2000-02-29'), d('2027-02-28'), 'feb28'), { months: 324, days: 0 });
   assert.deepEqual(monthsAndDays(d('2000-02-29'), d('2027-02-28'), 'mar1'), { months: 323, days: 30 });
   assert.deepEqual(monthsAndDays(d('2000-02-29'), d('2027-03-01'), 'mar1'), { months: 324, days: 0 });
-  assert.throws(() => weeksAndDays(addDays(today, 1), today), RangeError);
+  assert.throws(() => monthsAndDays(addDays(today, 1), today), RangeError);
 });
 
 test('満月数は「応当日が今日以前となる最大の月数」に一致する', () => {

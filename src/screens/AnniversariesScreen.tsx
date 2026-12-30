@@ -10,6 +10,7 @@ import type { SortOrder } from '../domain/people/index.ts';
 import { DATE_RANGES, SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { headline, occurrencesText } from '../ui/anniversaryText.ts';
+import { AnniversaryThumbnail } from '../ui/AnniversaryThumbnail.tsx';
 import { Button } from '../ui/Button.tsx';
 import { daysUntilText } from '../ui/format.ts';
 import { ListRow } from '../ui/ListRow.tsx';
@@ -17,6 +18,7 @@ import { Message } from '../ui/Message.tsx';
 import { Segments } from '../ui/Rows.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
 import { SectionedList, type Section } from '../ui/SectionedList.tsx';
+import { useTextScale } from '../ui/useTextScale.ts';
 
 type Item = Readonly<{ event: Anniversary; next?: NextTarget }>;
 
@@ -30,6 +32,7 @@ export function AnniversariesScreen() {
   const { s } = i18n;
   const { anniversaryView: view, elapsedOrder, upcomingOrder, upcomingRange, leapDayPolicy } = settings;
   const [query, setQuery] = useState('');
+  const { avatar } = useTextScale();
   const events = anniversaries.status === 'ready' ? anniversaries.events : NO_EVENTS;
 
   const sections = useMemo((): Section<Item>[] => {
@@ -43,6 +46,8 @@ export function AnniversariesScreen() {
       .map((section) => ({ ...section, data: section.data.map((event) => ({ event })) }));
   }, [view, events, today, elapsedOrder, upcomingRange, upcomingOrder, query, leapDayPolicy, i18n, s]);
 
+  // 写真を使っていない、または設定で隠していれば、題名の幅を広く取る。
+  const anyPhoto = settings.showContactPhotos && events.some((event) => event.photo !== '');
   const add = () => router.push('/anniversaries/edit');
   const title = <Stack.Screen options={{ title: s.anniversaries }} />;
 
@@ -73,6 +78,7 @@ export function AnniversariesScreen() {
         keyOf={({ event }) => event.id}
         renderItem={({ event, next }) => (
           <ListRow
+            leading={anyPhoto && <AnniversaryThumbnail event={event} size={avatar(44)} />}
             title={event.title}
             detail={next ? i18n.monthDayWeekday(next.date) : i18n.fullDate(event.date)}
             value={next ? daysUntilText(next.daysUntil, s) : headline(event, today, leapDayPolicy, s)}

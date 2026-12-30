@@ -7,11 +7,14 @@ export type Draft = Readonly<{
   note: string;
   date: CivilDate;
   countStartMode: AnniversaryContent['countStartMode'];
-  displayFormat: AnniversaryContent['displayFormat'];
+  years: boolean;
+  months: boolean;
+  weeks: boolean;
   yearly: boolean;
   dayInterval: string;
   exactDays: string;
   notify: boolean;
+  photo: string;
 }>;
 
 const targetFields = ({ yearly, dayInterval, exactDays }: TargetChoice) =>
@@ -19,15 +22,16 @@ const targetFields = ({ yearly, dayInterval, exactDays }: TargetChoice) =>
 
 export function newDraft(today: CivilDate): Draft {
   return {
-    title: '', note: '', date: today, countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
+    title: '', note: '', date: today, countStartMode: 'zeroBased', notify: true, photo: '',
+    years: false, months: false, weeks: false,
     ...targetFields(defaultTargets(today, today)),
   };
 }
 
 export function draftOf(event: AnniversaryContent): Draft {
-  const { title, note, date, countStartMode, displayFormat, notify } = event;
+  const { title, note, date, countStartMode, units, notify, photo } = event;
   return {
-    title, note, date, countStartMode, displayFormat, notify,
+    title, note, date, countStartMode, ...units, notify, photo,
     ...targetFields(targetsOf(event)),
   };
 }
@@ -65,10 +69,10 @@ export function parseDraft(draft: Draft): { content: AnniversaryContent } | { er
   if (exactDays.length !== exact.length) errors.push('exactDays');
 
   if (errors.length > 0) return { errors };
-  const { date, countStartMode, displayFormat, notify, yearly } = draft;
+  const { date, countStartMode, years, months, weeks, notify, photo, yearly } = draft;
   return {
     content: {
-      title, note: draft.note.trim(), date, countStartMode, displayFormat, notify,
+      title, note: draft.note.trim(), date, countStartMode, units: { years, months, weeks }, notify, photo,
       ...rulesFrom({ yearly, dayInterval, exactDays }),
     },
   };

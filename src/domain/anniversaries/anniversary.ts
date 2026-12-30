@@ -1,20 +1,20 @@
 import {
-  compareDates, dayCount, monthsAndDays, weeksAndDays, yearsMonthsAndDays,
-  type CivilDate, type CountStartMode, type EventSchedule, type LeapDayPolicy, type MilestoneRule, type RecurrenceRule,
+  compareDates, dayCount, splitSpan, type CivilDate, type CountStartMode, type DayCount, type EventSchedule, type LeapDayPolicy, type MilestoneRule, type RecurrenceRule,
+  type Span, type SpanUnits,
 } from '../date/index.ts';
 
 export const COUNT_START_MODES = ['zeroBased', 'oneBased'] as const satisfies readonly CountStartMode[];
-
-export const DISPLAY_FORMATS = ['days', 'weeksDays', 'monthsDays', 'yearsMonthsDays', 'years'] as const;
-export type DisplayFormat = (typeof DISPLAY_FORMATS)[number];
 
 export type AnniversaryContent = EventSchedule & Readonly<{
   title: string;
   /** 空文字ならメモなし */
   note: string;
-  displayFormat: DisplayFormat;
+  /** 経過日数を、年・月・週に分けて表示するか */
+  units: SpanUnits;
   /** この記念日を通知するか。設定で記念日の通知がオンのときだけ効く */
   notify: boolean;
+  /** アプリ内に保存した写真のファイル名。空文字なら写真なし */
+  photo: string;
 }>;
 
 export type Anniversary = AnniversaryContent & Readonly<{ id: string }>;
@@ -58,23 +58,12 @@ export function targetsOf({ recurrenceRules, milestoneRules }: Rules): TargetCho
   };
 }
 
-export type Count =
-  | ReturnType<typeof dayCount>
-  | Readonly<{ kind: 'weeksDays'; weeks: number; days: number }>
-  | Readonly<{ kind: 'monthsDays'; months: number; days: number }>
-  | Readonly<{ kind: 'yearsMonthsDays'; years: number; months: number; days: number }>
-  | Readonly<{ kind: 'years'; years: number }>;
+/** 単位を選んでいれば span、日数だけなら dayCount の結果。対象日より前は、常に「あと○日」。 */
+export type Count = DayCount | Readonly<{ kind: 'span' }> & Span;
 
-/** 表示形式に従って数える。対象日より前は、形式によらず「あと○日」。 */
 export function countOf(
-  { date, countStartMode }: Pick<Anniversary, 'date' | 'countStartMode'>,
-  format: DisplayFormat, today: CivilDate, policy: LeapDayPolicy,
+  { date, countStartMode, units }: Pick<Anniversary, 'date' | 'countStartMode' | 'units'>, today: CivilDate, policy: LeapDayPolicy,
 ): Count {
-  if (format === 'days' || compareDates(date, today) > 0) return dayCount(date, today, countStartMode);
-  switch (format) {
-    case 'weeksDays': return { kind: 'weeksDays', ...weeksAndDays(date, today) };
-    case 'monthsDays': return { kind: 'monthsDays', ...monthsAndDays(date, today, policy) };
-    case 'yearsMonthsDays': return { kind: 'yearsMonthsDays', ...yearsMonthsAndDays(date, today, policy) };
-    case 'years': return { kind: 'years', years: yearsMonthsAndDays(date, today, policy).years };
-  }
+  if (!(units.years || units.months || units.weeks) || compareDates(date, today) > 0) return dayCount(date, today, countStartMode);
+  return { kind: 'span', ...splitSpan(date, today, units, policy) };
 }

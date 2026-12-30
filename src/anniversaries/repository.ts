@@ -1,4 +1,4 @@
-import { COUNT_START_MODES, DISPLAY_FORMATS, type Anniversary, type AnniversaryContent } from '../domain/anniversaries/index.ts';
+import { COUNT_START_MODES, type Anniversary, type AnniversaryContent } from '../domain/anniversaries/index.ts';
 import { isValidCivilDate, type CivilDate, type MilestoneRule, type RecurrenceRule } from '../domain/date/index.ts';
 
 /** 保存に使う SQLite の操作だけを抜き出したもの。端末では expo-sqlite、テストでは node:sqlite を渡す。 */
@@ -25,6 +25,16 @@ const MIGRATIONS = [
    )`,
   'ALTER TABLE anniversaries ADD COLUMN notify INTEGER NOT NULL DEFAULT 1',
   'ALTER TABLE anniversaries DROP COLUMN count_kind', // 種類の区別をやめ、日付と節目だけで決める
+  // 5択だった表示形式を、年・月・週の組み合わせにする
+  `ALTER TABLE anniversaries ADD COLUMN show_years INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE anniversaries ADD COLUMN show_months INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE anniversaries ADD COLUMN show_weeks INTEGER NOT NULL DEFAULT 0;
+   UPDATE anniversaries SET
+     show_years = display_format IN ('yearsMonthsDays', 'years'),
+     show_months = display_format IN ('yearsMonthsDays', 'monthsDays'),
+     show_weeks = display_format = 'weeksDays';
+   ALTER TABLE anniversaries DROP COLUMN display_format;
+   ALTER TABLE anniversaries ADD COLUMN photo TEXT NOT NULL DEFAULT ''`,
 ];
 
 export type Loaded = Readonly<{
@@ -35,6 +45,8 @@ export type Loaded = Readonly<{
 
 export type AnniversaryRepository = Readonly<{
   load: () => Loaded;
+  /** 使っている写真。内容を読み取れない行の分も含む。 */
+  photos: () => readonly string[];
   /** id がなければ新しく作る。保存後の id を返す。 */
   save: (content: AnniversaryContent, id?: string) => string;
   remove: (id: string) => void;
@@ -48,22 +60,25 @@ export function createRepository(db: Database, now: () => number = Date.now): An
       const events = rows.map(toAnniversary).filter((e) => e !== undefined);
       return { events, unreadableCount: rows.length - events.length };
     },
+    photos: () => db.all("SELECT photo FROM anniversaries WHERE photo <> ''").map((row) => String(row['photo'])),
     save(content, id = newId(db)) {
       const time = now();
       db.run(
-        `INSERT INTO anniversaries (id, title, note, date, count_start_mode, display_format,
-           recurrence_rules, milestone_rules, notify, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO anniversaries (id, title, note, date, count_start_mode, show_years, show_months, show_weeks,
+           recurrence_rules, milestone_rules, notify, photo, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET
            title = excluded.title, note = excluded.note, date = excluded.date,
-           count_start_mode = excluded.count_start_mode, display_format = excluded.display_format,
+           count_start_mode = excluded.count_start_mode,
+           show_years = excluded.show_years, show_months = excluded.show_months, show_weeks = excluded.show_weeks,
            recurrence_rules = excluded.recurrence_rules, milestone_rules = excluded.milestone_rules,
-           notify = excluded.notify,
+           notify = excluded.notify, photo = excluded.photo,
            updated_at = excluded.updated_at`,
         [
           id, content.title, content.note, formatDate(content.date), content.countStartMode,
-          content.displayFormat, JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules),
-          content.notify ? 1 : 0, time, time,
+          Number(content.units.years), Number(content.units.months), Number(content.units.weeks),
+          JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules),
+          Number(content.notify), content.photo, time, time,
         ],
       );
       return id;
@@ -107,18 +122,18 @@ function parseDate(text: unknown): CivilDate | undefined {
 }
 
 function toAnniversary(row: Record<string, unknown>): Anniversary | undefined {
-  const { id, title, note } = row;
+  const { id, title, note, photo } = row;
   const date = parseDate(row['date']);
   const countStartMode = COUNT_START_MODES.find((v) => v === row['count_start_mode']);
-  const displayFormat = DISPLAY_FORMATS.find((v) => v === row['display_format']);
   const recurrenceRules = parseRules(row['recurrence_rules'], isRecurrenceRule);
   const milestoneRules = parseRules(row['milestone_rules'], isRule);
   if (
-    typeof id !== 'string' || typeof title !== 'string' || typeof note !== 'string' || !date
-    || !countStartMode || !displayFormat || !recurrenceRules || !milestoneRules
+    typeof id !== 'string' || typeof title !== 'string' || typeof note !== 'string' || typeof photo !== 'string'
+    || !date || !countStartMode || !recurrenceRules || !milestoneRules
   ) return undefined;
   return {
-    id, title, note, date, countStartMode, displayFormat, recurrenceRules, milestoneRules,
+    id, title, note, date, countStartMode, recurrenceRules, milestoneRules, photo,
+    units: { years: row['show_years'] !== 0, months: row['show_months'] !== 0, weeks: row['show_weeks'] !== 0 },
     notify: row['notify'] !== 0,
   };
 }

@@ -13,7 +13,8 @@ const from = civilDate(2026, 12, 30);
 const person = (id: string, birth: BirthDate): Person =>
   ({ id, name: id, organization: undefined, phoneticName: undefined, nickname: undefined, birth });
 const event = (id: string, date: CivilDate, targets: Partial<TargetChoice> = {}, extra: Partial<Anniversary> = {}): Anniversary => ({
-  id, title: id, note: '', date, countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
+  id, title: id, note: '', date, countStartMode: 'zeroBased', notify: true, photo: '',
+  units: { years: false, months: false, weeks: false },
   ...rulesFrom({ yearly: false, dayInterval: undefined, exactDays: [], ...targets }), ...extra,
 });
 const plan = (input: Partial<NoticePlanInput>) => planNotices({

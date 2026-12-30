@@ -22,13 +22,6 @@ function assertStarted(start: CivilDate, today: CivilDate): void {
   if (compareDates(start, today) > 0) throw new RangeError('Start date is after today');
 }
 
-/** 週＋日。「1日目」設定の影響を受けない。 */
-export function weeksAndDays(start: CivilDate, today: CivilDate): { weeks: number; days: number } {
-  assertStarted(start, today);
-  const days = diffDays(start, today);
-  return { weeks: Math.floor(days / 7), days: days % 7 };
-}
-
 /** 暦上の満月数と残り日数。「1日目」設定の影響を受けない。 */
 export function monthsAndDays(
   start: CivilDate, today: CivilDate, policy: LeapDayPolicy = DEFAULT_LEAP_DAY_POLICY,
@@ -40,9 +33,18 @@ export function monthsAndDays(
   return { months, days: diffDays(addMonths(start, months, policy), today) };
 }
 
-export function yearsMonthsAndDays(
-  start: CivilDate, today: CivilDate, policy: LeapDayPolicy = DEFAULT_LEAP_DAY_POLICY,
-): { years: number; months: number; days: number } {
-  const { months, days } = monthsAndDays(start, today, policy);
-  return { years: Math.floor(months / 12), months: months % 12, days };
+/** 経過した期間を分ける単位。どれも選ばなければ日数だけ。 */
+export type SpanUnits = Readonly<{ years: boolean; months: boolean; weeks: boolean }>;
+export type Span = Readonly<{ years: number; months: number; weeks: number; days: number }>;
+
+/** 選んだ単位に大きい順に分け、残りを日数にする。選んでいない単位は0。「1日目」設定の影響を受けない。 */
+export function splitSpan(
+  start: CivilDate, today: CivilDate, units: SpanUnits, policy: LeapDayPolicy = DEFAULT_LEAP_DAY_POLICY,
+): Span {
+  const total = monthsAndDays(start, today, policy).months;
+  const years = units.years ? Math.floor(total / 12) : 0;
+  const months = units.months ? total - years * 12 : 0;
+  const rest = diffDays(addMonths(start, years * 12 + months, policy), today);
+  const weeks = units.weeks ? Math.floor(rest / 7) : 0;
+  return { years, months, weeks, days: rest - weeks * 7 };
 }

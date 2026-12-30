@@ -7,8 +7,8 @@ import { civilDate } from '../domain/date/index.ts';
 import { createRepository, type Database } from './repository.ts';
 
 const content: AnniversaryContent = {
-  title: "架空の'記念日'", note: 'メモ\n2行目', date: civilDate(2016, 12, 11),
-  countStartMode: 'oneBased', displayFormat: 'yearsMonthsDays', notify: false, ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [777] }),
+  title: "架空の'記念日'", note: 'メモ\n2行目', date: civilDate(2015, 11, 20),
+  countStartMode: 'oneBased', units: { years: true, months: true, weeks: false }, notify: false, photo: 'a.jpg', ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [777] }),
 };
 
 function memory(): Database & { raw: DatabaseSync } {
@@ -74,9 +74,33 @@ test('前の版（0.3.0）のデータを、内容を保ったまま引き継ぐ
     count_kind TEXT NOT NULL, count_start_mode TEXT NOT NULL, display_format TEXT NOT NULL, recurrence_rules TEXT NOT NULL,
     milestone_rules TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`);
   db.run('INSERT INTO anniversaries VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
-    'old', content.title, content.note, '2016-12-11', 'scheduled', content.countStartMode, content.displayFormat,
+    'old', content.title, content.note, '2015-11-20', 'scheduled', content.countStartMode, 'yearsMonthsDays',
     JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules), 1, 1,
   ]);
   db.exec('PRAGMA user_version = 1');
-  assert.deepEqual(createRepository(db).load(), { events: [{ ...content, id: 'old', notify: true }], unreadableCount: 0 });
+  assert.deepEqual(createRepository(db).load(), { events: [{ ...content, id: 'old', notify: true, photo: '' }], unreadableCount: 0 });
+});
+
+test('前の版の表示形式を、同じ見え方の単位に置き換える', () => {
+  const db = memory();
+  createRepository(db); // 今の表を作ってから、表示形式の列がある版に戻す
+  for (const column of ['show_years', 'show_months', 'show_weeks', 'photo']) db.exec(`ALTER TABLE anniversaries DROP COLUMN ${column}`);
+  db.exec("ALTER TABLE anniversaries ADD COLUMN display_format TEXT NOT NULL DEFAULT 'days'");
+  db.exec('PRAGMA user_version = 3');
+  for (const format of ['days', 'weeksDays', 'monthsDays', 'yearsMonthsDays', 'years']) {
+    db.run(`INSERT INTO anniversaries (id, title, note, date, count_start_mode, recurrence_rules, milestone_rules, created_at, updated_at, display_format)
+      VALUES (?, 'x', '', '2020-01-01', 'zeroBased', '[]', '[]', 1, 1, ?)`, [format, format]);
+  }
+  const shown = createRepository(db).load().events.map(({ id, units: u }) => [id, Number(u.years), Number(u.months), Number(u.weeks)].join());
+  assert.deepEqual(shown.sort(), ['days,0,0,0', 'monthsDays,0,1,0', 'weeksDays,0,0,1', 'years,1,0,0', 'yearsMonthsDays,1,1,0']);
+});
+
+test('使っている写真に、読み取れない行の分も含める', () => {
+  const db = memory();
+  const repository = createRepository(db);
+  repository.save({ ...content, photo: '' });
+  repository.save(content);
+  const broken = repository.save({ ...content, photo: 'b.jpg' });
+  db.raw.prepare("UPDATE anniversaries SET date = '' WHERE id = ?").run(broken);
+  assert.deepEqual([...repository.photos()].sort(), ['a.jpg', 'b.jpg']);
 });

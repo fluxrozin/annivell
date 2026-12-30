@@ -1,42 +1,44 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { rulesFrom, type Anniversary, type DisplayFormat } from '../domain/anniversaries/index.ts';
+import { rulesFrom, type Anniversary } from '../domain/anniversaries/index.ts';
 import { civilDate, nextOccurrences } from '../domain/date/index.ts';
+import { createI18n } from '../i18n/i18n.ts';
 import { STRINGS } from '../i18n/strings.ts';
-import { conversions, headline, occurrencesText } from './anniversaryText.ts';
+import { conversions, headline, occurrencesText, periodText } from './anniversaryText.ts';
 
 const today = civilDate(2026, 12, 30);
 const event: Anniversary = {
-  id: 'x', title: 'x', note: '', date: civilDate(2016, 12, 11), countStartMode: 'zeroBased',
-  displayFormat: 'days', notify: true, ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
+  id: 'x', title: 'x', note: '', date: civilDate(2015, 11, 20), countStartMode: 'zeroBased',
+  units: { years: false, months: false, weeks: false }, notify: true, photo: '', ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
 };
-const show = (language: 'ja' | 'en', displayFormat: DisplayFormat, extra: Partial<Anniversary> = {}) =>
-  headline({ ...event, displayFormat, ...extra }, today, 'feb28', STRINGS[language]);
+const units = (names: string) =>
+  ({ years: names.includes('y'), months: names.includes('m'), weeks: names.includes('w') });
+const show = (language: 'ja' | 'en', names = '', extra: Partial<Anniversary> = {}) =>
+  headline({ ...event, units: units(names), ...extra }, today, 'feb28', STRINGS[language]);
 
-test('経過日数の書き方。0の単位は省く', () => {
-  const formats = ['days', 'weeksDays', 'monthsDays', 'yearsMonthsDays', 'years'] as const;
-  assert.deepEqual(formats.map((f) => show('ja', f)), ['3,671日', '524週3日', '120か月19日', '10年19日', '10年']);
-  assert.deepEqual(formats.map((f) => show('en', f)), ['3,671 days', '524 weeks, 3 days', '120 months, 19 days', '10 years, 19 days', '10 years']);
-  assert.equal(show('ja', 'days', { countStartMode: 'oneBased' }), '3,672日目');
-  assert.equal(show('en', 'days', { countStartMode: 'oneBased' }), 'Day 3,672');
+test('経過日数の書き方。選んだ単位に分け、0の単位は省く', () => {
+  const choices = ['', 'w', 'm', 'y', 'ym', 'ymw'];
+  assert.deepEqual(choices.map((c) => show('ja', c)), ['4,058日', '579週5日', '133か月10日', '11年40日', '11年1か月10日', '11年1か月1週3日']);
+  assert.deepEqual(choices.map((c) => show('en', c)),
+    ['4,058 days', '579 weeks, 5 days', '133 months, 10 days', '11 years, 40 days', '11 years, 1 month, 10 days', '11 years, 1 month, 1 week, 3 days']);
+  assert.equal(show('ja', 'y', { date: civilDate(2016, 12, 30) }), '10年');
+  assert.equal(show('ja', 'ym', { date: civilDate(2026, 12, 20) }), '10日');
 });
 
-test('当日・未来・1年未満', () => {
-  assert.equal(show('ja', 'yearsMonthsDays', { date: today }), '今日');
-  assert.equal(show('en', 'days', { date: today, countStartMode: 'oneBased' }), 'Today');
-  assert.equal(show('ja', 'days', { date: civilDate(2026, 12, 29), countStartMode: 'oneBased' }), '2日目');
-  assert.equal(show('ja', 'years', { date: civilDate(2027, 1, 5) }), 'あと6日');
-  assert.equal(show('ja', 'years', { date: civilDate(2026, 1, 5) }), '1年未満');
+test('当日・未来・当日を含む設定', () => {
+  assert.equal(show('ja', 'ym', { date: today }), '今日');
+  assert.equal(show('en', '', { date: today, countStartMode: 'oneBased' }), 'Today');
+  assert.equal(show('ja', '', { countStartMode: 'oneBased' }), '4,059日目');
+  assert.equal(show('en', '', { countStartMode: 'oneBased' }), 'Day 4,059');
+  assert.equal(show('ja', 'y', { date: civilDate(2027, 1, 5) }), 'あと6日');
 });
 
-test('ほかの単位への換算。同じ表記の繰り返しと、来ていない日の換算は出さない', () => {
-  const convert = (date: Anniversary['date'], extra: Partial<Anniversary> = {}) =>
-    conversions({ ...event, date, ...extra }, today, 'feb28', STRINGS.ja).map(([, text]) => text);
-  assert.deepEqual(convert(event.date), ['524週3日', '120か月19日', '10年19日']);
-  assert.deepEqual(convert(event.date, { displayFormat: 'years' }), ['3,671日', '524週3日', '120か月19日', '10年19日']);
-  assert.deepEqual(convert(civilDate(2026, 12, 29)), []);
-  assert.deepEqual(convert(civilDate(2027, 1, 5)), []);
+test('期間は、過ぎた日だけ今日までを添える', () => {
+  const i18n = createI18n('ja', ['ja-JP']);
+  assert.equal(periodText(event, today, i18n), '2015年11月20日 (金) – 2026年12月30日 (水)');
+  assert.equal(periodText({ ...event, date: today }, today, i18n), '2026年12月30日 (水)');
+  assert.equal(periodText({ ...event, date: civilDate(2027, 1, 5) }, today, i18n), '2027年1月5日 (火)');
 });
 
 test('節目の名前。英語の序数、同じ日の重なり', () => {
@@ -44,9 +46,9 @@ test('節目の名前。英語の序数、同じ日の重なり', () => {
     const e = { ...event, ...extra };
     return nextOccurrences(e, today).map((o) => occurrencesText([o], e, STRINGS[language]));
   };
-  assert.deepEqual(next('ja'), ['3,700日', '11周年']);
-  assert.deepEqual(next('ja', { countStartMode: 'oneBased' }), ['3,700日目', '11周年']);
-  assert.deepEqual(next('en', { countStartMode: 'oneBased' }), ['Day 3,700', '11th anniversary']);
+  assert.deepEqual(next('ja'), ['4,100日', '12周年']);
+  assert.deepEqual(next('ja', { countStartMode: 'oneBased' }), ['4,100日目', '12周年']);
+  assert.deepEqual(next('en', { countStartMode: 'oneBased' }), ['Day 4,100', '12th anniversary']);
   const both = { ...event, date: civilDate(2025, 12, 30), ...rulesFrom({ yearly: true, dayInterval: 365, exactDays: [365] }) };
   assert.equal(occurrencesText(nextOccurrences(both, today), both, STRINGS.ja), '1周年 · 365日');
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map((n) => STRINGS.en.yearAnniversary(n).split(' ')[0]),

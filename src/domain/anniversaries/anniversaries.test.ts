@@ -10,25 +10,26 @@ import {
 const today = civilDate(2026, 12, 30);
 
 const event = (id: string, date: CivilDate, extra: Partial<Anniversary> = {}, targets: Partial<TargetChoice> = {}): Anniversary => ({
-  id, title: id, note: '', date, countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
+  id, title: id, note: '', date, countStartMode: 'zeroBased', notify: true, photo: '',
+  units: { years: false, months: false, weeks: false },
   ...rulesFrom({ yearly: false, dayInterval: undefined, exactDays: [], ...targets }), ...extra,
 });
 const ids = (events: readonly { id: string }[]) => events.map((e) => e.id);
 
-test('表示形式ごとの数え方。1日目設定は日数の表示だけに効く', () => {
-  const base = { date: civilDate(2016, 12, 11), countStartMode: 'oneBased' } as const;
-  const count = (format: Parameters<typeof countOf>[1]) => countOf(base, format, today, 'feb28');
-  assert.deepEqual(count('days'), { kind: 'ordinal', day: 3672 });
-  assert.deepEqual(count('weeksDays'), { kind: 'weeksDays', weeks: 524, days: 3 });
-  assert.deepEqual(count('monthsDays'), { kind: 'monthsDays', months: 120, days: 19 });
-  assert.deepEqual(count('yearsMonthsDays'), { kind: 'yearsMonthsDays', years: 10, months: 0, days: 19 });
-  assert.deepEqual(count('years'), { kind: 'years', years: 10 });
+const units = (...on: (keyof Anniversary['units'])[]) =>
+  ({ years: on.includes('years'), months: on.includes('months'), weeks: on.includes('weeks') });
+
+test('選んだ単位で数える。当日を含む設定は、日数だけの表示に効く', () => {
+  const count = (...on: Parameters<typeof units>) =>
+    countOf({ date: civilDate(2015, 11, 20), countStartMode: 'oneBased', units: units(...on) }, today, 'feb28');
+  assert.deepEqual(count(), { kind: 'ordinal', day: 4059 });
+  assert.deepEqual(count('years', 'months'), { kind: 'span', years: 11, months: 1, weeks: 0, days: 10 });
+  assert.deepEqual(count('weeks'), { kind: 'span', years: 0, months: 0, weeks: 579, days: 5 });
 });
 
-test('まだ来ていない日は、表示形式によらず残り日数', () => {
-  const future = { date: civilDate(2027, 1, 1), countStartMode: 'oneBased' } as const;
-  for (const format of ['days', 'weeksDays', 'years'] as const) {
-    assert.deepEqual(countOf(future, format, today, 'feb28'), { kind: 'until', days: 2 });
+test('まだ来ていない日は、選んだ単位によらず残り日数', () => {
+  for (const chosen of [units(), units('years', 'months', 'weeks')]) {
+    assert.deepEqual(countOf({ date: civilDate(2027, 1, 1), countStartMode: 'oneBased', units: chosen }, today, 'feb28'), { kind: 'until', days: 2 });
   }
 });
 
@@ -65,18 +66,18 @@ const upcoming = { range: 'year', order: 'asc', query: '', leapDayPolicy: 'feb28
 
 test('近日の一覧：次に来る日ごとに1件。過ぎた予定日は出さず、来年より先の予定も「すべて」なら出す', () => {
   const events = [
-    event('yearly', civilDate(2016, 12, 11), {}, { yearly: true }),
-    event('days', civilDate(2016, 12, 11), {}, { yearly: true, dayInterval: 100 }),
+    event('yearly', civilDate(2015, 11, 20), {}, { yearly: true }),
+    event('days', civilDate(2015, 11, 20), {}, { yearly: true, dayInterval: 100 }),
     event('past', civilDate(2026, 12, 29)),
     event('trip', civilDate(2028, 5, 1)),
     event('today', today),
   ];
   const rows = (options: Partial<Parameters<typeof upcomingSections>[2]> = {}) =>
     upcomingSections(events, today, { ...upcoming, ...options }).flatMap((s) => s.data.map((i) => [i.event.id, i.next.daysUntil]));
-  assert.deepEqual(rows(), [['today', 0], ['days', 29], ['yearly', 346], ['trip', 488]]);
+  assert.deepEqual(rows(), [['today', 0], ['days', 42], ['yearly', 325], ['trip', 488]]);
   assert.deepEqual(rows({ order: 'desc' }).map(([id]) => id), ['trip', 'yearly', 'days', 'today']);
-  assert.deepEqual(rows({ range: 'days30' }).map(([id]) => id), ['today', 'days']);
-  assert.deepEqual(upcomingSections(events, today, upcoming).map((s) => s.key), ['2026-12', '2027-1', '2027-12', '2028-5']);
+  assert.deepEqual(rows({ range: 'days30' }).map(([id]) => id), ['today']);
+  assert.deepEqual(upcomingSections(events, today, upcoming).map((s) => s.key), ['2026-12', '2027-2', '2027-11', '2028-5']);
 });
 
 test('同じ日の周年と日数節目は1件にまとめ、両方の意味を残す', () => {
@@ -113,6 +114,6 @@ test('下書き：未来の日付にすると節目を外し、戻すと付け�
 });
 
 test('下書き：保存した内容を開いて、そのまま保存しても変わらない', () => {
-  const { id: _, ...content } = event('x', civilDate(2020, 2, 29), { note: 'メモ', countStartMode: 'oneBased' }, { yearly: true, exactDays: [777] });
+  const { id: _, ...content } = event('x', civilDate(2020, 2, 29), { note: 'メモ', countStartMode: 'oneBased', units: units('years', 'weeks'), photo: 'x.jpg' }, { yearly: true, exactDays: [777] });
   assert.deepEqual(parseDraft(draftOf(content)), { content });
 });

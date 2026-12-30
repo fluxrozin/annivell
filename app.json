@@ -3,7 +3,7 @@
     "name": "Annivell",
     "slug": "annivell",
     "scheme": "annivell",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "platforms": [
       "ios"
     ],
@@ -37,7 +37,13 @@
           "image": "./assets/splash-blank.png"
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ]
     ]
   }
 }

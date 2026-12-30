@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
@@ -9,16 +9,16 @@ import { useSettings } from '../settings/SettingsProvider.tsx';
 import { conversions, headline, occurrenceText } from '../ui/anniversaryText.ts';
 import { daysUntilText } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
-import { Group, ValueRow } from '../ui/Rows.tsx';
+import { Group, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
 export function AnniversaryScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { anniversaries } = useAnniversaries();
+  const { anniversaries, save } = useAnniversaries();
   const { today } = useContacts();
-  const { settings: { leapDayPolicy }, i18n } = useSettings();
+  const { settings: { leapDayPolicy, notifyAnniversaries }, i18n } = useSettings();
   const { s } = i18n;
   const theme = useTheme();
   const { space } = useTextScale();
@@ -63,6 +63,16 @@ export function AnniversaryScreen() {
             />
           ))}
         </Group>
+
+        {notifyAnniversaries && (
+          <Group>
+            <SwitchRow
+              label={s.notify}
+              value={event.notify}
+              onChange={(notify) => { if (!save({ ...event, notify }, event.id)) Alert.alert(s.saveFailed); }}
+            />
+          </Group>
+        )}
 
         {event.note !== '' && (
           <Group title={s.note}>

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseSettings } from './settings.ts';
+import { leadDaysOf, parseSettings, toggleLeadDays } from './settings.ts';
 
 const defaults = {
   languageMode: 'system', appearance: 'system', showContactPhotos: true, leapDayPolicy: 'feb28',
   birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc',
   anniversaryView: 'elapsed', elapsedOrder: 'desc', upcomingRange: 'year', upcomingOrder: 'asc',
+  notifyBirthdays: false, birthdayLeadDays: '1,0', notifyAnniversaries: false, anniversaryLeadDays: '1,0', notifyMinutes: 540,
 };
 
 test('保存がない・壊れているときは既定値', () => {
@@ -21,4 +22,14 @@ test('正しい項目だけを引き継ぐ', () => {
 
 test('廃止した日英併記モードは、iPhone の設定に合わせる', () => {
   assert.deepEqual(parseSettings(JSON.stringify({ languageMode: 'both', birthdayOrder: 'desc' })), { ...defaults, birthdayOrder: 'desc' });
+});
+
+test('知らせる日の組み合わせは、どれも保存して読み直せる', () => {
+  for (const seven of [true, false]) for (const one of [true, false]) for (const zero of [true, false]) {
+    const choice = toggleLeadDays(toggleLeadDays(toggleLeadDays('1,0', 7, seven), 1, one), 0, zero);
+    assert.equal(parseSettings(JSON.stringify({ birthdayLeadDays: choice })).birthdayLeadDays, choice);
+    assert.deepEqual(leadDaysOf(choice), [seven && 7, one && 1, zero && 0].filter((d) => d !== false));
+  }
+  assert.equal(parseSettings(JSON.stringify({ notifyMinutes: 1440 })).notifyMinutes, 540);
+  assert.equal(parseSettings(JSON.stringify({ notifyMinutes: 0 })).notifyMinutes, 0);
 });

@@ -23,6 +23,7 @@ const MIGRATIONS = [
      created_at INTEGER NOT NULL,
      updated_at INTEGER NOT NULL
    )`,
+  'ALTER TABLE anniversaries ADD COLUMN notify INTEGER NOT NULL DEFAULT 1',
 ];
 
 export type Loaded = Readonly<{
@@ -50,16 +51,18 @@ export function createRepository(db: Database, now: () => number = Date.now): An
       const time = now();
       db.run(
         `INSERT INTO anniversaries (id, title, note, date, count_kind, count_start_mode, display_format,
-           recurrence_rules, milestone_rules, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           recurrence_rules, milestone_rules, notify, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET
            title = excluded.title, note = excluded.note, date = excluded.date, count_kind = excluded.count_kind,
            count_start_mode = excluded.count_start_mode, display_format = excluded.display_format,
            recurrence_rules = excluded.recurrence_rules, milestone_rules = excluded.milestone_rules,
+           notify = excluded.notify,
            updated_at = excluded.updated_at`,
         [
           id, content.title, content.note, formatDate(content.date), content.countKind, content.countStartMode,
-          content.displayFormat, JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules), time, time,
+          content.displayFormat, JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules),
+          content.notify ? 1 : 0, time, time,
         ],
       );
       return id;
@@ -114,7 +117,10 @@ function toAnniversary(row: Record<string, unknown>): Anniversary | undefined {
     typeof id !== 'string' || typeof title !== 'string' || typeof note !== 'string' || !date
     || !countKind || !countStartMode || !displayFormat || !recurrenceRules || !milestoneRules
   ) return undefined;
-  return { id, title, note, date, countKind, countStartMode, displayFormat, recurrenceRules, milestoneRules };
+  return {
+    id, title, note, date, countKind, countStartMode, displayFormat, recurrenceRules, milestoneRules,
+    notify: row['notify'] !== 0,
+  };
 }
 
 function parseRules<T>(json: unknown, isValid: (value: unknown) => value is T): readonly T[] | undefined {

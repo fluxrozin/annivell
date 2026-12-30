@@ -13,7 +13,7 @@ import { useSettings } from '../settings/SettingsProvider.tsx';
 import { headline, occurrencesText } from '../ui/anniversaryText.ts';
 import { daysUntilText } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
-import { ChoiceRow, Group, InputRow, LinkRow, Segments, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { ChoiceRow, ControlRow, Group, InputRow, LinkRow, Segments, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
@@ -118,8 +118,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
       >
         <Group>
           <InputRow name={s.title} placeholder={s.titlePlaceholder} value={draft.title} onChangeText={(title) => change({ title })} returnKeyType="done" />
-          <View style={[styles.date, { paddingVertical: space(8) }]}>
-            <Text style={[styles.label, { color: theme.text }]}>{s.date}</Text>
+          <ControlRow label={s.date}>
             <DateTimePicker
               accessibilityLabel={s.date}
               mode="date"
@@ -131,7 +130,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
               value={toLocalNoon(draft.date)}
               onValueChange={(_, date) => changeDate(civilDate(date.getFullYear(), date.getMonth() + 1, date.getDate()))}
             />
-          </View>
+          </ControlRow>
           {event && <ValueRow label={s.preview} value={headline(event, today, leapDayPolicy, s)} note={i18n.fullDate(event.date)} />}
           {next && nextName !== undefined &&
             <ValueRow label={s.nextTarget} value={nextName} note={`${i18n.fullDate(next.date)} · ${daysUntilText(next.daysUntil, s)}`} />}
@@ -204,8 +203,6 @@ function Section({ title, note, children }: { title: string; note: string; child
 
 const styles = StyleSheet.create({
   content: { padding: 16 },
-  date: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
-  label: { fontSize: 17 },
   sectionTitle: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16 },
   sectionNote: { fontSize: 14, lineHeight: 20, paddingHorizontal: 16 },
 });

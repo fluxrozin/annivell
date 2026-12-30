@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { rulesFrom, type Anniversary, type TargetChoice } from '../domain/anniversaries/index.ts';
+import { civilDate, type BirthDate, type CivilDate } from '../domain/date/index.ts';
+import { MAX_SCHEDULED, planNotices, type NoticePlanInput } from '../domain/notifications/index.ts';
+import type { Person } from '../domain/people/index.ts';
+import { STRINGS } from '../i18n/strings.ts';
+import { toNotification, type PlannedNotification } from './content.ts';
+import { createSync, keyOf, type Scheduler } from './sync.ts';
+
+const from = civilDate(2026, 12, 30);
+const person = (id: string, birth: BirthDate): Person =>
+  ({ id, name: id, organization: undefined, phoneticName: undefined, nickname: undefined, birth });
+const event = (id: string, date: CivilDate, targets: Partial<TargetChoice> = {}, extra: Partial<Anniversary> = {}): Anniversary => ({
+  id, title: id, note: '', date, countKind: 'ongoing', countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
+  ...rulesFrom({ yearly: false, dayInterval: undefined, exactDays: [], ...targets }), ...extra,
+});
+const plan = (input: Partial<NoticePlanInput>) => planNotices({
+  people: [], anniversaries: [], birthdayLeadDays: [1, 0], anniversaryLeadDays: [1, 0], from, leapDayPolicy: 'feb28', ...input,
+});
+const days = (input: Partial<NoticePlanInput>) =>
+  plan(input).map(({ date, notices }) => `${date.year}-${date.month}-${date.day} ${notices.map((n) => n.daysUntil).join()}`);
+const notify = (input: Partial<NoticePlanInput>, language: 'ja' | 'en' = 'ja') =>
+  plan(input).map((notice) => toNotification(notice, 570, STRINGS[language]));
+
+test('誕生日の前日と当日を、年をまたいで2年先まで予定する', () => {
+  assert.deepEqual(days({ people: [person('a', { month: 1, day: 1 })] }),
+    ['2026-12-31 1', '2027-1-1 0', '2027-12-31 1', '2028-1-1 0']);
+  // 今日が誕生日なら当日だけ。過ぎた前日の分は出さない
+  assert.deepEqual(days({ people: [person('a', { month: 12, day: 30 })] }).slice(0, 2), ['2026-12-30 0', '2027-12-29 1']);
+  assert.deepEqual(days({ people: [person('a', { month: 1, day: 6 })], birthdayLeadDays: [7] })[0], '2026-12-30 7');
+});
+
+test('平年の2月29日は、設定した日に知らせる', () => {
+  const people = [person('a', { month: 2, day: 29 })];
+  assert.equal(days({ people, birthdayLeadDays: [0] })[0], '2027-2-28 0');
+  assert.equal(days({ people, birthdayLeadDays: [0], leapDayPolicy: 'mar1' })[0], '2027-3-1 0');
+});
+
+test('記念日は、予定日と節目を知らせる。数え続ける日の起算日と、節目のない過去の日は知らせない', () => {
+  assert.deepEqual(days({ anniversaries: [event('trip', civilDate(2027, 1, 16), {}, { countKind: 'scheduled' })] }),
+    ['2027-1-15 1', '2027-1-16 0']);
+  assert.deepEqual(days({ anniversaries: [event('start', from), event('past', civilDate(2020, 1, 1), {}, { countKind: 'scheduled' })] }), []);
+  assert.deepEqual(days({ anniversaries: [event('x', from, { exactDays: [100] })], anniversaryLeadDays: [0] }), ['2027-4-9 0']);
+});
+
+test('知らせる日を選んでいなければ、予定しない', () => {
+  assert.deepEqual(plan({ people: [person('a', { month: 1, day: 1 })], birthdayLeadDays: [] }), []);
+});
+
+test('上限を超える分は、近い日を優先する', () => {
+  const result = plan({ anniversaries: [event('daily', from, { dayInterval: 1 })], people: [person('a', { month: 1, day: 1 })] });
+  assert.equal(result.length, MAX_SCHEDULED);
+  assert.deepEqual(result[0]?.date, from);
+  assert.deepEqual(result.at(-1)?.date, civilDate(2027, 3, 3));
+});
+
+test('1件だけの通知は、名前と内容を書き、詳細を開く', () => {
+  const people = [person('ABC:ABPerson/1', { year: 1990, month: 12, day: 30 })];
+  assert.deepEqual(notify({ people })[0], {
+    id: 'day-2026-12-30', date: from, hour: 9, minute: 30,
+    title: 'ABC:ABPerson/1', body: '今日 · 誕生日 · 36歳になる', path: '/person/ABC%3AABPerson%2F1',
+  });
+  assert.equal(notify({ people }, 'en')[0]?.body, 'Today · Birthday · Turns 36');
+  const both = notify({ anniversaries: [event('x', civilDate(2025, 12, 31), { yearly: true, dayInterval: 365 })] })[0];
+  assert.deepEqual([both?.title, both?.body, both?.path], ['x', '明日 · 1周年 · 365日', '/anniversaries/x']);
+});
+
+test('同じ日の通知は1件にまとめ、一覧を開く', () => {
+  const twins = [person('b', { month: 12, day: 30 }), person('a', { month: 12, day: 30 })];
+  const trip = event('trip', civilDate(2026, 12, 31), {}, { countKind: 'scheduled' });
+  const first = (input: Partial<NoticePlanInput>) => { const { title, body, path } = notify(input)[0]!; return [title, body, path]; };
+  assert.deepEqual(first({ people: twins }), ['今日は2人の誕生日です', 'a: 今日 · 誕生日\nb: 今日 · 誕生日', '/']);
+  assert.deepEqual(first({ people: twins, anniversaries: [trip] }),
+    ['誕生日2件 · 記念日1件', 'a: 今日 · 誕生日\nb: 今日 · 誕生日\ntrip: 明日', '/']);
+  assert.deepEqual(first({ anniversaries: [trip, { ...trip, id: 'x' }] }), ['記念日2件', 'trip: 明日\ntrip: 明日', '/anniversaries']);
+  const many = Array.from({ length: 10 }, (_, i) => person(`p${i}`, { month: 12, day: 30 }));
+  assert.equal(String(first({ people: many })[1]).split('\n').at(-1), 'ほか2件');
+});
+
+const note = (id: string, title = id): PlannedNotification =>
+  ({ id, date: from, hour: 9, minute: 0, title, body: '', path: '/' });
+
+function fakeScheduler(max = 64) {
+  const pending = new Map<string, string>();
+  const log: string[] = [];
+  const scheduler: Scheduler = {
+    scheduled: async () => [...pending].map(([id, key]) => ({ id, key })),
+    schedule: async ({ id }, key) => {
+      await Promise.resolve();
+      log.push(`+${id}`);
+      pending.set(id, key);
+      assert.ok(pending.size <= max, 'over the limit');
+    },
+    cancel: async (id) => { log.push(`-${id}`); pending.delete(id); },
+  };
+  return { scheduler, pending, log };
+}
+
+test('予約は、変わったものだけを取り消し・予約し直す', async () => {
+  const { scheduler, pending, log } = fakeScheduler(2);
+  const sync = createSync(scheduler);
+  await sync([note('a'), note('b')]);
+  await sync([note('a'), note('b')]);
+  assert.deepEqual(log.splice(0), ['+a', '+b']);
+  await sync([note('b', '変更'), note('c')]);
+  assert.deepEqual(log.splice(0), ['-a', '+b', '+c']);
+  assert.equal(pending.get('b'), keyOf(note('b', '変更')));
+  await sync([]);
+  assert.equal(pending.size, 0);
+});
+
+test('続けて変えたときは、最後の内容になる。失敗しても次は行う', async () => {
+  const { scheduler, pending } = fakeScheduler();
+  const sync = createSync(scheduler);
+  await Promise.all([sync([note('a'), note('b')]), sync([note('c')]), sync([note('d')])]);
+  assert.deepEqual([...pending.keys()], ['d']);
+
+  let fail = true;
+  const flaky = createSync({ ...scheduler, scheduled: async () => { if (fail) throw new Error('x'); return scheduler.scheduled(); } });
+  await assert.rejects(flaky([note('e')]));
+  fail = false;
+  await flaky([note('e')]);
+  assert.deepEqual([...pending.keys()], ['e']);
+});

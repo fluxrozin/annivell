@@ -18,6 +18,8 @@ export type AnniversaryContent = EventSchedule & Readonly<{
   note: string;
   countKind: CountKind;
   displayFormat: DisplayFormat;
+  /** この記念日を通知するか。設定で記念日の通知がオンのときだけ効く */
+  notify: boolean;
 }>;
 
 export type Anniversary = AnniversaryContent & Readonly<{ id: string }>;

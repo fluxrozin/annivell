@@ -6,6 +6,7 @@ import { useColorScheme } from 'react-native';
 
 import { AnniversariesProvider } from '../anniversaries/AnniversariesProvider.tsx';
 import { ContactsProvider } from '../contacts/ContactsProvider.tsx';
+import { NotificationsProvider, useOpenFromNotification } from '../notifications/NotificationsProvider.tsx';
 import { SettingsProvider, useSettings } from '../settings/SettingsProvider.tsx';
 import { useTheme } from '../ui/theme.ts';
 
@@ -14,8 +15,10 @@ export default function RootLayout() {
     <SettingsProvider>
       <ContactsProvider>
         <AnniversariesProvider>
-          <StatusBar style="auto" />
-          <Tabs />
+          <NotificationsProvider>
+            <StatusBar style="auto" />
+            <Tabs />
+          </NotificationsProvider>
         </AnniversariesProvider>
       </ContactsProvider>
     </SettingsProvider>
@@ -23,6 +26,7 @@ export default function RootLayout() {
 }
 
 function Tabs() {
+  useOpenFromNotification();
   const { s } = useSettings().i18n;
   const theme = useTheme();
   const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;

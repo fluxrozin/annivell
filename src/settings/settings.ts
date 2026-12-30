@@ -1,4 +1,5 @@
 import type { LeapDayPolicy } from '../domain/date/index.ts';
+import { LEAD_DAYS, type LeadDays } from '../domain/notifications/index.ts';
 import type { SortOrder } from '../domain/people/index.ts';
 import { DATE_RANGES, type DateRange } from '../domain/range.ts';
 import { LANGUAGE_MODES, type LanguageMode } from '../i18n/i18n.ts';
@@ -8,6 +9,19 @@ export type Appearance = (typeof APPEARANCES)[number];
 
 export const ANNIVERSARY_VIEWS = ['elapsed', 'upcoming'] as const;
 export type AnniversaryView = (typeof ANNIVERSARY_VIEWS)[number];
+
+/** 選んだ日を「1,0」のように並べたもの。選んでいなければ空文字。 */
+export type LeadDaysChoice = string;
+
+export const leadDaysOf = (choice: LeadDaysChoice): readonly LeadDays[] =>
+  LEAD_DAYS.filter((lead) => choice.split(',').includes(String(lead)));
+
+export function toggleLeadDays(choice: LeadDaysChoice, lead: LeadDays, on: boolean): LeadDaysChoice {
+  const chosen = new Set(leadDaysOf(choice));
+  if (on) chosen.add(lead);
+  else chosen.delete(lead);
+  return LEAD_DAYS.filter((d) => chosen.has(d)).join(',');
+}
 
 export type Settings = Readonly<{
   languageMode: LanguageMode;
@@ -22,8 +36,15 @@ export type Settings = Readonly<{
   elapsedOrder: SortOrder;
   upcomingRange: DateRange;
   upcomingOrder: SortOrder;
+  notifyBirthdays: boolean;
+  birthdayLeadDays: LeadDaysChoice;
+  notifyAnniversaries: boolean;
+  anniversaryLeadDays: LeadDaysChoice;
+  /** 知らせる時刻。0時からの分 */
+  notifyMinutes: number;
 }>;
 
+const LEAD_DAYS_CHOICES = ['1,0', '', '7', '1', '0', '7,1', '7,0', '7,1,0'] as const;
 const ORDERS = ['asc', 'desc'] as const;
 
 /** 項目ごとの、受け付ける値の一覧。先頭が既定値。 */
@@ -39,6 +60,11 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   elapsedOrder: ['desc', 'asc'],
   upcomingRange: ['year', ...DATE_RANGES],
   upcomingOrder: ORDERS,
+  notifyBirthdays: [false, true],
+  birthdayLeadDays: LEAD_DAYS_CHOICES,
+  notifyAnniversaries: [false, true],
+  anniversaryLeadDays: LEAD_DAYS_CHOICES,
+  notifyMinutes: [9 * 60, ...Array.from({ length: 24 * 60 }, (_, minutes) => minutes)],
 };
 
 /** 保存された内容を読む。壊れている項目や知らない値は、その項目だけ既定値に戻す。 */

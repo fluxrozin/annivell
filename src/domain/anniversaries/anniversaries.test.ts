@@ -10,7 +10,7 @@ import {
 const today = civilDate(2026, 12, 30);
 
 const event = (id: string, date: CivilDate, extra: Partial<Anniversary> = {}, targets: Partial<TargetChoice> = {}): Anniversary => ({
-  id, title: id, note: '', date, countKind: 'ongoing', countStartMode: 'zeroBased', displayFormat: 'days',
+  id, title: id, note: '', date, countKind: 'ongoing', countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
   ...rulesFrom({ yearly: false, dayInterval: undefined, exactDays: [], ...targets }), ...extra,
 });
 const ids = (events: readonly { id: string }[]) => events.map((e) => e.id);

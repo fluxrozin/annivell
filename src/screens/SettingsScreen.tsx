@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { useContacts, type ContactsState } from '../contacts/ContactsProvider.tsx';
@@ -6,11 +6,12 @@ import type { LanguageMode } from '../i18n/i18n.ts';
 import type { Strings } from '../i18n/strings.ts';
 import type { Appearance } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { ChoiceRow, Group, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { ChoiceRow, Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
 export function SettingsScreen() {
+  const router = useRouter();
   const theme = useTheme();
   const { space } = useTextScale();
   const { settings, update, i18n: { s } } = useSettings();
@@ -40,6 +41,14 @@ export function SettingsScreen() {
 
         <Group title={s.birthdays}>
           <SwitchRow label={s.showPhotos} value={settings.showContactPhotos} onChange={(showContactPhotos) => update({ showContactPhotos })} />
+        </Group>
+
+        <Group>
+          <NavigationRow
+            label={s.notifications}
+            value={settings.notifyBirthdays || settings.notifyAnniversaries ? s.on : s.off}
+            onPress={() => router.push('/settings/notifications')}
+          />
         </Group>
 
         <Group title={s.leapDay}>

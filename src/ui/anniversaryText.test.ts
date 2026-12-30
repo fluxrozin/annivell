@@ -9,7 +9,7 @@ import { conversions, headline, occurrencesText } from './anniversaryText.ts';
 const today = civilDate(2026, 12, 30);
 const event: Anniversary = {
   id: 'x', title: 'x', note: '', date: civilDate(2016, 12, 11), countKind: 'ongoing', countStartMode: 'zeroBased',
-  displayFormat: 'days', ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
+  displayFormat: 'days', notify: true, ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
 };
 const show = (language: 'ja' | 'en', displayFormat: DisplayFormat, extra: Partial<Anniversary> = {}) =>
   headline({ ...event, displayFormat, ...extra }, today, 'feb28', STRINGS[language]);

@@ -73,6 +73,36 @@ export function ChoiceRow({ label, selected, onPress }: { label: string; selecte
   );
 }
 
+/** 見出しの右に、日付の選択などの操作部品を置く行。 */
+export function ControlRow({ label, children }: { label: string; children: ReactNode }) {
+  const theme = useTheme();
+  const { space } = useTextScale();
+  return (
+    <View style={[styles.control, styles.wrap, { paddingVertical: space(8) }]}>
+      <Text style={[styles.action, { color: theme.text }]}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+/** 別の画面を開く行。 */
+export function NavigationRow({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
+  const theme = useTheme();
+  const { space } = useTextScale();
+  return (
+    <Pressable
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${value}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.control, { paddingVertical: space(10) }, pressed && { backgroundColor: theme.separator }]}
+    >
+      <Text style={[styles.action, { color: theme.text }]}>{label}</Text>
+      <Text style={[styles.action, { color: theme.secondary }]}>{value} ›</Text>
+    </Pressable>
+  );
+}
+
 export function LinkRow({ label, destructive = false, onPress }: { label: string; destructive?: boolean; onPress: () => void }) {
   const theme = useTheme();
   const { space } = useTextScale();
@@ -172,6 +202,7 @@ const styles = StyleSheet.create({
   control: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingHorizontal: 16, minHeight: 48,
   },
+  wrap: { flexWrap: 'wrap', gap: 8 },
   action: { flexShrink: 1, fontSize: 17 },
   check: { fontSize: 18, fontWeight: '700' },
   input: { flexDirection: 'row', alignItems: 'center', gap: 16 },

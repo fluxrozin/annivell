@@ -5,11 +5,12 @@ import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { currentAge, diffDays, knownBirthDate, nextBirthday } from '../domain/date/index.ts';
 import { chineseZodiac, zodiacSign, zodiacSymbol } from '../domain/people/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
+import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import { daysUntilText, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
-import { Group, ValueRow } from '../ui/Rows.tsx';
+import { Group, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
@@ -19,6 +20,7 @@ export function PersonScreen() {
   const { contacts, today } = useContacts();
   const { settings, i18n } = useSettings();
   const { s } = i18n;
+  const { mutedPeople, setPersonMuted } = useNotifications();
   const theme = useTheme();
   const { space, avatar } = useTextScale();
 
@@ -71,6 +73,12 @@ export function PersonScreen() {
         {person.nickname !== undefined && <ValueRow label={s.nickname} value={person.nickname} />}
         {person.organization !== undefined && <ValueRow label={s.organization} value={person.organization} />}
       </Group>
+
+      {settings.notifyBirthdays && (
+        <Group>
+          <SwitchRow label={s.notify} value={!mutedPeople.has(person.id)} onChange={(on) => setPersonMuted(person.id, !on)} />
+        </Group>
+      )}
     </ScrollView>
   );
 }

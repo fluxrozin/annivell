@@ -1,14 +1,11 @@
 import { isValidCivilDate, type CivilDate } from '../date/index.ts';
-import {
-  DEFAULT_TARGETS, defaultCountKind, rulesFrom, targetsOf, type AnniversaryContent, type CountKind,
-} from './anniversary.ts';
+import { defaultTargets, rulesFrom, targetsOf, type AnniversaryContent, type TargetChoice } from './anniversary.ts';
 
 /** 編集中の内容。数値の欄は、入力途中も含めて文字のまま持つ。 */
 export type Draft = Readonly<{
   title: string;
   note: string;
   date: CivilDate;
-  countKind: CountKind;
   countStartMode: AnniversaryContent['countStartMode'];
   displayFormat: AnniversaryContent['displayFormat'];
   yearly: boolean;
@@ -17,34 +14,30 @@ export type Draft = Readonly<{
   notify: boolean;
 }>;
 
-const targetFields = (kind: CountKind) => {
-  const { yearly, dayInterval, exactDays } = DEFAULT_TARGETS[kind];
-  return { yearly, dayInterval: dayInterval?.toString() ?? '', exactDays: exactDays.join(', ') };
-};
+const targetFields = ({ yearly, dayInterval, exactDays }: TargetChoice) =>
+  ({ yearly, dayInterval: dayInterval?.toString() ?? '', exactDays: exactDays.join(', ') });
 
 export function newDraft(today: CivilDate): Draft {
-  const countKind = defaultCountKind(today, today);
   return {
-    title: '', note: '', date: today, countKind, countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
-    ...targetFields(countKind),
+    title: '', note: '', date: today, countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
+    ...targetFields(defaultTargets(today, today)),
   };
 }
 
 export function draftOf(event: AnniversaryContent): Draft {
-  const { title, note, date, countKind, countStartMode, displayFormat, notify } = event;
-  const { yearly, dayInterval, exactDays } = targetsOf(event);
+  const { title, note, date, countStartMode, displayFormat, notify } = event;
   return {
-    title, note, date, countKind, countStartMode, displayFormat, notify,
-    yearly, dayInterval: dayInterval?.toString() ?? '', exactDays: exactDays.join(', '),
+    title, note, date, countStartMode, displayFormat, notify,
+    ...targetFields(targetsOf(event)),
   };
 }
 
-/** 区分を変える。節目が前の区分の初期値のままなら、新しい区分の初期値に入れ替える。 */
-export function withKind(draft: Draft, countKind: CountKind): Draft {
-  const before = targetFields(draft.countKind);
+/** 新規登録で日付を変える。節目が前の日付の初期値のままなら、新しい日付の初期値に合わせる。 */
+export function withNewDate(draft: Draft, date: CivilDate, today: CivilDate): Draft {
+  const before = targetFields(defaultTargets(draft.date, today));
   const untouched = draft.yearly === before.yearly
     && draft.dayInterval === before.dayInterval && draft.exactDays === before.exactDays;
-  return { ...draft, countKind, ...(untouched ? targetFields(countKind) : {}) };
+  return { ...draft, date, ...(untouched ? targetFields(defaultTargets(date, today)) : {}) };
 }
 
 const MAX_DAYS = 3_652_059; // 0001-01-01 から 9999-12-31 まで
@@ -72,10 +65,10 @@ export function parseDraft(draft: Draft): { content: AnniversaryContent } | { er
   if (exactDays.length !== exact.length) errors.push('exactDays');
 
   if (errors.length > 0) return { errors };
-  const { date, countKind, countStartMode, displayFormat, notify, yearly } = draft;
+  const { date, countStartMode, displayFormat, notify, yearly } = draft;
   return {
     content: {
-      title, note: draft.note.trim(), date, countKind, countStartMode, displayFormat, notify,
+      title, note: draft.note.trim(), date, countStartMode, displayFormat, notify,
       ...rulesFrom({ yearly, dayInterval, exactDays }),
     },
   };

@@ -46,7 +46,7 @@ export function AnniversaryScreen() {
         </View>
 
         <Group>
-          <ValueRow label={event.countKind === 'scheduled' ? s.eventDate : s.startDate} value={i18n.fullDate(event.date)} />
+          <ValueRow label={s.date} value={i18n.fullDate(event.date)} />
           {conversions(event, today, leapDayPolicy, s).map(([format, text]) => (
             <ValueRow key={format} label={s.formats[format]} value={text} />
           ))}

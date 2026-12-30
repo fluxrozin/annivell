@@ -3,14 +3,14 @@ import { test } from 'node:test';
 
 import { civilDate, nextTarget, type CivilDate } from '../date/index.ts';
 import {
-  countOf, defaultCountKind, draftOf, elapsedSections, newDraft, parseDraft, rulesFrom, targetsOf, upcomingSections, withKind,
+  countOf, draftOf, elapsedSections, newDraft, parseDraft, rulesFrom, targetsOf, upcomingSections, withNewDate,
   type Anniversary, type Draft, type TargetChoice,
 } from './index.ts';
 
 const today = civilDate(2026, 12, 30);
 
 const event = (id: string, date: CivilDate, extra: Partial<Anniversary> = {}, targets: Partial<TargetChoice> = {}): Anniversary => ({
-  id, title: id, note: '', date, countKind: 'ongoing', countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
+  id, title: id, note: '', date, countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
   ...rulesFrom({ yearly: false, dayInterval: undefined, exactDays: [], ...targets }), ...extra,
 });
 const ids = (events: readonly { id: string }[]) => events.map((e) => e.id);
@@ -30,11 +30,6 @@ test('まだ来ていない日は、表示形式によらず残り日数', () =>
   for (const format of ['days', 'weeksDays', 'years'] as const) {
     assert.deepEqual(countOf(future, format, today, 'feb28'), { kind: 'until', days: 2 });
   }
-});
-
-test('区分の初期値は、今日以前なら数え続ける日、未来なら予定日', () => {
-  assert.equal(defaultCountKind(today, today), 'ongoing');
-  assert.equal(defaultCountKind(civilDate(2026, 12, 31), today), 'scheduled');
 });
 
 test('節目の設定は、規則に直して戻しても変わらない', () => {
@@ -72,9 +67,9 @@ test('近日の一覧：次に来る日ごとに1件。過ぎた予定日は出�
   const events = [
     event('yearly', civilDate(2016, 12, 11), {}, { yearly: true }),
     event('days', civilDate(2016, 12, 11), {}, { yearly: true, dayInterval: 100 }),
-    event('past', civilDate(2026, 12, 29), { countKind: 'scheduled' }),
-    event('trip', civilDate(2028, 5, 1), { countKind: 'scheduled' }),
-    event('today', today, { countKind: 'scheduled' }),
+    event('past', civilDate(2026, 12, 29)),
+    event('trip', civilDate(2028, 5, 1)),
+    event('today', today),
   ];
   const rows = (options: Partial<Parameters<typeof upcomingSections>[2]> = {}) =>
     upcomingSections(events, today, { ...upcoming, ...options }).flatMap((s) => s.data.map((i) => [i.event.id, i.next.daysUntil]));
@@ -91,7 +86,7 @@ test('同じ日の周年と日数節目は1件にまとめ、両方の意味を�
 
 const draft: Draft = { ...newDraft(today), title: '  はじめての旅行 ' };
 
-test('下書き：題名と日付だけで保存でき、区分に応じた節目が付く', () => {
+test('下書き：題名と日付だけで保存でき、日付に応じた節目が付く', () => {
   const parsed = parseDraft(draft);
   assert.ok('content' in parsed);
   assert.equal(parsed.content.title, 'はじめての旅行');
@@ -108,11 +103,13 @@ test('下書き：全角の数字や読点を受け付け、誤った欄を知�
   for (const dayInterval of ['-1', '1.5', '9999999', 'abc']) assert.deepEqual(parseDraft({ ...draft, dayInterval }), { errors: ['dayInterval'] });
 });
 
-test('下書き：区分を変えると、手を加えていない節目だけ入れ替わる', () => {
-  const scheduled = withKind(draft, 'scheduled');
-  assert.deepEqual([scheduled.yearly, scheduled.dayInterval], [false, '']);
-  assert.deepEqual(withKind(scheduled, 'ongoing'), draft);
-  assert.equal(withKind({ ...draft, dayInterval: '500' }, 'scheduled').dayInterval, '500');
+test('下書き：未来の日付にすると節目を外し、戻すと付ける。手を加えた節目は変えない', () => {
+  const tomorrow = civilDate(2026, 12, 31);
+  const future = withNewDate(draft, tomorrow, today);
+  assert.deepEqual([future.yearly, future.dayInterval], [false, '']);
+  assert.deepEqual(withNewDate(future, today, today), draft);
+  assert.equal(withNewDate({ ...draft, dayInterval: '500' }, tomorrow, today).dayInterval, '500');
+  assert.equal(withNewDate({ ...future, yearly: true }, today, today).dayInterval, '');
 });
 
 test('下書き：保存した内容を開いて、そのまま保存しても変わらない', () => {

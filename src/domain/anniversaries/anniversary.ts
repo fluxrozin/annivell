@@ -3,10 +3,6 @@ import {
   type CivilDate, type CountStartMode, type EventSchedule, type LeapDayPolicy, type MilestoneRule, type RecurrenceRule,
 } from '../date/index.ts';
 
-/** ongoing: 出会った日のように数え続ける日 / scheduled: 旅行のような予定日 */
-export const COUNT_KINDS = ['ongoing', 'scheduled'] as const;
-export type CountKind = (typeof COUNT_KINDS)[number];
-
 export const COUNT_START_MODES = ['zeroBased', 'oneBased'] as const satisfies readonly CountStartMode[];
 
 export const DISPLAY_FORMATS = ['days', 'weeksDays', 'monthsDays', 'yearsMonthsDays', 'years'] as const;
@@ -16,18 +12,12 @@ export type AnniversaryContent = EventSchedule & Readonly<{
   title: string;
   /** 空文字ならメモなし */
   note: string;
-  countKind: CountKind;
   displayFormat: DisplayFormat;
   /** この記念日を通知するか。設定で記念日の通知がオンのときだけ効く */
   notify: boolean;
 }>;
 
 export type Anniversary = AnniversaryContent & Readonly<{ id: string }>;
-
-/** 入力日から区分の初期値を決める。日付が過ぎても、保存した区分は自動では変えない。 */
-export function defaultCountKind(date: CivilDate, today: CivilDate): CountKind {
-  return compareDates(date, today) > 0 ? 'scheduled' : 'ongoing';
-}
 
 /** 節目の設定を、編集画面で扱いやすい形にしたもの。 */
 export type TargetChoice = Readonly<{
@@ -38,10 +28,12 @@ export type TargetChoice = Readonly<{
   exactDays: readonly number[];
 }>;
 
-export const DEFAULT_TARGETS: Readonly<Record<CountKind, TargetChoice>> = {
-  ongoing: { yearly: true, dayInterval: 100, exactDays: [] },
-  scheduled: { yearly: false, dayInterval: undefined, exactDays: [] },
-};
+/** 節目の初期値。今日までの日は周年と100日ごと、これから来る日はなし。 */
+export function defaultTargets(date: CivilDate, today: CivilDate): TargetChoice {
+  return compareDates(date, today) > 0
+    ? { yearly: false, dayInterval: undefined, exactDays: [] }
+    : { yearly: true, dayInterval: 100, exactDays: [] };
+}
 
 type Rules = Readonly<{ recurrenceRules: readonly RecurrenceRule[]; milestoneRules: readonly MilestoneRule[] }>;
 

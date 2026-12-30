@@ -5,9 +5,7 @@ import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import {
-  defaultCountKind, DISPLAY_FORMATS, draftOf, newDraft, parseDraft, withKind, type CountKind, type Draft,
-} from '../domain/anniversaries/index.ts';
+import { DISPLAY_FORMATS, draftOf, newDraft, parseDraft, withNewDate, type Draft } from '../domain/anniversaries/index.ts';
 import { civilDate, diffDays, nextOccurrences, type CivilDate } from '../domain/date/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { headline, occurrencesText } from '../ui/anniversaryText.ts';
@@ -50,7 +48,6 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
   const theme = useTheme();
   const { space } = useTextScale();
   const [draft, setDraft] = useState(initial);
-  const [kindChosen, setKindChosen] = useState(id !== undefined);
   const [leaving, setLeaving] = useState(false);
   const change = (part: Partial<Draft>) => setDraft((current) => ({ ...current, ...part }));
 
@@ -70,15 +67,10 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
     go();
   };
 
-  const changeDate = (date: CivilDate) => setDraft((current) => {
-    const next = { ...current, date };
-    // 種類を自分で選ぶまでは、日付に合わせて初期値を変える。
-    return kindChosen ? next : withKind(next, defaultCountKind(date, today));
-  });
-  const changeKind = (kind: CountKind) => {
-    setKindChosen(true);
-    setDraft((current) => withKind(current, kind));
-  };
+  // 保存済みの記念日では、日付を変えても節目の設定を保つ。
+  const changeDate = (date: CivilDate) => (id === undefined
+    ? setDraft((current) => withNewDate(current, date, today))
+    : change({ date }));
   const onSave = () => {
     if (!('content' in parsed)) return;
     if (save(parsed.content, id)) leave(() => router.back());
@@ -136,11 +128,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
             <ValueRow label={s.nextTarget} value={nextName} note={`${i18n.fullDate(next.date)} · ${daysUntilText(next.daysUntil, s)}`} />}
         </Group>
 
-        <Section title={s.kind} note={draft.countKind === 'ongoing' ? s.ongoingNote : s.scheduledNote}>
-          <Segments options={[['ongoing', s.ongoing], ['scheduled', s.scheduled]]} value={draft.countKind} onChange={changeKind} />
-        </Section>
-
-        <Group title={s.targets}>
+        <Group title={s.targets} footer={s.targetsNote}>
           <SwitchRow label={s.yearly} value={draft.yearly} onChange={(yearly) => change({ yearly })} />
           <InputRow
             label={s.dayInterval} name={s.dayInterval} placeholder={s.dayIntervalNone} keyboardType="number-pad"

@@ -63,7 +63,7 @@ export function AnniversariesScreen() {
 
   const order = view === 'elapsed' ? elapsedOrder : upcomingOrder;
   const orders: readonly (readonly [SortOrder, string])[] = view === 'elapsed'
-    ? [['desc', s.mostDays], ['asc', s.fewestDays]]
+    ? [['desc', s.oldestDate], ['asc', s.newestDate]]
     : [['asc', s.soonestFirst], ['desc', s.latestFirst]];
 
   return (

@@ -13,7 +13,7 @@ const from = civilDate(2026, 12, 30);
 const person = (id: string, birth: BirthDate): Person =>
   ({ id, name: id, organization: undefined, phoneticName: undefined, nickname: undefined, birth });
 const event = (id: string, date: CivilDate, targets: Partial<TargetChoice> = {}, extra: Partial<Anniversary> = {}): Anniversary => ({
-  id, title: id, note: '', date, countKind: 'ongoing', countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
+  id, title: id, note: '', date, countStartMode: 'zeroBased', displayFormat: 'days', notify: true,
   ...rulesFrom({ yearly: false, dayInterval: undefined, exactDays: [], ...targets }), ...extra,
 });
 const plan = (input: Partial<NoticePlanInput>) => planNotices({
@@ -38,11 +38,11 @@ test('平年の2月29日は、設定した日に知らせる', () => {
   assert.equal(days({ people, birthdayLeadDays: [0], leapDayPolicy: 'mar1' })[0], '2027-3-1 0');
 });
 
-test('記念日は、予定日と節目を知らせる。数え続ける日の起算日と、節目のない過去の日は知らせない', () => {
-  assert.deepEqual(days({ anniversaries: [event('trip', civilDate(2027, 1, 16), {}, { countKind: 'scheduled' })] }),
+test('記念日は、これから来る日と節目を知らせる。節目のない過去の日は知らせない', () => {
+  assert.deepEqual(days({ anniversaries: [event('trip', civilDate(2027, 1, 16))] }),
     ['2027-1-15 1', '2027-1-16 0']);
-  assert.deepEqual(days({ anniversaries: [event('start', from), event('past', civilDate(2020, 1, 1), {}, { countKind: 'scheduled' })] }), []);
-  assert.deepEqual(days({ anniversaries: [event('x', from, { exactDays: [100] })], anniversaryLeadDays: [0] }), ['2027-4-9 0']);
+  assert.deepEqual(days({ anniversaries: [event('past', civilDate(2020, 1, 1))] }), []);
+  assert.deepEqual(days({ anniversaries: [event('x', from, { exactDays: [100] })], anniversaryLeadDays: [0] }), ['2026-12-30 0', '2027-4-9 0']);
 });
 
 test('知らせる日を選んでいなければ、予定しない', () => {
@@ -69,7 +69,7 @@ test('1件だけの通知は、名前と内容を書き、詳細を開く', () =
 
 test('同じ日の通知は1件にまとめ、一覧を開く', () => {
   const twins = [person('b', { month: 12, day: 30 }), person('a', { month: 12, day: 30 })];
-  const trip = event('trip', civilDate(2026, 12, 31), {}, { countKind: 'scheduled' });
+  const trip = event('trip', civilDate(2026, 12, 31));
   const first = (input: Partial<NoticePlanInput>) => { const { title, body, path } = notify(input)[0]!; return [title, body, path]; };
   assert.deepEqual(first({ people: twins }), ['今日は2人の誕生日です', 'a: 今日 · 誕生日\nb: 今日 · 誕生日', '/']);
   assert.deepEqual(first({ people: twins, anniversaries: [trip] }),

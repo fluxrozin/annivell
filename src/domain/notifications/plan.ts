@@ -1,6 +1,6 @@
 import type { Anniversary } from '../anniversaries/index.ts';
 import {
-  addDays, compareDates, diffDays, nextBirthday, nextOccurrences, type CivilDate, type LeapDayPolicy, type Occurrence,
+  addDays, diffDays, nextBirthday, nextTarget, type CivilDate, type LeapDayPolicy, type Occurrence,
 } from '../date/index.ts';
 import { compareByName, type Person } from '../people/index.ts';
 
@@ -67,7 +67,7 @@ export function planNotices(input: NoticePlanInput): DailyNotice[] {
   for (const event of input.anniversaries) {
     collect(
       input.anniversaryLeadDays,
-      (date) => nextNoticeTarget(event, date, leapDayPolicy),
+      (date) => nextTarget(event, date, leapDayPolicy),
       ({ occurrences }, daysUntil) => ({ kind: 'anniversary', event, occurrences, daysUntil }),
     );
   }
@@ -80,12 +80,4 @@ export function planNotices(input: NoticePlanInput): DailyNotice[] {
       // 近い日のことから書く。同じ日の中では、誕生日、記念日の順を保つ。
       notices: notices.sort((a, b) => a.daysUntil - b.daysUntil) as [Notice, ...Notice[]],
     }));
-}
-
-/** 知らせる対象は、予定日と、周年・日数の節目。数え続ける日の起算日そのものは知らせない。 */
-function nextNoticeTarget(event: Anniversary, from: CivilDate, policy: LeapDayPolicy) {
-  const all = nextOccurrences(event, from, policy)
-    .filter((o) => o.kind !== 'eventDate' || event.countKind === 'scheduled');
-  const first = all[0];
-  return first && { date: first.date, occurrences: all.filter((o) => compareDates(o.date, first.date) === 0) };
 }

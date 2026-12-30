@@ -18,14 +18,10 @@ export function countText(count: Count, s: Strings): string {
   }
 }
 
-/** 一覧や詳細に大きく出す日数。予定日は、当日なら「今日」、過ぎたら「1日経過」。 */
+/** 一覧や詳細に大きく出す日数。当日は「0日」ではなく「今日」。 */
 export function headline(event: Anniversary, today: CivilDate, policy: LeapDayPolicy, s: Strings): string {
-  const count = countOf(event, event.displayFormat, today, policy);
-  const text = countText(count, s);
-  if (event.countKind === 'ongoing' || count.kind === 'until') return text;
   if (compareDates(event.date, today) === 0) return s.today;
-  const complete = count.kind === 'ordinal' || (count.kind === 'years' && count.years === 0); // 「3日目」「1年未満」
-  return complete ? text : s.passed(text);
+  return countText(countOf(event, event.displayFormat, today, policy), s);
 }
 
 const CONVERSIONS: readonly DisplayFormat[] = ['days', 'weeksDays', 'monthsDays', 'yearsMonthsDays'];

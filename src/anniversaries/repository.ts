@@ -1,4 +1,4 @@
-import { COUNT_KINDS, COUNT_START_MODES, DISPLAY_FORMATS, type Anniversary, type AnniversaryContent } from '../domain/anniversaries/index.ts';
+import { COUNT_START_MODES, DISPLAY_FORMATS, type Anniversary, type AnniversaryContent } from '../domain/anniversaries/index.ts';
 import { isValidCivilDate, type CivilDate, type MilestoneRule, type RecurrenceRule } from '../domain/date/index.ts';
 
 /** 保存に使う SQLite の操作だけを抜き出したもの。端末では expo-sqlite、テストでは node:sqlite を渡す。 */
@@ -24,6 +24,7 @@ const MIGRATIONS = [
      updated_at INTEGER NOT NULL
    )`,
   'ALTER TABLE anniversaries ADD COLUMN notify INTEGER NOT NULL DEFAULT 1',
+  'ALTER TABLE anniversaries DROP COLUMN count_kind', // 種類の区別をやめ、日付と節目だけで決める
 ];
 
 export type Loaded = Readonly<{
@@ -50,17 +51,17 @@ export function createRepository(db: Database, now: () => number = Date.now): An
     save(content, id = newId(db)) {
       const time = now();
       db.run(
-        `INSERT INTO anniversaries (id, title, note, date, count_kind, count_start_mode, display_format,
+        `INSERT INTO anniversaries (id, title, note, date, count_start_mode, display_format,
            recurrence_rules, milestone_rules, notify, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET
-           title = excluded.title, note = excluded.note, date = excluded.date, count_kind = excluded.count_kind,
+           title = excluded.title, note = excluded.note, date = excluded.date,
            count_start_mode = excluded.count_start_mode, display_format = excluded.display_format,
            recurrence_rules = excluded.recurrence_rules, milestone_rules = excluded.milestone_rules,
            notify = excluded.notify,
            updated_at = excluded.updated_at`,
         [
-          id, content.title, content.note, formatDate(content.date), content.countKind, content.countStartMode,
+          id, content.title, content.note, formatDate(content.date), content.countStartMode,
           content.displayFormat, JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules),
           content.notify ? 1 : 0, time, time,
         ],
@@ -108,17 +109,16 @@ function parseDate(text: unknown): CivilDate | undefined {
 function toAnniversary(row: Record<string, unknown>): Anniversary | undefined {
   const { id, title, note } = row;
   const date = parseDate(row['date']);
-  const countKind = COUNT_KINDS.find((v) => v === row['count_kind']);
   const countStartMode = COUNT_START_MODES.find((v) => v === row['count_start_mode']);
   const displayFormat = DISPLAY_FORMATS.find((v) => v === row['display_format']);
   const recurrenceRules = parseRules(row['recurrence_rules'], isRecurrenceRule);
   const milestoneRules = parseRules(row['milestone_rules'], isRule);
   if (
     typeof id !== 'string' || typeof title !== 'string' || typeof note !== 'string' || !date
-    || !countKind || !countStartMode || !displayFormat || !recurrenceRules || !milestoneRules
+    || !countStartMode || !displayFormat || !recurrenceRules || !milestoneRules
   ) return undefined;
   return {
-    id, title, note, date, countKind, countStartMode, displayFormat, recurrenceRules, milestoneRules,
+    id, title, note, date, countStartMode, displayFormat, recurrenceRules, milestoneRules,
     notify: row['notify'] !== 0,
   };
 }

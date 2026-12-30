@@ -7,7 +7,7 @@ import { civilDate } from '../domain/date/index.ts';
 import { createRepository, type Database } from './repository.ts';
 
 const content: AnniversaryContent = {
-  title: "架空の'記念日'", note: 'メモ\n2行目', date: civilDate(2016, 12, 11), countKind: 'ongoing',
+  title: "架空の'記念日'", note: 'メモ\n2行目', date: civilDate(2016, 12, 11),
   countStartMode: 'oneBased', displayFormat: 'yearsMonthsDays', notify: false, ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [777] }),
 };
 
@@ -51,7 +51,7 @@ test('読み取れない行は消さずに残し、件数で知らせる', () =>
     db.raw.prepare(`UPDATE anniversaries SET ${column} = ? WHERE id = ?`).run(value, id);
   };
   breakRow('date', '2026-02-30');
-  breakRow('count_kind', 'unknown');
+  breakRow('count_start_mode', 'unknown');
   breakRow('milestone_rules', '{');
   breakRow('milestone_rules', '[{"ruleId":"x","kind":"interval","value":0,"enabled":true}]');
   breakRow('recurrence_rules', '[{"ruleId":"x","kind":"interval","value":1,"enabled":true}]');
@@ -68,13 +68,13 @@ test('新しい版のアプリが作ったデータは、書き換えずに開�
   assert.equal(db.all('SELECT id FROM anniversaries').length, 1);
 });
 
-test('通知の列がない版（0.3.0）のデータを、内容を保ったまま引き継ぐ', () => {
+test('前の版（0.3.0）のデータを、内容を保ったまま引き継ぐ', () => {
   const db = memory();
   db.exec(`CREATE TABLE anniversaries (id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, note TEXT NOT NULL, date TEXT NOT NULL,
     count_kind TEXT NOT NULL, count_start_mode TEXT NOT NULL, display_format TEXT NOT NULL, recurrence_rules TEXT NOT NULL,
     milestone_rules TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`);
   db.run('INSERT INTO anniversaries VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
-    'old', content.title, content.note, '2016-12-11', content.countKind, content.countStartMode, content.displayFormat,
+    'old', content.title, content.note, '2016-12-11', 'scheduled', content.countStartMode, content.displayFormat,
     JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules), 1, 1,
   ]);
   db.exec('PRAGMA user_version = 1');

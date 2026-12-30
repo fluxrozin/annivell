@@ -8,7 +8,7 @@ import { conversions, headline, occurrencesText } from './anniversaryText.ts';
 
 const today = civilDate(2026, 12, 30);
 const event: Anniversary = {
-  id: 'x', title: 'x', note: '', date: civilDate(2016, 12, 11), countKind: 'ongoing', countStartMode: 'zeroBased',
+  id: 'x', title: 'x', note: '', date: civilDate(2016, 12, 11), countStartMode: 'zeroBased',
   displayFormat: 'days', notify: true, ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
 };
 const show = (language: 'ja' | 'en', displayFormat: DisplayFormat, extra: Partial<Anniversary> = {}) =>
@@ -23,19 +23,11 @@ test('経過日数の書き方。0の単位は省く', () => {
 });
 
 test('当日・未来・1年未満', () => {
-  assert.equal(show('ja', 'yearsMonthsDays', { date: today }), '0日');
-  assert.equal(show('ja', 'days', { date: today, countStartMode: 'oneBased' }), '1日目');
-  assert.equal(show('ja', 'years', { date: today, countKind: 'scheduled' }), '今日');
+  assert.equal(show('ja', 'yearsMonthsDays', { date: today }), '今日');
+  assert.equal(show('en', 'days', { date: today, countStartMode: 'oneBased' }), 'Today');
+  assert.equal(show('ja', 'days', { date: civilDate(2026, 12, 29), countStartMode: 'oneBased' }), '2日目');
   assert.equal(show('ja', 'years', { date: civilDate(2027, 1, 5) }), 'あと6日');
   assert.equal(show('ja', 'years', { date: civilDate(2026, 1, 5) }), '1年未満');
-});
-
-test('過ぎた予定日は、経過した日数だと分かるように書く', () => {
-  const past = { date: civilDate(2026, 12, 29), countKind: 'scheduled' } as const;
-  assert.equal(show('ja', 'days', past), '1日経過');
-  assert.equal(show('en', 'days', past), '1 day ago');
-  assert.equal(show('ja', 'days', { ...past, countStartMode: 'oneBased' }), '2日目');
-  assert.equal(show('ja', 'years', past), '1年未満');
 });
 
 test('ほかの単位への換算。同じ表記の繰り返しと、来ていない日の換算は出さない', () => {

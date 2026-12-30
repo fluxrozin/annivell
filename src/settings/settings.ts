@@ -32,7 +32,7 @@ export type Settings = Readonly<{
   birthdayOrder: SortOrder;
   birthdateOrder: SortOrder;
   anniversaryView: AnniversaryView;
-  /** asc は経過日数の少ない順 */
+  /** asc は経過日数の少ない順 (日付の新しい順) */
   elapsedOrder: SortOrder;
   upcomingRange: DateRange;
   upcomingOrder: SortOrder;

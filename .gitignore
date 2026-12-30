@@ -1,0 +1,61 @@
+# ローカルだけで管理する文書
+/Annivell_Claude_Code_Handoff*.md
+
+# 依存関係
+node_modules/
+
+# Expo / Metro
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+
+# expo prebuild が毎回生成するネイティブプロジェクト
+/ios/
+/android/
+
+# ビルド成果物（CI からダウンロードしたものを含む）
+/build/
+/Payload/
+*.ipa
+*.app/
+*.dSYM/
+*.xcarchive/
+xcodebuild.log
+
+# 署名用の鍵・証明書
+*.p8
+*.p12
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+*.pem
+*.key
+*.jks
+
+# 環境変数・認証情報（見本の .env.example だけは含める）
+.env
+.env.*
+!.env.example
+.npmrc
+credentials.json
+
+# TypeScript / テスト
+*.tsbuildinfo
+coverage/
+
+# ログ
+*.log
+
+# エディタ・ツールの個人設定
+.vscode/
+.idea/
+.claude/settings.local.json
+.claude/worktrees/
+
+# OS
+.DS_Store
+Thumbs.db
+*:Zone.Identifier

@@ -1,0 +1,73 @@
+# 未署名の IPA を作る。署名は Windows の Sideloadly で行うため、証明書や Secrets は使わない。
+# macOS ランナーの利用枠を使うので、手動実行に限る。
+name: iOS unsigned build
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: 'Release: 単体で動く / Debug: PC の開発サーバーに接続する'
+        type: choice
+        options: [Release, Debug]
+        default: Release
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  build:
+    needs: check
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      CONFIGURATION: ${{ inputs.configuration }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build without signing
+        run: |
+          xcodebuild build \
+            -workspace ios/Annivell.xcworkspace \
+            -scheme Annivell \
+            -configuration "$CONFIGURATION" \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            > xcodebuild.log 2>&1 || { grep -E 'error:' xcodebuild.log; tail -30 xcodebuild.log; exit 1; }
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R "build/Build/Products/$CONFIGURATION-iphoneos/Annivell.app" Payload/
+          zip -qry Annivell-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Annivell-${{ inputs.configuration }}-unsigned
+          path: Annivell-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          retention-days: 7

@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Annivell",
+    "slug": "annivell",
+    "scheme": "annivell",
+    "version": "0.1.0",
+    "platforms": ["ios"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "locales": {
+      "en": "./locales/en.json",
+      "ja": "./locales/ja.json"
+    },
+    "ios": {
+      "bundleIdentifier": "com.annivell.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "plugins": [
+      [
+        "expo-contacts",
+        { "contactsPermission": "Annivell reads your contacts to show birthdays and ages on this device. They are never sent anywhere." }
+      ]
+    ]
+  }
+}

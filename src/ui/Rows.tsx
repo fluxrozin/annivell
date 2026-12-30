@@ -1,5 +1,5 @@
 import { Children, Fragment, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useTheme } from './theme.ts';
 import { useTextScale } from './useTextScale.ts';
@@ -32,11 +32,14 @@ type ValueRowProps = {
   /** 値の後に括弧で添える飾りの記号。読み上げには含めない。 */
   symbol?: string;
   note?: string | undefined;
+  highlighted?: boolean;
 };
 
-export function ValueRow({ label, value, symbol, note }: ValueRowProps) {
+export function ValueRow({ label, value, symbol, note, highlighted = false }: ValueRowProps) {
   const theme = useTheme();
-  const { space } = useTextScale();
+  const { space, stacked } = useTextScale();
+  // 値が下の行へ回るほど文字が大きいときは、見出しと左端をそろえる。
+  const align = !stacked && styles.right;
   return (
     <View
       accessible
@@ -46,10 +49,105 @@ export function ValueRow({ label, value, symbol, note }: ValueRowProps) {
       <View style={[styles.line, { rowGap: space(2) }]}>
         <Text style={[styles.label, { color: theme.secondary }]}>{label}</Text>
         <View style={[styles.values, { gap: space(2) }]}>
-          <Text style={[styles.value, { color: theme.text }]}>{value}{symbol !== undefined && ` (${symbol})`}</Text>
-          {note !== undefined && <Text style={[styles.note, { color: theme.secondary }]}>{note}</Text>}
+          <Text style={[styles.value, align, { color: highlighted ? theme.soon : theme.text }]}>{value}{symbol !== undefined && ` (${symbol})`}</Text>
+          {note !== undefined && <Text style={[styles.note, align, { color: theme.secondary }]}>{note}</Text>}
         </View>
       </View>
+    </View>
+  );
+}
+
+export function ChoiceRow({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  const { space } = useTextScale();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.control, { paddingVertical: space(10) }, pressed && { backgroundColor: theme.separator }]}
+    >
+      <Text style={[styles.action, { color: theme.text }]}>{label}</Text>
+      {selected && <Text accessibilityElementsHidden style={[styles.check, { color: theme.accent }]}>✓</Text>}
+    </Pressable>
+  );
+}
+
+export function LinkRow({ label, destructive = false, onPress }: { label: string; destructive?: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  const { space } = useTextScale();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.control, { paddingVertical: space(10) }, pressed && { backgroundColor: theme.separator }]}
+    >
+      <Text style={[styles.action, { color: destructive ? theme.destructive : theme.accent }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function SwitchRow({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
+  const theme = useTheme();
+  const { space } = useTextScale();
+  return (
+    <View style={[styles.control, { paddingVertical: space(10) }]}>
+      <Text style={[styles.action, { color: theme.text }]}>{label}</Text>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: theme.accent }} />
+    </View>
+  );
+}
+
+type InputRowProps = Omit<TextInputProps, 'style'> & Readonly<{
+  /** 省くと、欄の幅いっぱいを入力に使う */
+  label?: string;
+  name: string;
+  error?: string | undefined;
+}>;
+
+/** 文字の入力欄。name は読み上げ用の名前。 */
+export function InputRow({ label, name, error, multiline = false, ...input }: InputRowProps) {
+  const theme = useTheme();
+  const { space } = useTextScale();
+  return (
+    <View style={[styles.row, { paddingVertical: space(10), rowGap: space(4) }]}>
+      <View style={styles.input}>
+        {label !== undefined && <Text style={[styles.action, { color: theme.text }]}>{label}</Text>}
+        <TextInput
+          {...input}
+          accessibilityLabel={error === undefined ? name : `${name}, ${error}`}
+          multiline={multiline}
+          placeholderTextColor={theme.secondary}
+          selectionColor={theme.accent}
+          style={[
+            styles.field, { color: theme.text }, label !== undefined && styles.fieldRight, multiline && { minHeight: space(88) },
+          ]}
+        />
+      </View>
+      {error !== undefined && <Text style={[styles.note, { color: theme.destructive }]}>{error}</Text>}
+    </View>
+  );
+}
+
+/** 2〜3個から1つを選ぶ。 */
+export function Segments<T extends string>({ options, value, onChange }: {
+  options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void;
+}) {
+  const theme = useTheme();
+  const { space } = useTextScale();
+  return (
+    <View accessibilityRole="radiogroup" style={[styles.segments, { backgroundColor: theme.separator }]}>
+      {options.map(([key, label]) => (
+        <Pressable
+          key={key}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: key === value }}
+          onPress={() => onChange(key)}
+          style={[styles.segment, { paddingVertical: space(8) }, key === value && { backgroundColor: theme.card }]}
+        >
+          <Text style={[styles.segmentText, { color: key === value ? theme.text : theme.secondary }]}>{label}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -70,4 +168,16 @@ const styles = StyleSheet.create({
   values: { flexShrink: 1 },
   value: { fontSize: 17, fontVariant: ['tabular-nums'] },
   note: { fontSize: 14, fontVariant: ['tabular-nums'] },
+  right: { textAlign: 'right' },
+  control: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingHorizontal: 16, minHeight: 48,
+  },
+  action: { flexShrink: 1, fontSize: 17 },
+  check: { fontSize: 18, fontWeight: '700' },
+  input: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  field: { flex: 1, minWidth: 96, padding: 0, fontSize: 17 },
+  fieldRight: { textAlign: 'right' },
+  segments: { flexDirection: 'row', borderRadius: 10, padding: 2 },
+  segment: { flex: 1, minHeight: 40, borderRadius: 8, paddingHorizontal: 8, justifyContent: 'center' },
+  segmentText: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
 });

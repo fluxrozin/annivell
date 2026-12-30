@@ -1,28 +1,10 @@
 import {
-  addMonths, compareDates, currentAge, diffDays, nextBirthday, type CivilDate, type LeapDayPolicy, type NextBirthday,
+  compareDates, currentAge, nextBirthday, type CivilDate, type LeapDayPolicy, type NextBirthday,
 } from '../date/index.ts';
+import { groupBy } from '../grouping.ts';
+import { rangeDays, type DateRange } from '../range.ts';
 import { compareByName, type Person, type SortOrder } from './person.ts';
 import { searchPeople } from './search.ts';
-
-/**
- * 「N日以内」は、今日（0日後）から N 日後までの両端を含む。halfYear は暦の6か月後の同じ日（なければ月末）まで。
- * year は日付で切らず、全員を1件ずつ含む。
- */
-export const BIRTHDAY_RANGES = ['days7', 'days30', 'days90', 'halfYear', 'year'] as const;
-export type BirthdayRange = (typeof BIRTHDAY_RANGES)[number];
-
-function rangeDays(range: BirthdayRange, today: CivilDate, policy: LeapDayPolicy): number {
-  switch (range) {
-    case 'days7': return 7;
-    case 'days30': return 30;
-    case 'days90': return 90;
-    case 'halfYear': return diffDays(today, addMonths(today, 6, policy));
-    case 'year': return Infinity;
-  }
-}
-
-/** 強調表示する「近い誕生日」。 */
-export const SOON_DAYS = 7;
 
 export type BirthdayItem = Readonly<{ person: Person; next: NextBirthday }>;
 export type BirthdaySection = Readonly<{ key: string; month: CivilDate; data: readonly BirthdayItem[] }>;
@@ -30,7 +12,7 @@ export type BirthdaySection = Readonly<{ key: string; month: CivilDate; data: re
 /** 次の誕生日順。次回の年・月ごとにまとめる。 */
 export function birthdaySections(
   people: readonly Person[], today: CivilDate,
-  options: { range: BirthdayRange; order: SortOrder; query: string; leapDayPolicy: LeapDayPolicy },
+  options: { range: DateRange; order: SortOrder; query: string; leapDayPolicy: LeapDayPolicy },
 ): BirthdaySection[] {
   const direction = options.order === 'asc' ? 1 : -1;
   const maxDays = rangeDays(options.range, today, options.leapDayPolicy);
@@ -79,18 +61,4 @@ const decadeOf = (year: number): number => Math.floor(year / 10) * 10;
 export function birthDecades(people: readonly Person[]): number[] {
   const years = people.map((p) => p.birth.year).filter((y) => y !== undefined);
   return [...new Set(years.map(decadeOf))].sort((a, b) => a - b);
-}
-
-type NonEmpty<T> = [T, ...T[]];
-
-/** 並びを保ったまま、連続する同じキーをまとめる。 */
-function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): [string, NonEmpty<T>][] {
-  const groups: [string, NonEmpty<T>][] = [];
-  for (const item of items) {
-    const key = keyOf(item);
-    const last = groups.at(-1);
-    if (last?.[0] === key) last[1].push(item);
-    else groups.push([key, [item]]);
-  }
-  return groups;
 }

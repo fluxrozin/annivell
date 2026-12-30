@@ -1,0 +1,89 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
+import { useContacts } from '../contacts/ContactsProvider.tsx';
+import { nextOccurrences } from '../domain/date/index.ts';
+import { SOON_DAYS } from '../domain/range.ts';
+import { useSettings } from '../settings/SettingsProvider.tsx';
+import { conversions, headline, occurrenceText } from '../ui/anniversaryText.ts';
+import { daysUntilText } from '../ui/format.ts';
+import { Message } from '../ui/Message.tsx';
+import { Group, ValueRow } from '../ui/Rows.tsx';
+import { useTheme } from '../ui/theme.ts';
+import { useTextScale } from '../ui/useTextScale.ts';
+
+export function AnniversaryScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { anniversaries } = useAnniversaries();
+  const { today } = useContacts();
+  const { settings: { leapDayPolicy }, i18n } = useSettings();
+  const { s } = i18n;
+  const theme = useTheme();
+  const { space } = useTextScale();
+
+  const event = anniversaries.status === 'ready' ? anniversaries.events.find((e) => e.id === id) : undefined;
+  if (!event) {
+    return <><Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} /><Stack.Screen options={{ title: '' }} /></>;
+  }
+
+  const targets = nextOccurrences(event, today, leapDayPolicy).filter((o) => o.kind !== 'eventDate');
+
+  return (
+    <>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={[styles.content, { gap: space(24) }]}
+      >
+        <View style={[styles.header, { gap: space(8) }]}>
+          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{event.title}</Text>
+          {/* もともと大きいので、拡大は1.5倍までに抑える。 */}
+          <Text maxFontSizeMultiplier={1.5} style={[styles.count, { color: theme.accent }]}>
+            {headline(event, today, leapDayPolicy, s)}
+          </Text>
+        </View>
+
+        <Group>
+          <ValueRow label={event.countKind === 'scheduled' ? s.eventDate : s.startDate} value={i18n.fullDate(event.date)} />
+          {conversions(event, today, leapDayPolicy, s).map(([format, text]) => (
+            <ValueRow key={format} label={s.formats[format]} value={text} />
+          ))}
+        </Group>
+
+        <Group title={s.nextTargets}>
+          {targets.map((target) => (
+            <ValueRow
+              key={target.ruleId}
+              label={occurrenceText(target, event, s) ?? ''}
+              value={daysUntilText(target.daysUntil, s)}
+              note={i18n.fullDate(target.date)}
+              highlighted={target.daysUntil <= SOON_DAYS}
+            />
+          ))}
+        </Group>
+
+        {event.note !== '' && (
+          <Group title={s.note}>
+            <Text selectable style={[styles.note, { paddingVertical: space(12), color: theme.text }]}>{event.note}</Text>
+          </Group>
+        )}
+      </ScrollView>
+      <Stack.Screen options={{ title: '' }} />
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button onPress={() => router.push({ pathname: '/anniversaries/edit', params: { id: event.id } })}>
+          {s.edit}
+        </Stack.Toolbar.Button>
+      </Stack.Toolbar>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 16 },
+  header: { alignItems: 'center' },
+  title: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
+  count: { fontSize: 40, fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'center' },
+  note: { fontSize: 17, lineHeight: 26, paddingHorizontal: 16 },
+});

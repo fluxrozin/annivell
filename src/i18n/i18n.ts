@@ -6,6 +6,8 @@ export type LanguageMode = (typeof LANGUAGE_MODES)[number];
 
 export type I18n = Readonly<{
   s: Strings;
+  /** 標準の日付選択に渡す言語と地域 */
+  locale: string;
   /** 1月5日 (火) */
   monthDayWeekday: (date: CivilDate) => string;
   monthDay: (date: Pick<CivilDate, 'month' | 'day'>) => string;
@@ -32,6 +34,7 @@ export function createI18n(mode: LanguageMode, deviceLocales: readonly string[])
 
   return {
     s,
+    locale,
     monthDayWeekday: formatter({ month: 'short', day: 'numeric', weekday: 'short' }),
     monthDay: ({ month, day }) => monthDay({ year: 2000, month, day }), // 2月29日も書式化できるよう閏年を使う
     fullDate: formatter({ year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }),

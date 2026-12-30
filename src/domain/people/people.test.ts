@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { civilDate, type BirthDate } from '../date/index.ts';
 import {
-  birthdateSections, birthdaySections, birthDecades, chineseZodiac, normalizeForSearch, searchPeople, zodiacSign, zodiacSymbol, ZODIAC_SIGNS,
+  birthdateSections, birthdaySections, birthDecades, chineseZodiac, searchPeople, zodiacSign, zodiacSymbol, ZODIAC_SIGNS,
   type Person,
 } from './index.ts';
+import { normalizeForSearch } from '../search.ts';
 
 const today = civilDate(2026, 12, 30);
 const person = (id: string, birth: BirthDate, rest: Partial<Person> = {}): Person => ({

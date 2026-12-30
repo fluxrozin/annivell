@@ -2,7 +2,8 @@ import { Stack, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { BIRTHDAY_RANGES, birthdaySections, SOON_DAYS } from '../domain/people/index.ts';
+import { birthdaySections } from '../domain/people/index.ts';
+import { DATE_RANGES, SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { daysUntilText, personName } from '../ui/format.ts';
 import { PeopleList } from '../ui/PeopleList.tsx';
@@ -43,12 +44,12 @@ export function BirthdaysScreen() {
         )}
       />
       <Stack.Screen options={{ title: s.birthdays }} />
-      {people && <SearchBar onChange={setQuery} />}
+      {people && <SearchBar placeholder={s.searchPlaceholder} onChange={setQuery} />}
       {people && (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Menu icon="line.3.horizontal.decrease" accessibilityLabel={s.listOptions}>
             <Stack.Toolbar.Menu inline title={s.period}>
-              {BIRTHDAY_RANGES.map((r) => (
+              {DATE_RANGES.map((r) => (
                 <Stack.Toolbar.MenuAction key={r} isOn={r === range} onPress={() => update({ birthdayRange: r })}>
                   {s.range[r]}
                 </Stack.Toolbar.MenuAction>

@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { currentAge, diffDays, knownBirthDate, nextBirthday } from '../domain/date/index.ts';
-import { chineseZodiac, SOON_DAYS, zodiacSign, zodiacSymbol } from '../domain/people/index.ts';
+import { chineseZodiac, zodiacSign, zodiacSymbol } from '../domain/people/index.ts';
+import { SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import { daysUntilText, personName } from '../ui/format.ts';

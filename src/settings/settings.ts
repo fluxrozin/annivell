@@ -1,18 +1,27 @@
 import type { LeapDayPolicy } from '../domain/date/index.ts';
-import { BIRTHDAY_RANGES, type BirthdayRange, type SortOrder } from '../domain/people/index.ts';
+import type { SortOrder } from '../domain/people/index.ts';
+import { DATE_RANGES, type DateRange } from '../domain/range.ts';
 import { LANGUAGE_MODES, type LanguageMode } from '../i18n/i18n.ts';
 
 export const APPEARANCES = ['system', 'light', 'dark'] as const;
 export type Appearance = (typeof APPEARANCES)[number];
+
+export const ANNIVERSARY_VIEWS = ['elapsed', 'upcoming'] as const;
+export type AnniversaryView = (typeof ANNIVERSARY_VIEWS)[number];
 
 export type Settings = Readonly<{
   languageMode: LanguageMode;
   appearance: Appearance;
   showContactPhotos: boolean;
   leapDayPolicy: LeapDayPolicy;
-  birthdayRange: BirthdayRange;
+  birthdayRange: DateRange;
   birthdayOrder: SortOrder;
   birthdateOrder: SortOrder;
+  anniversaryView: AnniversaryView;
+  /** asc は経過日数の少ない順 */
+  elapsedOrder: SortOrder;
+  upcomingRange: DateRange;
+  upcomingOrder: SortOrder;
 }>;
 
 const ORDERS = ['asc', 'desc'] as const;
@@ -23,9 +32,13 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   appearance: APPEARANCES,
   showContactPhotos: [true, false],
   leapDayPolicy: ['feb28', 'mar1'],
-  birthdayRange: ['year', ...BIRTHDAY_RANGES],
+  birthdayRange: ['year', ...DATE_RANGES],
   birthdayOrder: ORDERS,
   birthdateOrder: ORDERS,
+  anniversaryView: ANNIVERSARY_VIEWS,
+  elapsedOrder: ['desc', 'asc'],
+  upcomingRange: ['year', ...DATE_RANGES],
+  upcomingOrder: ORDERS,
 };
 
 /** 保存された内容を読む。壊れている項目や知らない値は、その項目だけ既定値に戻す。 */

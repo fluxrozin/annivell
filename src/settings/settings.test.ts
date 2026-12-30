@@ -5,6 +5,7 @@ import { parseSettings } from './settings.ts';
 const defaults = {
   languageMode: 'system', appearance: 'system', showContactPhotos: true, leapDayPolicy: 'feb28',
   birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc',
+  anniversaryView: 'elapsed', elapsedOrder: 'desc', upcomingRange: 'year', upcomingOrder: 'asc',
 };
 
 test('保存がない・壊れているときは既定値', () => {

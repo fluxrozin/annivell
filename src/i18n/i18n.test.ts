@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { civilDate } from '../domain/date/index.ts';
 import { createI18n } from './i18n.ts';
+import { STRINGS } from './strings.ts';
 
 test('表示言語を選ぶ', () => {
   assert.equal(createI18n('system', ['ja-JP']).s.birthdays, '誕生日');
@@ -43,7 +44,7 @@ test('日付は端末のタイムゾーンや和暦の設定に左右されず�
 test('文言の約物は欧文のものを使う（日本語の句読点を除く）', () => {
   const texts = (value: unknown): string[] =>
     typeof value === 'string' ? [value]
-    : typeof value === 'function' ? [String(value(1))]
+    : typeof value === 'function' ? [String(value === STRINGS.ja.joinUnits || value === STRINGS.en.joinUnits ? value([]) : value(1))]
     : Object.values(value as object).flatMap(texts);
   for (const mode of ['ja', 'en'] as const) {
     const { s } = createI18n(mode, []);

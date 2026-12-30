@@ -1,15 +1,12 @@
 import type { ReactElement } from 'react';
-import { Linking, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Linking } from 'react-native';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import type { Person } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Button } from './Button.tsx';
 import { Message } from './Message.tsx';
-import { useTheme } from './theme.ts';
-import { useTextScale } from './useTextScale.ts';
-
-type Section<Item> = Readonly<{ key: string; title: string; data: readonly Item[] }>;
+import { SectionedList, type Section } from './SectionedList.tsx';
 
 type Props<Item> = Readonly<{
   sections: readonly Section<Item>[];
@@ -20,8 +17,6 @@ type Props<Item> = Readonly<{
 export function PeopleList<Item extends { person: Person }>({ sections, renderItem }: Props<Item>) {
   const { contacts, reload, requestAccess } = useContacts();
   const { s } = useSettings().i18n;
-  const theme = useTheme();
-  const { space } = useTextScale();
   const openSettings = () => void Linking.openSettings();
 
   switch (contacts.status) {
@@ -53,48 +48,13 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
     : { title: s.noResultsTitle, body: s.noResultsBody };
 
   return (
-    <SectionList
-      sections={sections as Section<Item>[]}
-      keyExtractor={(item) => item.person.id}
-      renderItem={({ item }) => renderItem(item)}
-      renderSectionHeader={({ section }) => (
-        <Text
-          accessibilityRole="header"
-          style={[
-            styles.header,
-            { paddingTop: space(20), paddingBottom: space(6), color: theme.secondary, backgroundColor: theme.background },
-          ]}
-        >
-          {section.title}
-        </Text>
-      )}
-      ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: theme.separator }]} />}
-      ListEmptyComponent={(
-        <View style={[styles.empty, { gap: space(12) }]}>
-          <Text accessibilityRole="header" style={[styles.emptyTitle, { color: theme.text }]}>{empty.title}</Text>
-          <Text style={[styles.emptyBody, { color: theme.secondary }]}>{empty.body}</Text>
-          {/* 探している人がいない理由が、許可の範囲かもしれないときだけ知らせる。 */}
-          {limited && <Text style={[styles.emptyBody, { color: theme.secondary }]}>{s.limitedNote}</Text>}
-        </View>
-      )}
-      ListFooterComponent={unsupportedCount > 0
-        ? <Text style={[styles.footer, { color: theme.secondary }]}>{s.unsupported(unsupportedCount)}</Text>
-        : undefined}
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardDismissMode="on-drag"
-      keyboardShouldPersistTaps="handled"
-      stickySectionHeadersEnabled={false}
-      initialNumToRender={16}
-      style={{ backgroundColor: theme.background }}
+    <SectionedList
+      sections={sections}
+      keyOf={(item) => item.person.id}
+      renderItem={renderItem}
+      // 探している人がいない理由が、許可の範囲かもしれないときだけ知らせる。
+      empty={{ ...empty, note: limited ? s.limitedNote : undefined }}
+      footer={unsupportedCount > 0 ? s.unsupported(unsupportedCount) : undefined}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  header: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16 },
-  separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
-  empty: { alignItems: 'center', padding: 32 },
-  emptyTitle: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
-  emptyBody: { fontSize: 16, lineHeight: 24, textAlign: 'center' },
-  footer: { fontSize: 14, lineHeight: 20, padding: 16 },
-});

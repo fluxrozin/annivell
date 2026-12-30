@@ -3,7 +3,7 @@
     "name": "Annivell",
     "slug": "annivell",
     "scheme": "annivell",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "platforms": [
       "ios"
     ],
@@ -36,7 +36,8 @@
           "backgroundColor": "#757a78",
           "image": "./assets/splash-blank.png"
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ]
   }
 }

@@ -48,7 +48,7 @@ export function BirthdatesScreen() {
         )}
       />
       <Stack.Screen options={{ title: s.birthdates }} />
-      {people && <SearchBar onChange={setQuery} />}
+      {people && <SearchBar placeholder={s.searchPlaceholder} onChange={setQuery} />}
       {people && (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Menu icon="line.3.horizontal.decrease" accessibilityLabel={s.listOptions}>

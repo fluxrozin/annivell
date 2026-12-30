@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+
+import { rulesFrom, type AnniversaryContent } from '../domain/anniversaries/index.ts';
+import { civilDate } from '../domain/date/index.ts';
+import { createRepository, type Database } from './repository.ts';
+
+const content: AnniversaryContent = {
+  title: "架空の'記念日'", note: 'メモ\n2行目', date: civilDate(2016, 12, 11), countKind: 'ongoing',
+  countStartMode: 'oneBased', displayFormat: 'yearsMonthsDays', ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [777] }),
+};
+
+function memory(): Database & { raw: DatabaseSync } {
+  const raw = new DatabaseSync(':memory:');
+  return {
+    raw,
+    exec: (sql) => raw.exec(sql),
+    run: (sql, params) => void raw.prepare(sql).run(...params),
+    all: (sql) => raw.prepare(sql).all(),
+  };
+}
+
+test('保存した内容を、開き直しても同じ形で読める', () => {
+  const db = memory();
+  const id = createRepository(db).save(content);
+  assert.match(id, /^[0-9a-f]{32}$/);
+  assert.deepEqual(createRepository(db).load(), { events: [{ ...content, id }], unreadableCount: 0 });
+});
+
+test('編集は同じ記念日を書き換え、作成日時は残す。削除はその1件だけ', () => {
+  const db = memory();
+  let time = 1;
+  const repository = createRepository(db, () => time);
+  const id = repository.save(content);
+  const other = repository.save({ ...content, title: '別の日' });
+  time = 2;
+  assert.equal(repository.save({ ...content, title: '変更後' }, id), id);
+  assert.deepEqual(repository.load().events.map((e) => e.title).sort(), ['別の日', '変更後'].sort());
+  assert.deepEqual({ ...db.raw.prepare('SELECT created_at, updated_at FROM anniversaries WHERE id = ?').get(id) }, { created_at: 1, updated_at: 2 });
+  repository.remove(id);
+  assert.deepEqual(repository.load().events.map((e) => e.id), [other]);
+});
+
+test('読み取れない行は消さずに残し、件数で知らせる', () => {
+  const db = memory();
+  const repository = createRepository(db);
+  repository.save(content);
+  const breakRow = (column: string, value: string) => {
+    const id = repository.save(content);
+    db.raw.prepare(`UPDATE anniversaries SET ${column} = ? WHERE id = ?`).run(value, id);
+  };
+  breakRow('date', '2026-02-30');
+  breakRow('count_kind', 'unknown');
+  breakRow('milestone_rules', '{');
+  breakRow('milestone_rules', '[{"ruleId":"x","kind":"interval","value":0,"enabled":true}]');
+  breakRow('recurrence_rules', '[{"ruleId":"x","kind":"interval","value":1,"enabled":true}]');
+  const { events, unreadableCount } = repository.load();
+  assert.deepEqual([events.length, unreadableCount], [1, 5]);
+  assert.equal(db.all('SELECT id FROM anniversaries').length, 6);
+});
+
+test('新しい版のアプリが作ったデータは、書き換えずに開くのをやめる', () => {
+  const db = memory();
+  createRepository(db).save(content);
+  db.exec('PRAGMA user_version = 99');
+  assert.throws(() => createRepository(db), /newer/);
+  assert.equal(db.all('SELECT id FROM anniversaries').length, 1);
+});

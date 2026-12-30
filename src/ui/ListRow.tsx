@@ -1,0 +1,61 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useTheme } from './theme.ts';
+import { useTextScale } from './useTextScale.ts';
+
+type Props = Readonly<{
+  /** 左端に出す写真など */
+  leading?: ReactNode;
+  title: string;
+  detail: string;
+  /** 右側の主な値と補足 */
+  value: string;
+  note?: string | undefined;
+  highlighted?: boolean;
+  onPress: () => void;
+}>;
+
+/** 一覧の1行。画面の幅に対して文字が大きいときは、右側の値を下へ回す。 */
+export function ListRow({ leading, title, detail, value, note, highlighted = false, onPress }: Props) {
+  const theme = useTheme();
+  const { space, stacked } = useTextScale();
+  return (
+    <Pressable
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={[title, detail, value, note].filter(Boolean).join(', ')}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row, { paddingVertical: space(10), backgroundColor: pressed ? theme.separator : theme.card },
+      ]}
+    >
+      {leading}
+      <View style={[styles.main, stacked ? { gap: space(4) } : styles.sideBySide]}>
+        <View style={[styles.titles, { gap: space(2) }]}>
+          <Text numberOfLines={stacked ? undefined : 2} style={[styles.title, { color: theme.text }]}>{title}</Text>
+          <Text style={[styles.sub, { color: theme.secondary }]}>{detail}</Text>
+        </View>
+        <View style={[stacked ? styles.stackedValues : styles.values, { rowGap: space(2) }]}>
+          <Text style={[styles.value, !stacked && styles.right, { color: highlighted ? theme.soon : theme.text }]}>{value}</Text>
+          {note !== undefined &&
+            <Text style={[styles.sub, !stacked && styles.right, { color: theme.secondary }]}>{note}</Text>}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 64 },
+  main: { flex: 1 },
+  sideBySide: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  titles: { flexShrink: 1, flexGrow: 1 },
+  // 「11周年 · 4,000日目」のような長い補足は折り返し、題名の幅を残す。
+  values: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '55%' },
+  stackedValues: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12 },
+  title: { fontSize: 17, fontWeight: '600' },
+  value: { fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  sub: { fontSize: 14, fontVariant: ['tabular-nums'] },
+  right: { textAlign: 'right' },
+});

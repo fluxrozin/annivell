@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { AnniversariesProvider } from '../anniversaries/AnniversariesProvider.tsx';
 import { ContactsProvider } from '../contacts/ContactsProvider.tsx';
 import { SettingsProvider, useSettings } from '../settings/SettingsProvider.tsx';
 import { useTheme } from '../ui/theme.ts';
@@ -12,8 +13,10 @@ export default function RootLayout() {
   return (
     <SettingsProvider>
       <ContactsProvider>
-        <StatusBar style="auto" />
-        <Tabs />
+        <AnniversariesProvider>
+          <StatusBar style="auto" />
+          <Tabs />
+        </AnniversariesProvider>
       </ContactsProvider>
     </SettingsProvider>
   );

@@ -1,12 +1,12 @@
 import { Stack } from 'expo-router';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { useContacts, type ContactsState } from '../contacts/ContactsProvider.tsx';
 import type { LanguageMode } from '../i18n/i18n.ts';
 import type { Strings } from '../i18n/strings.ts';
 import type { Appearance } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { Group, ValueRow } from '../ui/Rows.tsx';
+import { ChoiceRow, Group, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
@@ -39,15 +39,7 @@ export function SettingsScreen() {
         </Group>
 
         <Group title={s.birthdays}>
-          <View style={[styles.row, { paddingVertical: space(10) }]}>
-            <Text style={[styles.label, { color: theme.text }]}>{s.showPhotos}</Text>
-            <Switch
-              accessibilityLabel={s.showPhotos}
-              value={settings.showContactPhotos}
-              onValueChange={(showContactPhotos) => update({ showContactPhotos })}
-              trackColor={{ true: theme.accent }}
-            />
-          </View>
+          <SwitchRow label={s.showPhotos} value={settings.showContactPhotos} onChange={(showContactPhotos) => update({ showContactPhotos })} />
         </Group>
 
         <Group title={s.leapDay}>
@@ -79,42 +71,4 @@ function accessText(contacts: ContactsState, s: Strings): string {
   }
 }
 
-function ChoiceRow({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const theme = useTheme();
-  const { space } = useTextScale();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, { paddingVertical: space(10) }, pressed && { backgroundColor: theme.separator }]}
-    >
-      <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
-      {selected && <Text accessibilityElementsHidden style={[styles.check, { color: theme.accent }]}>✓</Text>}
-    </Pressable>
-  );
-}
-
-function LinkRow({ label, onPress }: { label: string; onPress: () => void }) {
-  const theme = useTheme();
-  const { space } = useTextScale();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, { paddingVertical: space(10) }, pressed && { backgroundColor: theme.separator }]}
-    >
-      <Text style={[styles.label, { color: theme.accent }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  content: { padding: 16 },
-  row: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16,
-    paddingHorizontal: 16, minHeight: 48,
-  },
-  label: { flexShrink: 1, fontSize: 17 },
-  check: { fontSize: 18, fontWeight: '700' },
-});
+const styles = StyleSheet.create({ content: { padding: 16 } });

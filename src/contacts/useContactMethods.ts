@@ -2,7 +2,7 @@ import { Contact, ContactField } from 'expo-contacts';
 import { useEffect, useState } from 'react';
 
 import { useContacts } from './ContactsProvider.tsx';
-import { mailUrl, phoneUrl, toMethods, type ContactMethod } from './methods.ts';
+import { mailActions, phoneActions, toMethods, type ContactMethod } from './methods.ts';
 
 type Methods = Readonly<{ phones: readonly ContactMethod[]; emails: readonly ContactMethod[] }>;
 const NONE: Methods = { phones: [], emails: [] };
@@ -17,8 +17,8 @@ export function useContactMethods(id: string, enabled: boolean): Methods {
     let current = true;
     void new Contact(id).getDetails([ContactField.PHONES, ContactField.EMAILS]).then(
       ({ phones, emails }) => ({
-        phones: toMethods((phones ?? []).map((p) => ({ ...p, value: p.number })), phoneUrl),
-        emails: toMethods((emails ?? []).map((e) => ({ ...e, value: e.address })), mailUrl),
+        phones: toMethods((phones ?? []).map((p) => ({ ...p, value: p.number })), phoneActions),
+        emails: toMethods((emails ?? []).map((e) => ({ ...e, value: e.address })), mailActions),
       }),
       () => NONE,
     ).then((methods) => {

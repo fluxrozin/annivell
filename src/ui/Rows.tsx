@@ -33,8 +33,8 @@ type ValueRowProps = {
   symbol?: string;
   note?: string | undefined;
   highlighted?: boolean;
-  /** 電話をかけるなど、値を押したときの動作 */
-  onPress?: (() => void) | undefined;
+  /** 値を押したときの動作 */
+  onPress?: () => void;
 };
 
 export function ValueRow({ label, value, symbol, note, highlighted = false, onPress }: ValueRowProps) {
@@ -51,7 +51,7 @@ export function ValueRow({ label, value, symbol, note, highlighted = false, onPr
       onPress={onPress}
       style={({ pressed }) => [styles.row, { paddingVertical: space(12) }, pressed && { backgroundColor: theme.separator }]}
     >
-      <View style={[styles.line, { rowGap: space(2) }]}>
+      <View style={[styles.line, note !== undefined && styles.centered, { rowGap: space(2) }]}>
         <Text style={[styles.label, { color: theme.secondary }]}>{label}</Text>
         <View style={[styles.values, { gap: space(2) }]}>
           <Text style={[styles.value, align, { color: onPress ? theme.accent : highlighted ? theme.soon : theme.text }]}>{value}{symbol !== undefined && ` (${symbol})`}</Text>
@@ -199,6 +199,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline',
     columnGap: 16,
   },
+  // 値の下に補足があるときは、見出しを2行の中央にそろえる。
+  centered: { alignItems: 'center' },
   label: { flexShrink: 1, fontSize: 16 },
   values: { flexShrink: 1 },
   value: { fontSize: 17, fontVariant: ['tabular-nums'] },

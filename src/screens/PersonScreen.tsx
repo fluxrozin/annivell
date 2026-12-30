@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { methodLabel, type ContactMethod } from '../contacts/methods.ts';
@@ -10,6 +10,7 @@ import { SOON_DAYS } from '../domain/range.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
+import { showContactMenu } from '../ui/contactMenu.ts';
 import { daysUntilText, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { Group, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
@@ -36,14 +37,8 @@ export function PersonScreen() {
   const age = currentAge(birth, today, settings.leapDayPolicy);
   const born = knownBirthDate(birth, today);
   const sign = zodiacSign(birth);
-  const showFailure = () => Alert.alert(s.openFailed);
-  const methodRow = ({ id: key, label, value, url }: ContactMethod) => (
-    <ValueRow
-      key={key}
-      label={methodLabel(label, s)}
-      value={value}
-      onPress={url === undefined ? undefined : () => void Linking.openURL(url).catch(showFailure)}
-    />
+  const methodRow = (method: ContactMethod) => (
+    <ValueRow key={method.id} label={methodLabel(method.label, s)} value={method.value} onPress={() => showContactMenu(method, s)} />
   );
 
   return (
@@ -96,7 +91,7 @@ export function PersonScreen() {
       )}
 
       <Group>
-        <LinkRow label={s.editContact} onPress={() => void openContact(person.id, s.close).catch(showFailure)} />
+        <LinkRow label={s.editContact} onPress={() => void openContact(person.id, s.close).catch(() => Alert.alert(s.openFailed))} />
       </Group>
     </ScrollView>
   );

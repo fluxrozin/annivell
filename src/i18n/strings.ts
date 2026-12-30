@@ -77,6 +77,8 @@ const ja = {
   email: 'メール',
   editContact: '連絡先を開いて編集',
   openFailed: '開けませんでした',
+  contactActions: { call: '電話', message: 'メッセージ', mail: 'メール' },
+  copy: 'コピー',
   personItems: '人物画面の表示項目',
   phoneAndEmail: '電話とメール',
   contactLabels: {
@@ -284,6 +286,8 @@ const en: Strings = {
   email: 'Email',
   editContact: 'Open and Edit Contact',
   openFailed: 'Couldn’t open',
+  contactActions: { call: 'Call', message: 'Message', mail: 'Email' },
+  copy: 'Copy',
   personItems: 'Details to show',
   phoneAndEmail: 'Phone and email',
   contactLabels: {

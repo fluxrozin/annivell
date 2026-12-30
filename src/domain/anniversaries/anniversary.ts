@@ -2,6 +2,8 @@ import {
   compareDates, dayCount, splitSpan, type CivilDate, type CountStartMode, type DayCount, type EventSchedule, type LeapDayPolicy, type MilestoneRule, type RecurrenceRule,
   type Span, type SpanUnits,
 } from '../date/index.ts';
+import type { BackgroundName } from '../photo/background.ts';
+import type { PhotoFraming } from '../photo/framing.ts';
 
 export const COUNT_START_MODES = ['zeroBased', 'oneBased'] as const satisfies readonly CountStartMode[];
 
@@ -15,6 +17,10 @@ export type AnniversaryContent = EventSchedule & Readonly<{
   notify: boolean;
   /** アプリ内に保存した写真のファイル名。空文字なら写真なし */
   photo: string;
+  /** 写真の位置・大きさ・向き。null なら調整なし */
+  photoFraming: PhotoFraming | null;
+  /** 写真がないときの背景色。null なら id から決める */
+  background: BackgroundName | null;
 }>;
 
 export type Anniversary = AnniversaryContent & Readonly<{ id: string }>;

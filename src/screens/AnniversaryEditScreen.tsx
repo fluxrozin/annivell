@@ -1,7 +1,7 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet } from 'react-native';
+import { Alert, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { photoUri } from '../anniversaries/photos.ts';
@@ -9,10 +9,14 @@ import { usePhotoPicker } from '../anniversaries/usePhotoPicker.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { draftOf, newDraft, parseDraft, withNewDate, type Draft } from '../domain/anniversaries/index.ts';
 import { civilDate, diffDays, nextOccurrences, type CivilDate } from '../domain/date/index.ts';
+import { defaultBackground, randomBackground } from '../domain/photo/background.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { headline, occurrencesText } from '../ui/anniversaryText.ts';
+import { AnniversaryBackdrop } from '../ui/AnniversaryBackdrop.tsx';
+import { captionOf, headline, occurrencesText } from '../ui/anniversaryText.ts';
+import { BackgroundPicker } from '../ui/BackgroundPicker.tsx';
 import { daysUntilText } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
+import { PhotoAdjuster } from '../ui/PhotoAdjuster.tsx';
 import { ControlRow, Group, InputRow, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
@@ -20,6 +24,9 @@ import { useTextScale } from '../ui/useTextScale.ts';
 // 標準の日付選択は古い日付をユリウス暦で扱うため、グレゴリオ暦だけの範囲に絞る。
 const MIN_DATE = toLocalNoon(civilDate(1600, 1, 1));
 const MAX_DATE = toLocalNoon(civilDate(2999, 12, 31));
+
+/** 背景の見本の高さ。形は画面に合わせる。 */
+const PREVIEW_HEIGHT = 240;
 
 /** 夏時間の切り替えで日付がずれないよう、正午にする。 */
 function toLocalNoon({ year, month, day }: CivilDate): Date {
@@ -34,7 +41,7 @@ export function AnniversaryEditScreen() {
   const { s } = useSettings().i18n;
   // 編集中に一覧が変わっても、入力を保つ。
   const [initial] = useState((): Draft | undefined => {
-    if (id === undefined) return newDraft(today);
+    if (id === undefined) return { ...newDraft(today), background: randomBackground() };
     const event = anniversaries.status === 'ready' ? anniversaries.events.find((e) => e.id === id) : undefined;
     return event && draftOf(event);
   });
@@ -50,6 +57,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
   const theme = useTheme();
   const { space } = useTextScale();
   const [draft, setDraft] = useState(initial);
+  const window = useWindowDimensions();
   const [leaving, setLeaving] = useState(false);
   const change = (part: Partial<Draft>) => setDraft((current) => ({ ...current, ...part }));
 
@@ -74,18 +82,17 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
     ? setDraft((current) => withNewDate(current, date, today))
     : change({ date }));
   const photo = photoUri(draft.photo, 'full');
-  const onPickPhoto = usePhotoPicker((picked) => change({ photo: picked }));
+  const background = draft.background ?? defaultBackground(id ?? '');
+  const [adjusting, setAdjusting] = useState<Pick<Draft, 'photo' | 'photoFraming'>>();
+  const adjustingUri = adjusting && photoUri(adjusting.photo, 'full');
+  const onPickPhoto = usePhotoPicker((picked) => setAdjusting({ photo: picked, photoFraming: null }));
   const onSave = () => {
     if (!('content' in parsed)) return;
     if (!save(parsed.content, id)) {
       Alert.alert(s.saveFailed);
       return;
     }
-    // 写真を外すと、写真の画面も詳細になる。同じ画面が2つ重ならないよう、そこまで戻る。
-    const photoRemoved = initial.photo !== '' && parsed.content.photo === '';
-    leave(() => (id !== undefined && photoRemoved
-      ? router.dismissTo({ pathname: '/anniversaries/[id]', params: { id } })
-      : router.back()));
+    leave(() => router.back());
   };
   const onDelete = (target: string) => Alert.alert(s.deleteTitle, s.deleteBody, [
     { text: s.cancel, style: 'cancel' },
@@ -147,10 +154,18 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
           {event && <ValueRow label={s.preview} value={headline(event, today, leapDayPolicy, s)} note={i18n.fullDate(event.date)} />}
         </Group>
 
-        <Group title={s.photo}>
-          {photo !== undefined && <Image accessibilityLabel={s.photo} accessible source={{ uri: photo }} style={styles.photo} />}
+        <Group title={s.background}>
+          {event && (
+            <View accessible accessibilityRole="image" accessibilityLabel={photo === undefined ? s.colors[background] : s.photo} style={styles.preview}>
+              <View style={styles.previewFrame}>
+                <AnniversaryBackdrop event={{ ...event, background }} width={PREVIEW_HEIGHT * (window.width / window.height)} height={PREVIEW_HEIGHT} />
+              </View>
+            </View>
+          )}
+          {photo === undefined && <BackgroundPicker value={background} onChange={(name) => change({ background: name })} />}
+          {photo !== undefined && <LinkRow label={s.adjustPhoto} onPress={() => setAdjusting({ photo: draft.photo, photoFraming: draft.photoFraming })} />}
           <LinkRow label={photo === undefined ? s.choosePhoto : s.changePhoto} onPress={() => void onPickPhoto()} />
-          {photo !== undefined && <LinkRow destructive label={s.removePhoto} onPress={() => change({ photo: '' })} />}
+          {photo !== undefined && <LinkRow destructive label={s.removePhoto} onPress={() => change({ photo: '', photoFraming: null })} />}
         </Group>
 
         <Group title={s.targets} footer={s.targetsNote}>
@@ -175,6 +190,18 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
 
         {id !== undefined && <Group><LinkRow destructive label={s.deleteAnniversary} onPress={() => onDelete(id)} /></Group>}
       </ScrollView>
+      {adjusting && adjustingUri !== undefined && (
+        <PhotoAdjuster
+          uri={adjustingUri}
+          framing={adjusting.photoFraming}
+          caption={event && captionOf({ ...event, title: draft.title.trim() }, today, leapDayPolicy, i18n)}
+          onCancel={() => setAdjusting(undefined)}
+          onDone={(photoFraming) => {
+            change({ photo: adjusting.photo, photoFraming });
+            setAdjusting(undefined);
+          }}
+        />
+      )}
       <Stack.Screen options={{ title: id === undefined ? s.newAnniversary : s.editAnniversary }} />
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button onPress={() => router.back()}>{s.cancel}</Stack.Toolbar.Button>
@@ -186,4 +213,4 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
   );
 }
 
-const styles = StyleSheet.create({ content: { padding: 16 }, photo: { height: 200 } });
+const styles = StyleSheet.create({ content: { padding: 16 }, preview: { alignItems: 'center', paddingTop: 12, paddingBottom: 4 }, previewFrame: { borderRadius: 12, overflow: 'hidden' } });

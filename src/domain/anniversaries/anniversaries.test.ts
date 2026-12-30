@@ -10,7 +10,7 @@ import {
 const today = civilDate(2026, 12, 30);
 
 const event = (id: string, date: CivilDate, extra: Partial<Anniversary> = {}, targets: Partial<TargetChoice> = {}): Anniversary => ({
-  id, title: id, note: '', date, countStartMode: 'zeroBased', notify: true, photo: '',
+  id, title: id, note: '', date, countStartMode: 'zeroBased', notify: true, photo: '', photoFraming: null, background: null,
   units: { years: false, months: false, weeks: false },
   ...rulesFrom({ yearly: false, dayInterval: undefined, exactDays: [], ...targets }), ...extra,
 });
@@ -114,6 +114,6 @@ test('下書き：未来の日付にすると節目を外し、戻すと付け�
 });
 
 test('下書き：保存した内容を開いて、そのまま保存しても変わらない', () => {
-  const { id: _, ...content } = event('x', civilDate(2020, 2, 29), { note: 'メモ', countStartMode: 'oneBased', units: units('years', 'weeks'), photo: 'x.jpg' }, { yearly: true, exactDays: [777] });
+  const { id: _, ...content } = event('x', civilDate(2020, 2, 29), { note: 'メモ', countStartMode: 'oneBased', units: units('years', 'weeks'), photo: 'x.jpg', photoFraming: { aspect: 1, x: 0.5, y: 0.5, zoom: 2, rotation: 90 }, background: 'mint' }, { yearly: true, exactDays: [777] });
   assert.deepEqual(parseDraft(draftOf(content)), { content });
 });

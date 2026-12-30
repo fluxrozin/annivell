@@ -4,7 +4,6 @@ import { Alert, Share, StyleSheet, useWindowDimensions, View, type ViewInstance 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef, releaseCapture } from 'react-native-view-shot';
 
-import { photoUri } from '../anniversaries/photos.ts';
 import { useSelectedAnniversary } from '../anniversaries/useSelectedAnniversary.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useSettings } from '../settings/SettingsProvider.tsx';
@@ -28,19 +27,18 @@ export function AnniversaryShareScreen() {
   const [exporting, setExporting] = useState(false);
   const card = useRef<ViewInstance>(null);
 
-  const photo = event && photoUri(event.photo, 'full');
-  if (!event || photo === undefined) return <Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} />;
+  if (!event) return <Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} />;
 
   const width = window.width;
   const height = shape === 'screen' ? window.height : width;
-  const image = { photo, caption: captionOf(event, today, leapDayPolicy, i18n), width, height };
+  const image = { event, caption: captionOf(event, today, leapDayPolicy, i18n), width, height };
   const fit = Math.min(area.width / width, area.height / height, 1);
 
   const onFailed = () => {
     setExporting(false);
     Alert.alert(s.shareFailed);
   };
-  const onLoaded = async () => {
+  const onReady = async () => {
     try {
       const path = await captureRef(card, { format: 'jpg', quality: 0.9 });
       setExporting(false);
@@ -55,7 +53,7 @@ export function AnniversaryShareScreen() {
       {/* 書き出す間だけ、縮めていない画像をプレビューの後ろに置く。 */}
       {exporting && (
         <View accessibilityElementsHidden pointerEvents="none" style={styles.behind}>
-          <MemorialCard {...image} ref={card} onLoad={() => void onLoaded()} onError={onFailed} />
+          <MemorialCard {...image} ref={card} onReady={() => void onReady()} onError={onFailed} />
         </View>
       )}
       <View style={[styles.content, { paddingBottom: bottom + 16, backgroundColor: theme.background }]}>

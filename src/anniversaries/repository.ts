@@ -1,5 +1,7 @@
 import { COUNT_START_MODES, type Anniversary, type AnniversaryContent } from '../domain/anniversaries/index.ts';
 import { isValidCivilDate, type CivilDate, type MilestoneRule, type RecurrenceRule } from '../domain/date/index.ts';
+import { parseBackground } from '../domain/photo/background.ts';
+import { parseFraming } from '../domain/photo/framing.ts';
 
 /** 保存に使う SQLite の操作だけを抜き出したもの。端末では expo-sqlite、テストでは node:sqlite を渡す。 */
 export type Database = Readonly<{
@@ -35,6 +37,8 @@ const MIGRATIONS = [
      show_weeks = display_format = 'weeksDays';
    ALTER TABLE anniversaries DROP COLUMN display_format;
    ALTER TABLE anniversaries ADD COLUMN photo TEXT NOT NULL DEFAULT ''`,
+  "ALTER TABLE anniversaries ADD COLUMN photo_framing TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE anniversaries ADD COLUMN background TEXT NOT NULL DEFAULT ''",
 ];
 
 export type Loaded = Readonly<{
@@ -65,20 +69,22 @@ export function createRepository(db: Database, now: () => number = Date.now): An
       const time = now();
       db.run(
         `INSERT INTO anniversaries (id, title, note, date, count_start_mode, show_years, show_months, show_weeks,
-           recurrence_rules, milestone_rules, notify, photo, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           recurrence_rules, milestone_rules, notify, photo, photo_framing, background, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET
            title = excluded.title, note = excluded.note, date = excluded.date,
            count_start_mode = excluded.count_start_mode,
            show_years = excluded.show_years, show_months = excluded.show_months, show_weeks = excluded.show_weeks,
            recurrence_rules = excluded.recurrence_rules, milestone_rules = excluded.milestone_rules,
-           notify = excluded.notify, photo = excluded.photo,
+           notify = excluded.notify, photo = excluded.photo, photo_framing = excluded.photo_framing,
+           background = excluded.background,
            updated_at = excluded.updated_at`,
         [
           id, content.title, content.note, formatDate(content.date), content.countStartMode,
           Number(content.units.years), Number(content.units.months), Number(content.units.weeks),
           JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules),
-          Number(content.notify), content.photo, time, time,
+          Number(content.notify), content.photo, content.photoFraming ? JSON.stringify(content.photoFraming) : '',
+          content.background ?? '', time, time,
         ],
       );
       return id;
@@ -134,6 +140,8 @@ function toAnniversary(row: Record<string, unknown>): Anniversary | undefined {
   return {
     id, title, note, date, countStartMode, recurrenceRules, milestoneRules, photo,
     units: { years: row['show_years'] !== 0, months: row['show_months'] !== 0, weeks: row['show_weeks'] !== 0 },
+    photoFraming: parseFraming(row['photo_framing']),
+    background: parseBackground(row['background']),
     notify: row['notify'] !== 0,
   };
 }

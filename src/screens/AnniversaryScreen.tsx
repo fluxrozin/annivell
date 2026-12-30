@@ -2,8 +2,6 @@ import { Stack, useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
-import { photoUri } from '../anniversaries/photos.ts';
-import { usePhotoPicker } from '../anniversaries/usePhotoPicker.ts';
 import { useSelectedAnniversary } from '../anniversaries/useSelectedAnniversary.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { nextOccurrences } from '../domain/date/index.ts';
@@ -17,32 +15,28 @@ import { Group, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
-/** 記念日を選ぶと開く画面。写真があれば写真を全画面に、なければ詳細を出す。 */
+/** 記念日を選ぶと開く、全画面の表示。 */
 export function AnniversaryScreen() {
   const router = useRouter();
   const event = useSelectedAnniversary();
-  const { save } = useAnniversaries();
   const { today } = useContacts();
   const { settings: { leapDayPolicy }, i18n } = useSettings();
-  const { s } = i18n;
-  const setPhoto = (photo: string) => {
-    if (event && !save({ ...event, photo }, event.id)) Alert.alert(s.saveFailed);
-  };
-  const changePhoto = usePhotoPicker(setPhoto);
 
-  const photo = event && photoUri(event.photo, 'full');
-  if (!event || photo === undefined) return <AnniversaryDetailsScreen />;
+  if (!event) return <Missing />;
   const params = { id: event.id };
   return (
     <PhotoAnniversary
-      photo={photo}
+      event={event}
       caption={captionOf(event, today, leapDayPolicy, i18n)}
       onShare={(shape) => router.push({ pathname: '/anniversaries/share', params: { ...params, shape } })}
-      onChangePhoto={() => void changePhoto()}
-      onRemovePhoto={() => setPhoto('')}
       onDetails={() => router.push({ pathname: '/anniversaries/details', params })}
     />
   );
+}
+
+function Missing() {
+  const { s } = useSettings().i18n;
+  return <><Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} /><Stack.Screen options={{ title: '' }} /></>;
 }
 
 /** 換算、次の節目、通知、メモ。 */
@@ -56,9 +50,7 @@ export function AnniversaryDetailsScreen() {
   const theme = useTheme();
   const { space } = useTextScale();
 
-  if (!event) {
-    return <><Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} /><Stack.Screen options={{ title: '' }} /></>;
-  }
+  if (!event) return <Missing />;
 
   const targets = nextOccurrences(event, today, leapDayPolicy).filter((o) => o.kind !== 'eventDate');
 
@@ -111,8 +103,7 @@ export function AnniversaryDetailsScreen() {
           </Group>
         )}
       </ScrollView>
-      {/* 写真を外して戻ったときのため、写真用の見出しの指定を元に戻す。 */}
-      <Stack.Screen options={{ title: '', headerTransparent: false, headerTintColor: theme.accent }} />
+      <Stack.Screen options={{ title: '' }} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button onPress={() => router.push({ pathname: '/anniversaries/edit', params: { id: event.id } })}>
           {s.edit}

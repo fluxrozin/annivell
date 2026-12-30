@@ -1,27 +1,28 @@
 import type { Ref } from 'react';
-import { Image, StyleSheet, View, type ViewInstance } from 'react-native';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 
+import type { Anniversary } from '../domain/anniversaries/index.ts';
+import { AnniversaryBackdrop, hasPhoto } from './AnniversaryBackdrop.tsx';
 import { PhotoCaption, type Caption } from './PhotoCaption.tsx';
 
 type Props = Readonly<{
-  photo: string;
+  event: Anniversary;
   caption: Caption;
   width: number;
   height: number;
   ref?: Ref<ViewInstance>;
-  onLoad?: () => void;
+  onReady?: () => void;
   onError?: () => void;
 }>;
 
 /** 共有する記念画像。文字サイズの設定によらず、同じ見た目になる。 */
-export function MemorialCard({ photo, caption, width, height, ref, onLoad, onError }: Props) {
+export function MemorialCard({ event, caption, width, height, ref, onReady, onError }: Props) {
   return (
     <View ref={ref ?? null} collapsable={false} style={[styles.card, { width, height }]}>
-      <Image
-        accessible={false} source={{ uri: photo }} resizeMode="cover" style={StyleSheet.absoluteFill}
-        onLoad={() => onLoad?.()} onError={() => onError?.()}
-      />
-      <PhotoCaption {...caption} fixedSize bottom={32} />
+      <View style={StyleSheet.absoluteFill}>
+        <AnniversaryBackdrop event={event} width={width} height={height} onReady={onReady} onError={onError} />
+      </View>
+      <PhotoCaption {...caption} shaded={hasPhoto(event)} fixedSize bottom={32} />
     </View>
   );
 }

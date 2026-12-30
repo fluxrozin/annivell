@@ -5,12 +5,12 @@ import { rulesFrom, type Anniversary } from '../domain/anniversaries/index.ts';
 import { civilDate, nextOccurrences } from '../domain/date/index.ts';
 import { createI18n } from '../i18n/i18n.ts';
 import { STRINGS } from '../i18n/strings.ts';
-import { conversions, headline, occurrencesText, periodText } from './anniversaryText.ts';
+import { conversions, headline, occurrencesText, periodText, splitNumbers } from './anniversaryText.ts';
 
 const today = civilDate(2026, 12, 30);
 const event: Anniversary = {
   id: 'x', title: 'x', note: '', date: civilDate(2015, 11, 20), countStartMode: 'zeroBased',
-  units: { years: false, months: false, weeks: false }, notify: true, photo: '', ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
+  units: { years: false, months: false, weeks: false }, notify: true, photo: '', photoFraming: null, background: null, ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
 };
 const units = (names: string) =>
   ({ years: names.includes('y'), months: names.includes('m'), weeks: names.includes('w') });
@@ -53,4 +53,12 @@ test('節目の名前。英語の序数、同じ日の重なり', () => {
   assert.equal(occurrencesText(nextOccurrences(both, today), both, STRINGS.ja), '1周年 · 365日');
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map((n) => STRINGS.en.yearAnniversary(n).split(' ')[0]),
     ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th']);
+});
+
+test('写真に重ねる日数を、数字と単位に分ける', () => {
+  const split = (count: string) => splitNumbers(count).map(({ text, isNumber }) => (isNumber ? `[${text}]` : text.replaceAll('\u2009', '_'))).join('');
+  assert.equal(split('11年40日'), '[11]_年_[40]_日');
+  assert.equal(split('あと1,234日'), 'あと_[1,234]_日');
+  assert.equal(split('11 years, 40 days'), '[11] years, [40] days');
+  assert.equal(split('今日'), '今日');
 });

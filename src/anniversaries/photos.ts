@@ -2,9 +2,9 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 
-/** 全画面用の長辺と、一覧用の短辺（ピクセル）。 */
-const FULL_SIZE = 2400;
-const THUMBNAIL_SIZE = 200;
+/** 全画面用の長辺と、一覧用の短辺（ピクセル）。拡大して使えるよう、画面より大きめにする。 */
+const FULL_SIZE = 3200;
+const THUMBNAIL_SIZE = 320;
 
 // アプリを入れ直すと絶対パスが変わるため、記念日にはファイル名だけを保存する。
 const directory = () => new Directory(Paths.document, 'anniversary-photos');

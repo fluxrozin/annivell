@@ -8,7 +8,8 @@ import { createRepository, type Database } from './repository.ts';
 
 const content: AnniversaryContent = {
   title: "架空の'記念日'", note: 'メモ\n2行目', date: civilDate(2015, 11, 20),
-  countStartMode: 'oneBased', units: { years: true, months: true, weeks: false }, notify: false, photo: 'a.jpg', ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [777] }),
+  countStartMode: 'oneBased', units: { years: true, months: true, weeks: false }, notify: false, photo: 'a.jpg',
+  photoFraming: { aspect: 1.5, x: 0.4, y: 0.5, zoom: 2, rotation: -12.5 }, background: 'sky', ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [777] }),
 };
 
 function memory(): Database & { raw: DatabaseSync } {
@@ -78,13 +79,13 @@ test('前の版（0.3.0）のデータを、内容を保ったまま引き継ぐ
     JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules), 1, 1,
   ]);
   db.exec('PRAGMA user_version = 1');
-  assert.deepEqual(createRepository(db).load(), { events: [{ ...content, id: 'old', notify: true, photo: '' }], unreadableCount: 0 });
+  assert.deepEqual(createRepository(db).load(), { events: [{ ...content, id: 'old', notify: true, photo: '', photoFraming: null, background: null }], unreadableCount: 0 });
 });
 
 test('前の版の表示形式を、同じ見え方の単位に置き換える', () => {
   const db = memory();
   createRepository(db); // 今の表を作ってから、表示形式の列がある版に戻す
-  for (const column of ['show_years', 'show_months', 'show_weeks', 'photo']) db.exec(`ALTER TABLE anniversaries DROP COLUMN ${column}`);
+  for (const column of ['show_years', 'show_months', 'show_weeks', 'photo', 'photo_framing', 'background']) db.exec(`ALTER TABLE anniversaries DROP COLUMN ${column}`);
   db.exec("ALTER TABLE anniversaries ADD COLUMN display_format TEXT NOT NULL DEFAULT 'days'");
   db.exec('PRAGMA user_version = 3');
   for (const format of ['days', 'weeksDays', 'monthsDays', 'yearsMonthsDays', 'years']) {

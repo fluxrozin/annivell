@@ -35,6 +35,18 @@ export function captionOf(event: Anniversary, today: CivilDate, policy: LeapDayP
   return { title: event.title, count: headline(event, today, policy, i18n.s), period: periodText(event, today, i18n) };
 }
 
+/** 「10年19日」を数字と単位に分け、数字だけを大きく出せるようにする。単位の前後には細い空白を入れる。 */
+export function splitNumbers(count: string): readonly Readonly<{ text: string; isNumber: boolean }>[] {
+  const parts = count.split(/([\d,]*\d)/).filter((text) => text !== '');
+  return parts.map((text, i) => {
+    const isNumber = /\d/.test(text);
+    if (isNumber || parts.length === 1) return { text, isNumber };
+    const before = i > 0 && !text.startsWith(' ') ? '\u2009' : '';
+    const after = i < parts.length - 1 && !text.endsWith(' ') ? '\u2009' : '';
+    return { text: before + text + after, isNumber };
+  });
+}
+
 const NO_UNITS: SpanUnits = { years: false, months: false, weeks: false };
 const CONVERSIONS = {
   days: NO_UNITS,

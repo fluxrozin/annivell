@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { civilDate } from '../domain/date/index.ts';
 import { STRINGS } from '../i18n/strings.ts';
-import { exactAgeText } from './format.ts';
+import { exactAgeText, joinNames } from './format.ts';
 
 test('細かい年齢は0の単位を省き、誕生日の当日は出さない', () => {
   const born = civilDate(1990, 5, 18);
@@ -22,4 +22,10 @@ test('誕生石は12か月分ある', () => {
     assert.ok(birthstones.every((stones) => stones.length > 0));
   }
   assert.equal(STRINGS.ja.birthstones.flat().length, 29);
+});
+
+test('並べた名前は「·」の後だけで折り返せる', () => {
+  const text = joinNames(['トルコ石', 'Blue zircon']);
+  assert.equal(text.replaceAll('\u2060', '').replaceAll('\u00a0', ' '), 'トルコ石 · Blue zircon');
+  assert.deepEqual(text.split(' ').length, 2);
 });

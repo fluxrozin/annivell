@@ -15,10 +15,11 @@ type Props = Readonly<{
   caption: Caption;
   onShare: (shape: 'square' | 'screen') => void;
   onDetails: () => void;
+  onEdit: () => void;
 }>;
 
-/** 写真（なければ記念日ごとの色）を全画面に敷き、日数・期間・題名を重ねる。共有と詳細は右上のボタンから。 */
-export function PhotoAnniversary({ event, caption, onShare, onDetails }: Props) {
+/** 写真（なければ記念日ごとの色）を全画面に敷き、日数・期間・題名を重ねる。共有、詳細、編集は右上のボタンから。 */
+export function PhotoAnniversary({ event, caption, onShare, onDetails, onEdit }: Props) {
   const { s } = useSettings().i18n;
   const focused = useIsFocused();
   const { width, height } = useWindowDimensions();
@@ -40,6 +41,7 @@ export function PhotoAnniversary({ event, caption, onShare, onDetails }: Props) 
           <Stack.Toolbar.MenuAction icon="iphone" onPress={() => onShare('screen')}>{s.screenImage}</Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
         <Stack.Toolbar.Button icon="info.circle" accessibilityLabel={s.details} tintColor={WHITE} onPress={onDetails} />
+        <Stack.Toolbar.Button icon="pencil" accessibilityLabel={s.edit} tintColor={WHITE} onPress={onEdit} />
       </Stack.Toolbar>
     </View>
   );

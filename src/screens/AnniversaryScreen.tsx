@@ -31,6 +31,7 @@ export function AnniversaryScreen() {
       caption={captionOf(event, today, leapDayPolicy, i18n)}
       onShare={(shape) => router.push({ pathname: '/anniversaries/share', params: { ...params, shape } })}
       onDetails={() => router.push({ pathname: '/anniversaries/details', params })}
+      onEdit={() => router.push({ pathname: '/anniversaries/edit', params })}
     />
   );
 }

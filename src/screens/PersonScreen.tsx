@@ -14,7 +14,7 @@ import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import { showContactMenu } from '../ui/contactMenu.ts';
 import { CountText } from '../ui/CountText.tsx';
-import { daysUntilText, exactAgeText, personName } from '../ui/format.ts';
+import { daysUntilText, exactAgeText, joinNames, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { Group, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
@@ -109,7 +109,7 @@ export function PersonScreen() {
 
       <Group title={s.dayOfBirth}>
         {settings.showZodiac && <ValueRow label={s.zodiac} value={s.signs[sign]} symbol={zodiacSymbol(sign)} />}
-        {settings.showBirthstone && <ValueRow label={s.birthstone} value={s.birthstones[birth.month - 1]!.join(' · ')} />}
+        {settings.showBirthstone && <ValueRow label={s.birthstone} value={joinNames(s.birthstones[birth.month - 1]!)} />}
         {zodiacYear !== undefined && <ValueRow label={s.heavenlyStem} value={s.stem(zodiacYear)} />}
         {zodiacYear !== undefined && <ValueRow label={s.chineseZodiac} value={s.branch(zodiacYear)} />}
         {season && <ValueRow label={s.season} value={season.term} note={season.phase} />}

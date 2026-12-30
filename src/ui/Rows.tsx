@@ -53,7 +53,7 @@ export function ValueRow({ label, value, symbol, note, highlighted = false, onPr
     >
       <View style={[styles.line, note !== undefined && styles.centered, { rowGap: space(2) }]}>
         <Text style={[styles.label, { color: theme.secondary }]}>{label}</Text>
-        <View style={[styles.values, { gap: space(2) }]}>
+        <View style={[styles.values, !stacked && styles.pushedRight, { gap: space(2) }]}>
           <Text style={[styles.value, align, { color: onPress ? theme.accent : highlighted ? theme.soon : theme.text }]}>{value}{symbol !== undefined && ` (${symbol})`}</Text>
           {note !== undefined && <Text style={[styles.note, align, { color: theme.secondary }]}>{note}</Text>}
         </View>
@@ -154,7 +154,7 @@ export function InputRow({ label, name, unit, error, multiline = false, ...input
           {...input}
           accessibilityLabel={error === undefined ? name : `${name}, ${error}`}
           multiline={multiline}
-          placeholderTextColor={theme.secondary}
+          placeholderTextColor={theme.placeholder}
           selectionColor={theme.accent}
           style={[
             styles.field, { color: theme.text }, label !== undefined && styles.fieldRight, multiline && { minHeight: space(88) },
@@ -207,6 +207,8 @@ const styles = StyleSheet.create({
   centered: { alignItems: 'center' },
   label: { flexShrink: 1, fontSize: 16 },
   values: { flexShrink: 1 },
+  // 見出しの次の行へ折り返しても、右端にそろえる。
+  pushedRight: { marginLeft: 'auto' },
   value: { fontSize: 17, fontVariant: ['tabular-nums'] },
   note: { fontSize: 14, fontVariant: ['tabular-nums'] },
   right: { textAlign: 'right' },

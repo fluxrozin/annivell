@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useListedPeople, useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { birthdateSections, birthDecades } from '../domain/people/index.ts';
+import { usePeople } from '../contacts/PeopleProvider.tsx';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { personName } from '../ui/format.ts';
 import { MenuButton } from '../ui/MenuButton.tsx';
@@ -14,6 +15,7 @@ import { SearchBar } from '../ui/SearchBar.tsx';
 import { SelectionToolbars } from '../ui/SelectionBar.tsx';
 import { useListTabs } from '../ui/useListTabs.tsx';
 import { usePersonMenu } from '../ui/usePersonMenu.ts';
+import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useSelection } from '../ui/useSelection.ts';
 
 export function BirthdatesScreen() {
@@ -30,7 +32,11 @@ export function BirthdatesScreen() {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { listed } = useListedPeople();
   const { inList, tabs } = useListTabs(listed);
-  const ready = contacts.status === 'ready';
+  const paths = useTabPaths();
+  const { people: known } = usePeople();
+  // 連絡先を許可していなくても、アプリで追加した人がいれば一覧を出す。
+  const ready = contacts.status === 'ready' || (contacts.status !== 'loading' && known.length > 0);
+  const addButton = <Stack.Toolbar.Button icon="plus" accessibilityLabel={s.addPerson} onPress={() => router.push(paths.personEdit)} />;
   const shown = useMemo(
     () => (favoritesOnly ? inList.filter((p) => favoritePeople.has(p.id)) : inList),
     [inList, favoritesOnly, favoritePeople],
@@ -118,8 +124,10 @@ export function BirthdatesScreen() {
               ]}
             />
           </Stack.Toolbar.View>
+          {addButton}
         </SelectionToolbars>
       )}
+      {!ready && <Stack.Toolbar placement="right">{addButton}</Stack.Toolbar>}
       {selecting && <PeopleSelectionBar selection={selection} />}
     </>
   );

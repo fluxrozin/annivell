@@ -19,6 +19,7 @@ export function NotificationSettingsScreen() {
   const { notifyBirthdays, birthdayLeadDays, notifyAnniversaries, anniversaryLeadDays, notifyMinutes } = settings;
   const anyOn = notifyBirthdays || notifyAnniversaries;
   const next = planned?.[0];
+  const last = planned?.at(-1);
 
   const turn = (change: Partial<Settings>, on: boolean) => {
     update(change);
@@ -73,7 +74,7 @@ export function NotificationSettingsScreen() {
               <ValueRow
                 label={s.nextNotification}
                 value={next ? i18n.fullDate(next.date) : s.noNotification}
-                note={next && s.scheduledCount(planned.length)}
+                note={last && s.scheduledCount(planned.length, i18n.fullDate(last.date))}
               />
             )}
           </Group>

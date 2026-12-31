@@ -1,4 +1,4 @@
-import { countOf, type Anniversary, type Count } from '../domain/anniversaries/index.ts';
+import { countOf, lastDay, type Anniversary, type Count } from '../domain/anniversaries/index.ts';
 import { compareDates, diffDays, type CivilDate, type LeapDayPolicy, type Occurrence, type SpanUnits } from '../domain/date/index.ts';
 import type { I18n } from '../i18n/i18n.ts';
 import type { Strings } from '../i18n/strings.ts';
@@ -24,15 +24,22 @@ export function headline(event: Anniversary, today: CivilDate, policy: LeapDayPo
   return countText(countOf(event, today, policy), s);
 }
 
+/** 選んだ言葉を日数の前に付ける。「出会って 4,058日」。これから来る日と当日には付けない。 */
+export function labeledHeadline(event: Anniversary, today: CivilDate, policy: LeapDayPolicy, s: Strings): string {
+  const count = headline(event, today, policy, s);
+  return event.countLabel !== '' && compareDates(event.date, today) < 0 ? `${event.countLabel} ${count}` : count;
+}
+
 /** 「2015年11月20日 (金) – 2026年12月30日 (水)」。これから来る日と当日は、その日付だけ。 */
 export function periodText(event: Anniversary, today: CivilDate, i18n: I18n): string {
   const start = i18n.fullDate(event.date);
-  return compareDates(event.date, today) < 0 ? `${start} – ${i18n.fullDate(today)}` : start;
+  const end = lastDay(event.endDate, today);
+  return compareDates(event.date, end) < 0 ? `${start} – ${i18n.fullDate(end)}` : start;
 }
 
 /** 写真に重ねる文 */
 export function captionOf(event: Anniversary, today: CivilDate, policy: LeapDayPolicy, i18n: I18n) {
-  return { title: event.title, count: headline(event, today, policy, i18n.s), period: periodText(event, today, i18n) };
+  return { title: event.title, count: labeledHeadline(event, today, policy, i18n.s), period: periodText(event, today, i18n) };
 }
 
 /** 「10年19日」を数字と単位に分け、数字だけを大きく出せるようにする。単位の前後には細い空白を入れる。 */
@@ -62,7 +69,7 @@ export function conversions(
 ): readonly (readonly [Conversion, string])[] {
   if (compareDates(event.date, today) > 0) return [];
   const shown = headline(event, today, policy, s);
-  const days = s.days(diffDays(event.date, today));
+  const days = s.days(diffDays(event.date, lastDay(event.endDate, today)));
   return (Object.keys(CONVERSIONS) as Conversion[])
     .map((key) => [key, countText(countOf({ ...event, units: CONVERSIONS[key] }, today, policy), s)] as const)
     .filter(([key, text]) => text !== shown && (key === 'days' || text !== days));
@@ -70,18 +77,20 @@ export function conversions(
 
 /** 「11周年」「4,000日」「4,000日目」。起算日・対象日そのものには名前がない。 */
 export function occurrenceText(
-  occurrence: Occurrence, { countStartMode }: Pick<Anniversary, 'countStartMode'>, s: Strings,
+  occurrence: Occurrence, { countStartMode, memorial }: Pick<Anniversary, 'countStartMode' | 'memorial'>, s: Strings,
 ): string | undefined {
   switch (occurrence.kind) {
     case 'eventDate': return undefined;
-    case 'recurrence': return occurrence.unit === 'year' ? s.yearAnniversary(occurrence.amount) : s.monthAnniversary(occurrence.amount);
+    case 'recurrence':
+      if (occurrence.unit === 'month') return s.monthAnniversary(occurrence.amount);
+      return memorial ? s.years(occurrence.amount) : s.yearAnniversary(occurrence.amount);
     case 'milestone': return countStartMode === 'oneBased' ? s.dayOrdinal(occurrence.amount) : s.days(occurrence.amount);
   }
 }
 
 /** 同じ日に重なった節目を1つの文にする。 */
 export function occurrencesText(
-  occurrences: readonly Occurrence[], event: Pick<Anniversary, 'countStartMode'>, s: Strings,
+  occurrences: readonly Occurrence[], event: Pick<Anniversary, 'countStartMode' | 'memorial'>, s: Strings,
 ): string | undefined {
   const names = [...new Set(occurrences.map((o) => occurrenceText(o, event, s)).filter((t) => t !== undefined))];
   return names.length === 0 ? undefined : names.join(' · ');

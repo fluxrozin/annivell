@@ -53,17 +53,18 @@ function addAnniversaries(idsPath: string, dbPath: string): void {
     all: (sql) => raw.prepare(sql).all(),
   });
   for (const { daysAgo, person, ...content } of ANNIVERSARIES) {
-    const personId = person === undefined ? '' : ids[person];
-    if (personId === undefined) throw new Error(`連絡先がありません: ${person}`);
+    const personId = person === undefined ? undefined : ids[person];
+    if (person !== undefined && personId === undefined) throw new Error(`連絡先がありません: ${person}`);
     repository.save({
       note: '', units: { years: false, months: false, weeks: false }, notify: false, photo: '', photoFraming: null, favorite: false,
-      date: addDays(today, -daysAgo), countStartMode: 'zeroBased', personId,
+      date: addDays(today, -daysAgo), countStartMode: 'zeroBased',
+      endDate: null, countLabel: '', memorial: false, personIds: personId === undefined ? [] : [personId],
       ...rulesFrom(daysAgo > 0 ? { yearly: true, dayInterval: 100, exactDays: [] } : { yearly: false, dayInterval: undefined, exactDays: [] }),
       ...content,
     });
   }
-  const { events, unreadableCount } = repository.load();
-  if (events.length !== ANNIVERSARIES.length || unreadableCount > 0) throw new Error('記念日を読み戻せません');
+  const { events, unreadable } = repository.load();
+  if (events.length !== ANNIVERSARIES.length || unreadable.length > 0) throw new Error('記念日を読み戻せません');
   raw.close();
 }
 

@@ -4,18 +4,19 @@ import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useSelectedAnniversary } from '../anniversaries/useSelectedAnniversary.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { useLinkedPerson } from '../contacts/useLinkedPerson.ts';
+import { useLinkedPeople } from '../contacts/useLinkedPeople.ts';
 import type { Anniversary } from '../domain/anniversaries/index.ts';
 import { nextOccurrences } from '../domain/date/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { captionOf, conversions, headline, occurrenceText } from '../ui/anniversaryText.ts';
+import { captionOf, conversions, labeledHeadline, occurrenceText } from '../ui/anniversaryText.ts';
 import { CountText } from '../ui/CountText.tsx';
 import { daysUntilText, joinNames, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { PhotoAnniversary } from '../ui/PhotoAnniversary.tsx';
 import { Group, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
+import { YearlyRecords } from '../ui/YearlyRecords.tsx';
 import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
@@ -45,12 +46,12 @@ function Missing() {
   return <><Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} /><Stack.Screen options={{ title: '' }} /></>;
 }
 
-/** 人物、タグ、換算、次の節目、通知、メモ。 */
+/** 人物、タグ、換算、次の節目、通知、メモ、年ごとの記録。 */
 export function AnniversaryDetailsScreen() {
   const router = useRouter();
   const paths = useTabPaths();
   const event = useSelectedAnniversary();
-  const person = useLinkedPerson(event?.personId ?? '');
+  const people = useLinkedPeople(event?.personIds ?? []);
   const { save } = useAnniversaries();
   const { today } = useContacts();
   const { settings: { leapDayPolicy, notifyAnniversaries, preferNickname }, i18n } = useSettings();
@@ -72,26 +73,24 @@ export function AnniversaryDetailsScreen() {
       >
         <View style={[styles.header, { gap: space(8) }]}>
           <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{event.title}</Text>
-          <CountText text={headline(event, today, leapDayPolicy, s)} color={theme.accent} size={40} unitSize={26} />
+          <CountText text={labeledHeadline(event, today, leapDayPolicy, s)} color={theme.accent} size={40} unitSize={26} />
         </View>
         <Group>
           <ValueRow label={s.date} value={i18n.fullDate(event.date)} />
+          {event.endDate && <ValueRow label={s.endDate} value={i18n.fullDate(event.endDate)} />}
           {conversions(event, today, leapDayPolicy, s).map(([format, text]) => (
             <ValueRow key={format} label={s.formats[format]} value={text} />
           ))}
         </Group>
 
-        {(person !== undefined || event.tags.length > 0) && (
+        {(people.length > 0 || event.tags.length > 0) && (
           <Group>
-            {person === undefined ? null : typeof person === 'string'
-              ? <ValueRow label={s.person} value={person === 'loading' ? s.loading : s.personUnavailable} note={person === 'missing' ? s.linkMissingNote : undefined} />
-              : (
-                <NavigationRow
-                  label={s.person}
-                  value={personName(person, preferNickname, s)}
-                  onPress={() => router.push({ pathname: paths.person, params: { id: person.id } })}
-                />
-              )}
+            {people.map(({ id, person }) => {
+              const onPress = () => router.push({ pathname: paths.person, params: { id } });
+              return typeof person === 'string'
+                ? <ValueRow key={id} label={s.person} value={person === 'loading' ? s.loading : s.personUnavailable} {...(person === 'missing' ? { note: s.linkMissingNote, onPress } : {})} />
+                : <NavigationRow key={id} label={s.person} value={personName(person, preferNickname, s)} onPress={onPress} />;
+            })}
             {event.tags.length > 0 && <ValueRow label={s.tags} value={joinNames(event.tags)} />}
           </Group>
         )}
@@ -123,6 +122,8 @@ export function AnniversaryDetailsScreen() {
             <Text selectable style={[styles.note, { paddingVertical: space(12), color: theme.text }]}>{event.note}</Text>
           </Group>
         )}
+
+        <YearlyRecords owner={{ kind: 'anniversary', id: event.id }} />
       </ScrollView>
       <Stack.Screen options={{ title: '' }} />
       <Stack.Toolbar placement="right">

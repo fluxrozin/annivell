@@ -4,11 +4,12 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
+import { usePeople } from '../contacts/PeopleProvider.tsx';
 import {
   elapsedSections, filterAnniversaries, tagsOf, upcomingSections, type Anniversary, type AnniversaryFilter,
 } from '../domain/anniversaries/index.ts';
 import type { NextTarget } from '../domain/date/index.ts';
-import { compareByName, type NamedContact, type SortOrder } from '../domain/people/index.ts';
+import { compareByName, type SortOrder } from '../domain/people/index.ts';
 import { DATE_RANGES, SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { useActionMenu } from '../ui/ActionMenu.tsx';
@@ -30,13 +31,12 @@ import { useTextScale } from '../ui/useTextScale.ts';
 type Item = Readonly<{ event: Anniversary; next?: NextTarget }>;
 
 const NO_EVENTS: readonly Anniversary[] = [];
-const NO_PEOPLE: readonly NamedContact[] = [];
 
 export function AnniversariesScreen() {
   const router = useRouter();
   const showMenu = useActionMenu();
   const { anniversaries, retry, save, saveAll, remove } = useAnniversaries();
-  const { contacts, today } = useContacts();
+  const { today } = useContacts();
   const { settings, update, i18n } = useSettings();
   const { s } = i18n;
   const { anniversaryView: view, elapsedOrder, upcomingOrder, upcomingRange, leapDayPolicy } = settings;
@@ -45,9 +45,9 @@ export function AnniversariesScreen() {
   const events = anniversaries.status === 'ready' ? anniversaries.events : NO_EVENTS;
   const [chosen, setFilter] = useState<AnniversaryFilter>({});
   const tags = useMemo(() => tagsOf(events), [events]);
-  const everyone = contacts.status === 'ready' ? contacts.everyone : NO_PEOPLE;
+  const { everyone } = usePeople();
   const people = useMemo(() => {
-    const linked = new Set(events.map((e) => e.personId));
+    const linked = new Set(events.flatMap((e) => e.personIds));
     return everyone.filter((p) => linked.has(p.id)).sort(compareByName);
   }, [events, everyone]);
   // 選んでいたタグや人物がなくなったら、その条件だけを外す。
@@ -100,7 +100,7 @@ export function AnniversariesScreen() {
   if (anniversaries.status === 'error') {
     return <><Message title={s.anniversariesErrorTitle}><Button title={s.retry} onPress={retry} /></Message>{title}</>;
   }
-  const footer = anniversaries.unreadableCount > 0 ? s.unreadableAnniversaries(anniversaries.unreadableCount) : undefined;
+  const footer = anniversaries.unreadable.length > 0 ? s.unreadableAnniversaries(anniversaries.unreadable.length) : undefined;
   if (events.length === 0) {
     return (
       <>

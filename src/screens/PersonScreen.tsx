@@ -4,6 +4,7 @@ import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
+import { usePeople } from '../contacts/PeopleProvider.tsx';
 import { methodLabel, type ContactMethod } from '../contacts/methods.ts';
 import { openContact, useContactMethods } from '../contacts/useContactMethods.ts';
 import { anniversariesOf } from '../domain/anniversaries/index.ts';
@@ -11,7 +12,7 @@ import {
   currentAge, diffDays, knownBirthDate, moonOf, moonSymbol, nextBirthday, seasonOf, type BirthDate,
 } from '../domain/date/index.ts';
 import {
-  longevityCelebration, nextDayMilestone, sexagenaryYear, traditionalAge, zodiacSign, zodiacSymbol,
+  isLocalPerson, longevityCelebration, nextDayMilestone, sexagenaryYear, traditionalAge, zodiacSign, zodiacSymbol,
 } from '../domain/people/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
@@ -24,6 +25,8 @@ import { CountText } from '../ui/CountText.tsx';
 import { daysUntilText, exactAgeText, joinNames, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { RelinkPerson } from '../ui/RelinkPerson.tsx';
+import { YearlyRecords } from '../ui/YearlyRecords.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
@@ -32,10 +35,11 @@ import { useTextScale } from '../ui/useTextScale.ts';
 export function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { contacts, today } = useContacts();
+  const { everyone } = usePeople();
   const { settings, i18n } = useSettings();
   const { s } = i18n;
   const { mutedPeople, setPersonMuted } = useNotifications();
-  const { favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden } = useMarkedPeople();
+  const { favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden, selfId } = useMarkedPeople();
   const { anniversaries } = useAnniversaries();
   const router = useRouter();
   const showMenu = useActionMenu();
@@ -44,15 +48,45 @@ export function PersonScreen() {
   const { space, avatar } = useTextScale();
   const { phones, emails } = useContactMethods(id, settings.showContactMethods);
 
-  if (contacts.status === 'loading') return <Message title={s.loading} />;
-  const person = contacts.status === 'ready' ? contacts.everyone.find((p) => p.id === id) : undefined;
-  if (!person) return <Message title={s.personMissing} body={s.personMissingBody} />;
+  const events = anniversaries.status === 'ready' ? anniversariesOf(anniversaries.events, id) : undefined;
+  const eventRows = events?.map((event) => (
+    <NavigationRow
+      key={event.id}
+      label={event.title}
+      value={headline(event, today, settings.leapDayPolicy, s)}
+      onPress={() => router.push({ pathname: paths.anniversary, params: { id: event.id } })}
+    />
+  ));
+  const person = everyone.find((p) => p.id === id);
+  if (!person && contacts.status === 'loading') return <Message title={s.loading} />;
+  if (!person && contacts.status !== 'ready') return <Message title={s.personMissing} body={s.personMissingBody} />;
+  // 名前は保存していないので、記念日と記録を手がかりに選び直してもらう。
+  if (!person) {
+    return (
+      <>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          style={{ backgroundColor: theme.background }}
+          contentContainerStyle={[styles.content, { gap: space(24) }]}
+        >
+          <View style={[styles.header, { gap: space(8) }]}>
+            <Text accessibilityRole="header" style={[styles.name, { color: theme.text }]}>{s.personMissing}</Text>
+            <Text style={[styles.sub, { color: theme.secondary }]}>{s.personMissingBody}</Text>
+          </View>
+          <RelinkPerson id={id} />
+          <Group title={s.anniversaries}>{eventRows}</Group>
+          <YearlyRecords owner={{ kind: 'person', id }} />
+        </ScrollView>
+        <Stack.Screen options={{ title: '' }} />
+      </>
+    );
+  }
 
   const name = personName(person, settings.preferNickname, s);
   const { birth } = person;
+  const local = isLocalPerson(person.id);
   const favorite = favoritePeople.has(person.id);
   const hidden = hiddenPeople.has(person.id);
-  const events = anniversaries.status === 'ready' ? anniversariesOf(anniversaries.events, person.id) : undefined;
   const methodRow = (method: ContactMethod) => (
     <ValueRow key={method.id} label={methodLabel(method.label, s)} value={method.value} onPress={() => showMenu(method.value, contactMenuItems(method, s))} />
   );
@@ -71,23 +105,20 @@ export function PersonScreen() {
             <Text style={[styles.sub, { color: theme.secondary }]}>{person.name}</Text>}
           {person.phoneticName !== undefined &&
             <Text style={[styles.sub, { color: theme.secondary }]}>{person.phoneticName}</Text>}
+          {(local || person.id === selfId) &&
+            <Text style={[styles.sub, { color: theme.secondary }]}>{[person.id === selfId && s.self, local && s.addedInApp].filter(Boolean).join(' · ')}</Text>}
         </View>
 
         {birth && <BirthDetails birth={birth} />}
 
         {events && (
           <Group title={s.anniversaries}>
-            {events.map((event) => (
-              <NavigationRow
-                key={event.id}
-                label={event.title}
-                value={headline(event, today, settings.leapDayPolicy, s)}
-                onPress={() => router.push({ pathname: paths.anniversary, params: { id: event.id } })}
-              />
-            ))}
+            {eventRows}
             <LinkRow label={s.add} onPress={() => router.push({ pathname: paths.edit, params: { personId: person.id } })} />
           </Group>
         )}
+
+        <YearlyRecords owner={{ kind: 'person', id: person.id }} />
 
         <Group>
           {person.nickname !== undefined && person.nickname !== name && <ValueRow label={s.nickname} value={person.nickname} />}
@@ -106,8 +137,12 @@ export function PersonScreen() {
         )}
 
         <Group>
-          <LinkRow label={s.editContact} onPress={() => void openContact(person.id, s.close).catch(() => Alert.alert(s.openFailed))} />
+          {local
+            ? <LinkRow label={s.editPerson} onPress={() => router.push({ pathname: paths.personEdit, params: { id: person.id } })} />
+            : <LinkRow label={s.editContact} onPress={() => void openContact(person.id, s.close).catch(() => Alert.alert(s.openFailed))} />}
         </Group>
+
+        <RelinkPerson id={person.id} />
       </ScrollView>
       <Stack.Screen options={{ title: '' }} />
       {birth && (

@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AnniversariesProvider } from '../anniversaries/AnniversariesProvider.tsx';
 import { ContactsProvider } from '../contacts/ContactsProvider.tsx';
 import { MarkedPeopleProvider } from '../contacts/MarkedPeopleProvider.tsx';
+import { PeopleProvider } from '../contacts/PeopleProvider.tsx';
 import { NotificationsProvider, useOpenFromNotification } from '../notifications/NotificationsProvider.tsx';
 import { SettingsProvider, useSettings } from '../settings/SettingsProvider.tsx';
 import { ActionMenuProvider } from '../ui/ActionMenu.tsx';
@@ -19,7 +20,7 @@ export default function RootLayout() {
     <SettingsProvider>
       <ContactsProvider>
         <AnniversariesProvider>
-          <MarkedPeopleProvider>
+          <PeopleProvider><MarkedPeopleProvider>
             <NotificationsProvider>
               <StatusBar style="auto" />
               {/* 一覧の行のスワイプに要る。 */}
@@ -29,7 +30,7 @@ export default function RootLayout() {
                 </ActionMenuProvider>
               </GestureHandlerRootView>
             </NotificationsProvider>
-          </MarkedPeopleProvider>
+          </MarkedPeopleProvider></PeopleProvider>
         </AnniversariesProvider>
       </ContactsProvider>
     </SettingsProvider>

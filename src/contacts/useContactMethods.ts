@@ -1,6 +1,7 @@
 import { Contact, ContactField } from 'expo-contacts';
 import { useEffect, useState } from 'react';
 
+import { isLocalPerson } from '../domain/people/index.ts';
 import { useContacts } from './ContactsProvider.tsx';
 import { mailActions, phoneActions, toMethods, type ContactMethod } from './methods.ts';
 
@@ -8,7 +9,8 @@ type Methods = Readonly<{ phones: readonly ContactMethod[]; emails: readonly Con
 const NONE: Methods = { phones: [], emails: [] };
 
 /** 電話とメールは、人物の画面を開いたときに、その人の分だけを読む。保存はしない。 */
-export function useContactMethods(id: string, enabled: boolean): Methods {
+export function useContactMethods(id: string, wanted: boolean): Methods {
+  const enabled = wanted && !isLocalPerson(id);
   // 連絡先を読み直したとき（編集した後など）は、こちらも読み直す。
   const { contacts } = useContacts();
   const [loaded, setLoaded] = useState<Methods & { id: string }>();

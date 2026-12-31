@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
+import { usePeople } from '../contacts/PeopleProvider.tsx';
 import type { Person } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { ContactsMessage } from './ContactsMessage.tsx';
@@ -19,11 +20,13 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
   const { contacts } = useContacts();
   const { hidden } = useListedPeople();
   const { s } = useSettings().i18n;
-  if (contacts.status !== 'ready') {
+  const { people } = usePeople();
+  const ready = contacts.status === 'ready';
+  if (!ready && (contacts.status === 'loading' || people.length === 0)) {
     return <ContactsMessage status={contacts.status} permissionTitle={s.permissionTitle} deniedBody={s.deniedBody} />;
   }
 
-  const { limited, people, unsupportedCount } = contacts;
+  const { limited, unsupportedCount } = ready ? contacts : { limited: false, unsupportedCount: 0 };
   const empty = people.length === 0
     ? { title: s.emptyTitle, body: s.emptyBody }
     : { title: s.noResultsTitle, body: s.noResultsBody };
@@ -37,7 +40,7 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
       selecting={selecting}
       // 探している人がいない理由が、許可の範囲や非表示の設定かもしれないときだけ知らせる。
       empty={{ ...empty, note: [limited && s.limitedNote, hidden.length > 0 && s.hiddenNote(hidden.length)].filter(Boolean).join('\n\n') || undefined }}
-      footer={unsupportedCount > 0 ? s.unsupported(unsupportedCount) : undefined}
+      footer={!ready ? s.contactsNotShown : unsupportedCount > 0 ? s.unsupported(unsupportedCount) : undefined}
     />
   );
 }

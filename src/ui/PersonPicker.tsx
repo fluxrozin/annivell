@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { compareByName, searchPeople } from '../domain/people/index.ts';
+import { usePeople } from '../contacts/PeopleProvider.tsx';
+import { compareByName, searchPeople, type NamedContact } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Avatar } from './Avatar.tsx';
 import { ContactsMessage } from './ContactsMessage.tsx';
@@ -13,17 +14,26 @@ import { SectionedList } from './SectionedList.tsx';
 import { useTheme } from './theme.ts';
 import { useTextScale } from './useTextScale.ts';
 
-type Props = Readonly<{ onCancel: () => void; onPick: (id: string) => void }>;
+type Props = Readonly<{
+  title?: string;
+  /** 選べない人 */
+  exclude?: readonly string[];
+  onCancel: () => void;
+  onPick: (person: NamedContact) => void;
+}>;
 
-/** 記念日に関連付ける人物を選ぶ。誕生日のない連絡先も選べる。編集画面に重ねて開き、選ぶと閉じる。 */
-export function PersonPicker({ onCancel, onPick }: Props) {
+const NOBODY: readonly string[] = [];
+
+/** 人物を1人選ぶ。誕生日のない連絡先も選べる。今の画面に重ねて開く。 */
+export function PersonPicker({ title, exclude = NOBODY, onCancel, onPick }: Props) {
   const { contacts } = useContacts();
   const { settings, i18n: { s } } = useSettings();
   const theme = useTheme();
   const { space, avatar } = useTextScale();
   const [query, setQuery] = useState('');
-  const everyone = contacts.status === 'ready' ? contacts.everyone : undefined;
-  const sorted = useMemo(() => [...(everyone ?? [])].sort(compareByName), [everyone]);
+  const { everyone } = usePeople();
+  const sorted = useMemo(() => everyone.filter((p) => !exclude.includes(p.id)).sort(compareByName), [everyone, exclude]);
+  const limited = contacts.status === 'ready' && contacts.limited;
   const found = useMemo(() => searchPeople(sorted, query), [sorted, query]);
 
   return (
@@ -33,9 +43,9 @@ export function PersonPicker({ onCancel, onPick }: Props) {
           <Pressable accessibilityRole="button" onPress={onCancel} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
             <Text style={[styles.action, { color: theme.accent }]}>{s.cancel}</Text>
           </Pressable>
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{s.choosePerson}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{title ?? s.choosePerson}</Text>
         </View>
-        {contacts.status !== 'ready'
+        {contacts.status !== 'ready' && everyone.length === 0
           ? <ContactsMessage status={contacts.status} permissionTitle={s.linkPermissionTitle} deniedBody={s.linkDeniedBody} />
           : (
             <>
@@ -55,16 +65,16 @@ export function PersonPicker({ onCancel, onPick }: Props) {
                     leading={settings.showContactPhotos && <Avatar person={person} size={avatar(44)} showPhoto />}
                     title={personName(person, settings.preferNickname, s)}
                     detail={person.phoneticName}
-                    onPress={() => onPick(person.id)}
+                    onPress={() => onPick(person)}
                   />
                 )}
                 empty={{
                   ...(sorted.length === 0
                     ? { title: s.noContactsTitle, body: s.noContactsBody }
                     : { title: s.noResultsTitle, body: s.noPersonFoundBody }),
-                  note: contacts.limited ? s.limitedNote : undefined,
+                  note: limited ? s.limitedNote : undefined,
                 }}
-                footer={contacts.limited && found.length > 0 ? s.limitedNote : undefined}
+                footer={limited && found.length > 0 ? s.limitedNote : undefined}
               />
             </>
           )}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { civilDate, type BirthDate } from '../date/index.ts';
 import {
-  birthdateSections, birthdaySections, birthDecades, searchPeople, sexagenaryYear, zodiacSign, zodiacSymbol, ZODIAC_SIGNS,
+  birthChoices, birthdateSections, birthdaySections, birthDecades, fitBirth, newPersonDraft, parsePersonDraft, personDraftOf, searchPeople, sexagenaryYear, toPerson, zodiacSign, zodiacSymbol, ZODIAC_SIGNS,
   type Person,
 } from './index.ts';
 import { normalizeForSearch } from '../search.ts';
@@ -174,4 +174,43 @@ test('星座記号は12種類とも異なり、絵文字ではなく文字とし
   assert.ok(symbols.every((symbol) => /^[\u2648-\u2653]\uFE0E$/.test(symbol)));
   assert.equal(zodiacSymbol('aries'), '♈\uFE0E');
   assert.equal(zodiacSymbol('pisces'), '♓\uFE0E');
+});
+
+const names = { familyName: '架空', givenName: '花', phoneticFamilyName: 'かくう', phoneticGivenName: 'はな', nickname: 'はなちゃん' };
+const noNames = { familyName: '', givenName: '', phoneticFamilyName: '', phoneticGivenName: '', nickname: '' };
+
+test('連絡先にない人の入力。どれか1つの名前と、選んだ誕生日があれば保存できる', () => {
+  assert.deepEqual(parsePersonDraft(newPersonDraft), { errors: ['name', 'birth'] });
+  assert.deepEqual(parsePersonDraft({ ...newPersonDraft, ...names }), { errors: ['birth'] });
+  const birth = { month: 2, day: 29 };
+  assert.deepEqual(parsePersonDraft({ ...newPersonDraft, nickname: ' はな ', birth }), { content: { ...noNames, nickname: 'はな', birth } });
+  assert.deepEqual(parsePersonDraft(personDraftOf({ ...names, birth })), { content: { ...names, birth } });
+});
+
+test('誕生日のホイール。ない日付とこれから来る日を並べず、選べなくなった月日は近い日に直す', () => {
+  const now = civilDate(2026, 3, 10);
+  const last = (birth: BirthDate) => {
+    const { years, months, days } = birthChoices(birth, now);
+    return [years.at(-1), months.at(-1), days.at(-1)];
+  };
+  assert.deepEqual(last({ month: 2, day: 1 }), [2026, 12, 29]);
+  assert.deepEqual(last({ year: 2025, month: 2, day: 1 }), [2026, 12, 28]);
+  assert.deepEqual(last({ year: 2026, month: 2, day: 1 }), [2026, 3, 28]);
+  assert.deepEqual(last({ year: 2026, month: 3, day: 1 }), [2026, 3, 10]);
+  assert.equal(birthChoices({ year: 1750, month: 1, day: 1 }, now).years[0], 1750);
+  assert.deepEqual(fitBirth({ month: 2, day: 31 }, now), { month: 2, day: 29 });
+  assert.deepEqual(fitBirth({ year: 2025, month: 2, day: 29 }, now), { year: 2025, month: 2, day: 28 });
+  assert.deepEqual(fitBirth({ year: 2026, month: 12, day: 31 }, now), { year: 2026, month: 3, day: 10 });
+  assert.deepEqual(fitBirth({ year: 2000, month: 2, day: 29 }, now), { year: 2000, month: 2, day: 29 });
+});
+
+test('連絡先にない人の氏名。日本語は姓、欧文は名を先にし、氏名がなければニックネームを使う', () => {
+  const show = (part: object) => {
+    const { name, phoneticName, nickname } = toPerson({ ...noNames, id: 'local:a', birth: { month: 1, day: 1 }, ...part });
+    return [name, phoneticName, nickname];
+  };
+  assert.deepEqual(show(names), ['架空 花', 'かくう はな', 'はなちゃん']);
+  assert.deepEqual(show({ familyName: 'Doe', givenName: 'Jane' }), ['Jane Doe', undefined, undefined]);
+  assert.deepEqual(show({ familyName: '架空' }), ['架空', undefined, undefined]);
+  assert.deepEqual(show({ nickname: 'はな' }), ['はな', undefined, 'はな']);
 });

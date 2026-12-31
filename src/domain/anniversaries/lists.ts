@@ -18,7 +18,7 @@ const search = (events: readonly Anniversary[], query: string) => searchBy(event
 
 /** 1人の人物に関連付けた記念日。日付の古い順。 */
 export function anniversariesOf(events: readonly Anniversary[], personId: string): readonly Anniversary[] {
-  return events.filter((e) => e.personId !== '' && e.personId === personId)
+  return events.filter((e) => e.personIds.includes(personId))
     .sort((a, b) => compareDates(a.date, b.date) || compareByTitle(a, b));
 }
 
@@ -27,7 +27,7 @@ export type AnniversaryFilter = Readonly<{ favorite?: boolean; tag?: string | un
 
 export function filterAnniversaries(events: readonly Anniversary[], { favorite = false, tag, personId }: AnniversaryFilter): readonly Anniversary[] {
   return events.filter((e) =>
-    (!favorite || e.favorite) && (tag === undefined || hasTag(e.tags, tag)) && (personId === undefined || e.personId === personId));
+    (!favorite || e.favorite) && (tag === undefined || hasTag(e.tags, tag)) && (personId === undefined || e.personIds.includes(personId)));
 }
 
 export type ElapsedSections = Readonly<{ elapsed: readonly Anniversary[]; future: readonly Anniversary[] }>;

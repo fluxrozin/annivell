@@ -122,6 +122,23 @@ export function LinkRow({ label, destructive = false, onPress }: { label: string
   );
 }
 
+/** ✕ を押すと外せる行。 */
+export function RemovableRow({ label, removeLabel, onRemove }: { label: string; removeLabel: string; onRemove: () => void }) {
+  const theme = useTheme();
+  const { space } = useTextScale();
+  return (
+    <View style={[styles.control, { paddingVertical: space(4) }]}>
+      <Text style={[styles.action, { color: theme.text }]}>{label}</Text>
+      <Pressable
+        accessibilityRole="button" accessibilityLabel={removeLabel} hitSlop={8} onPress={onRemove}
+        style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+      >
+        <Text maxFontSizeMultiplier={1.5} style={[styles.action, { color: theme.secondary }]}>✕</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export function SwitchRow({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
   const theme = useTheme();
   const { space } = useTextScale();
@@ -139,20 +156,23 @@ type InputRowProps = Omit<TextInputProps, 'style'> & Readonly<{
   name: string;
   /** 入力した値のすぐ後ろに出す単位。空欄のときは出さない */
   unit?: string;
+  /** 入力した値の読み取り方などの補足。error があれば、そちらだけを出す */
+  note?: string | undefined;
   error?: string | undefined;
 }>;
 
 /** 文字の入力欄。name は読み上げ用の名前。 */
-export function InputRow({ label, name, unit, error, multiline = false, ...input }: InputRowProps) {
+export function InputRow({ label, name, unit, note, error, multiline = false, ...input }: InputRowProps) {
   const theme = useTheme();
   const { space } = useTextScale();
+  const below = error ?? note;
   return (
     <View style={[styles.row, { paddingVertical: space(10), rowGap: space(4) }]}>
       <View style={styles.input}>
         {label !== undefined && <Text style={[styles.action, { color: theme.text }]}>{label}</Text>}
         <TextInput
           {...input}
-          accessibilityLabel={error === undefined ? name : `${name}, ${error}`}
+          accessibilityLabel={below === undefined ? name : `${name}, ${below}`}
           multiline={multiline}
           placeholderTextColor={theme.placeholder}
           selectionColor={theme.accent}
@@ -163,7 +183,8 @@ export function InputRow({ label, name, unit, error, multiline = false, ...input
         {unit !== undefined && !!input.value &&
           <Text accessible={false} style={[styles.action, styles.unit, { color: theme.text }]}>{unit}</Text>}
       </View>
-      {error !== undefined && <Text style={[styles.note, { color: theme.destructive }]}>{error}</Text>}
+      {below !== undefined &&
+        <Text style={[styles.note, error === undefined && label !== undefined && styles.right, { color: error === undefined ? theme.secondary : theme.destructive }]}>{below}</Text>}
     </View>
   );
 }
@@ -217,6 +238,8 @@ const styles = StyleSheet.create({
   },
   wrap: { flexWrap: 'wrap', gap: 8 },
   action: { flexShrink: 1, fontSize: 17 },
+  remove: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.5 },
   check: { fontSize: 18, fontWeight: '700' },
   input: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   field: { flex: 1, minWidth: 96, padding: 0, fontSize: 17 },

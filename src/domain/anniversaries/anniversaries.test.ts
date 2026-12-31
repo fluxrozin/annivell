@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { civilDate, nextTarget, type CivilDate } from '../date/index.ts';
+import { civilDate, nextOccurrences, nextTarget, type CivilDate } from '../date/index.ts';
 import {
-  anniversariesOf, countOf, draftOf, elapsedSections, filterAnniversaries, newDraft, parseDraft, rulesFrom, targetsOf, upcomingSections, withNewDate,
+  anniversariesOf, countOf, draftOf, elapsedSections, filterAnniversaries, newDraft, parseDraft, parseExactDays, parseRecordYear, rulesFrom, targetsOf, upcomingSections, withNewDate,
   type Anniversary, type AnniversaryFilter, type Draft, type TargetChoice,
 } from './index.ts';
 
 const today = civilDate(2026, 12, 30);
 
 const event = (id: string, date: CivilDate, extra: Partial<Anniversary> = {}, targets: Partial<TargetChoice> = {}): Anniversary => ({
-  id, title: id, note: '', date, countStartMode: 'zeroBased', notify: true, photo: '', photoFraming: null, background: null, personId: '', favorite: false, tags: [],
+  id, title: id, note: '', date, endDate: null, countLabel: '', memorial: false, countStartMode: 'zeroBased', notify: true, photo: '', photoFraming: null, background: null, personIds: [], favorite: false, tags: [],
   units: { years: false, months: false, weeks: false },
   ...rulesFrom({ yearly: false, dayInterval: undefined, exactDays: [], ...targets }), ...extra,
 });
@@ -21,7 +21,7 @@ const units = (...on: (keyof Anniversary['units'])[]) =>
 
 test('選んだ単位で数える。当日を含む設定は、日数だけの表示に効く', () => {
   const count = (...on: Parameters<typeof units>) =>
-    countOf({ date: civilDate(2015, 11, 20), countStartMode: 'oneBased', units: units(...on) }, today, 'feb28');
+    countOf({ date: civilDate(2015, 11, 20), endDate: null, countStartMode: 'oneBased', units: units(...on) }, today, 'feb28');
   assert.deepEqual(count(), { kind: 'ordinal', day: 4059 });
   assert.deepEqual(count('years', 'months'), { kind: 'span', years: 11, months: 1, weeks: 0, days: 10 });
   assert.deepEqual(count('weeks'), { kind: 'span', years: 0, months: 0, weeks: 579, days: 5 });
@@ -29,16 +29,16 @@ test('選んだ単位で数える。当日を含む設定は、日数だけの�
 
 test('まだ来ていない日は、選んだ単位によらず残り日数', () => {
   for (const chosen of [units(), units('years', 'months', 'weeks')]) {
-    assert.deepEqual(countOf({ date: civilDate(2027, 1, 1), countStartMode: 'oneBased', units: chosen }, today, 'feb28'), { kind: 'until', days: 2 });
+    assert.deepEqual(countOf({ date: civilDate(2027, 1, 1), endDate: null, countStartMode: 'oneBased', units: chosen }, today, 'feb28'), { kind: 'until', days: 2 });
   }
 });
 
 test('節目の設定は、規則に直して戻しても変わらない', () => {
-  const choice = { yearly: true, dayInterval: 500, exactDays: [777, 1111] };
+  const choice = { yearly: true, monthly: true, dayInterval: 500, exactDays: [777, 1111] };
   assert.deepEqual(targetsOf(rulesFrom(choice)), choice);
   assert.deepEqual(targetsOf(rulesFrom({ ...choice, exactDays: [1111, 777, 777] })), choice);
   const { recurrenceRules, milestoneRules } = rulesFrom(choice);
-  assert.deepEqual([...recurrenceRules, ...milestoneRules].map((r) => r.ruleId), ['year-1', 'every-500', 'day-777', 'day-1111']);
+  assert.deepEqual([...recurrenceRules, ...milestoneRules].map((r) => r.ruleId), ['year-1', 'month-1', 'every-500', 'day-777', 'day-1111']);
 });
 
 test('経過の一覧：日数順に並べ、未来の日は分けて近い順にする', () => {
@@ -64,8 +64,8 @@ test('検索：題名とメモを対象に、かなや全半角の違いを吸�
 
 test('人物の記念日：その人の分だけを、日付の古い順に出す', () => {
   const events = [
-    event('new', today, { personId: 'p' }), event('other', today, { personId: 'q' }),
-    event('none', today), event('old', civilDate(2010, 1, 1), { personId: 'p' }),
+    event('new', today, { personIds: ['p'] }), event('other', today, { personIds: ['q'] }),
+    event('none', today), event('old', civilDate(2010, 1, 1), { personIds: ['p'] }),
   ];
   assert.deepEqual(ids(anniversariesOf(events, 'p')), ['old', 'new']);
   assert.deepEqual(anniversariesOf(events, ''), []);
@@ -73,7 +73,7 @@ test('人物の記念日：その人の分だけを、日付の古い順に出�
 
 test('絞り込み：選んだ条件すべてに合うものだけを残す', () => {
   const events = [
-    event('a', today, { favorite: true, tags: ['旅行'], personId: 'p' }), event('b', today, { tags: ['旅行'] }), event('c', today, { favorite: true }),
+    event('a', today, { favorite: true, tags: ['旅行'], personIds: ['p'] }), event('b', today, { tags: ['旅行'] }), event('c', today, { favorite: true }),
   ];
   const filtered = (filter: AnniversaryFilter) => ids(filterAnniversaries(events, filter));
   assert.deepEqual(filtered({}), ['a', 'b', 'c']);
@@ -113,17 +113,30 @@ test('同じ日の周年と日数節目は1件にまとめ、両方の意味を�
 
 const draft: Draft = { ...newDraft(today), title: '  はじめての旅行 ' };
 
+test('「100日ごと」と好きな日数の100日は、1件にまとめる', () => {
+  const amounts = (from: CivilDate) => nextOccurrences(event('x', today, {}, { dayInterval: 100, exactDays: [100, 300] }), from)
+    .map((o) => (o.kind === 'milestone' ? o.amount : o.kind));
+  assert.deepEqual(amounts(today), ['eventDate', 100, 300]);
+  assert.deepEqual(amounts(civilDate(2027, 4, 10)), [200, 300]);
+});
+
+test('好きな日数は、桁区切りのカンマでも別々の日数として読む', () => {
+  assert.deepEqual(parseExactDays('1,300'), [1, 300]);
+  assert.deepEqual(parseExactDays('777、１１１１ x'), [777, 1111, undefined]);
+  assert.deepEqual(parseExactDays(' '), []);
+});
+
 test('下書き：題名と日付だけで保存でき、日付に応じた節目が付く', () => {
   const parsed = parseDraft(draft);
   assert.ok('content' in parsed);
   assert.equal(parsed.content.title, 'はじめての旅行');
-  assert.deepEqual(targetsOf(parsed.content), { yearly: true, dayInterval: 100, exactDays: [] });
+  assert.deepEqual(targetsOf(parsed.content), { yearly: true, monthly: false, dayInterval: 100, exactDays: [] });
 });
 
 test('下書き：全角の数字や読点を受け付け、誤った欄を知らせる', () => {
   const parsed = parseDraft({ ...draft, dayInterval: '１０００', exactDays: '1111、 777,777' });
   assert.ok('content' in parsed);
-  assert.deepEqual(targetsOf(parsed.content), { yearly: true, dayInterval: 1000, exactDays: [777, 1111] });
+  assert.deepEqual(targetsOf(parsed.content), { yearly: true, monthly: false, dayInterval: 1000, exactDays: [777, 1111] });
   assert.deepEqual(
     parseDraft({ ...draft, title: ' ', dayInterval: '0', exactDays: '100, x' }), { errors: ['title', 'dayInterval', 'exactDays'] },
   );
@@ -140,6 +153,29 @@ test('下書き：未来の日付にすると節目を外し、戻すと付け�
 });
 
 test('下書き：保存した内容を開いて、そのまま保存しても変わらない', () => {
-  const { id: _, ...content } = event('x', civilDate(2020, 2, 29), { note: 'メモ', countStartMode: 'oneBased', units: units('years', 'weeks'), photo: 'x.jpg', photoFraming: { aspect: 1, x: 0.5, y: 0.5, zoom: 2, rotation: 90 }, background: 'mint', personId: 'p', favorite: true, tags: ['a', 'b'] }, { yearly: true, exactDays: [777] });
+  const { id: _, ...content } = event('x', civilDate(2020, 2, 29), { note: 'メモ', countStartMode: 'oneBased', units: units('years', 'weeks'), photo: 'x.jpg', photoFraming: { aspect: 1, x: 0.5, y: 0.5, zoom: 2, rotation: 90 }, background: 'mint', personIds: ['p'], favorite: true, tags: ['a', 'b'] }, { yearly: true, exactDays: [777] });
   assert.deepEqual(parseDraft(draftOf(content)), { content });
+});
+
+test('終了日：過ぎたらその日までを数え、後の節目は出さない。当日までは続ける', () => {
+  const date = civilDate(2025, 12, 30);
+  const ended = event('e', date, { endDate: civilDate(2026, 12, 20) }, { yearly: true, dayInterval: 100 });
+  assert.deepEqual(countOf(ended, today, 'feb28'), { kind: 'elapsed', days: 355 });
+  assert.deepEqual(nextOccurrences(ended, today), []);
+  const lastDay = { ...ended, endDate: today };
+  assert.deepEqual(countOf(lastDay, today, 'feb28'), { kind: 'elapsed', days: 365 });
+  assert.deepEqual(nextOccurrences(lastDay, today).map((o) => [o.kind, o.daysUntil]), [['recurrence', 0]]);
+  const draft = { ...newDraft(today), title: 'x', endDate: civilDate(2026, 12, 29) };
+  assert.deepEqual(parseDraft(draft), { errors: ['endDate'] });
+});
+
+test('毎月と毎年が重なる日は、周年だけを出す', () => {
+  const both = event('e', civilDate(2025, 12, 31), {}, { yearly: true, monthly: true });
+  assert.deepEqual(nextOccurrences(both, today).map((o) => o.kind === 'recurrence' && o.unit), ['year']);
+  const next = nextOccurrences({ ...both, date: civilDate(2026, 11, 30) }, today);
+  assert.deepEqual(next.map((o) => o.kind === 'recurrence' && [o.unit, o.amount, o.daysUntil]), [['month', 1, 0], ['year', 1, 335]]);
+});
+
+test('記録の年は、4桁の西暦だけを読む', () => {
+  assert.deepEqual(['2025', ' ２０２５ ', '25', '0999', '', '20255'].map(parseRecordYear), [2025, 2025, undefined, undefined, undefined, undefined]);
 });

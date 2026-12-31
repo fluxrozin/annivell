@@ -9,13 +9,7 @@ export function allSelected(selected: ReadonlySet<string>, visible: readonly str
   return visible.length > 0 && visible.every((id) => selected.has(id));
 }
 
-/** 今見えているものをすべて選ぶ。すべて選んでいれば外す。検索などで隠れているものの選択は変えない。 */
+/** 今見えているものをすべて選ぶ。すべて選んでいれば、検索などで隠れているものも含めて外す。 */
 export function toggledAll(selected: ReadonlySet<string>, visible: readonly string[]): ReadonlySet<string> {
-  const next = new Set(selected);
-  const remove = allSelected(selected, visible);
-  for (const id of visible) {
-    if (remove) next.delete(id);
-    else next.add(id);
-  }
-  return next;
+  return allSelected(selected, visible) ? new Set() : new Set([...selected, ...visible]);
 }

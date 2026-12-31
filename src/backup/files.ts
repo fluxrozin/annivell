@@ -18,13 +18,18 @@ const openedPhotos = () => new Directory(Paths.cache, 'backup-photos');
 export async function createBackup(content: Omit<Backup, 'createdAt'>, onProgress: Progress): Promise<File> {
   const createdAt = new Date();
   const sources: ZipSource[] = [];
+  const written = new Set<string>();
   // ファイルが失われた写真は、写真なしとして書き出す。
-  const anniversaries = content.anniversaries.map((event) => {
-    const files = photoFiles(event.photo);
-    sources.push(...files.map((file) => ({ name: PHOTOS + file.name, read: () => file.bytes() })));
-    return files.length > 0 ? event : { ...event, photo: '', photoFraming: null };
-  });
-  const json = new TextEncoder().encode(formatBackup({ ...content, anniversaries, createdAt }));
+  const collect = <T extends { photo: string; photoFraming: unknown }>(item: T): T => {
+    const files = photoFiles(item.photo);
+    // 同じ写真を使うものが複数あっても、写真は1度だけ入れる。名前が重なる ZIP は読み込めない。
+    if (!written.has(item.photo)) sources.push(...files.map((file) => ({ name: PHOTOS + file.name, read: () => file.bytes() })));
+    written.add(item.photo);
+    return files.length > 0 ? item : { ...item, photo: '', photoFraming: null };
+  };
+  const anniversaries = content.anniversaries.map(collect);
+  const records = content.records.map(collect);
+  const json = new TextEncoder().encode(formatBackup({ ...content, anniversaries, records, createdAt }));
   const folder = emptied(exportFolder());
   const pad = (value: number) => String(value).padStart(2, '0');
   const file = new File(folder, `Annivell-${createdAt.getFullYear()}-${pad(createdAt.getMonth() + 1)}-${pad(createdAt.getDate())}.zip`);
@@ -64,7 +69,7 @@ export async function openBackup(file: File, onProgress: Progress): Promise<Open
     const data = entries.get(DATA_FILE);
     if (!data) throw new BackupError('notBackup');
     const backup = parseBackup(new TextDecoder().decode(await readEntry(zip, data).catch(() => { throw new BackupError('broken'); })));
-    const photos = [...new Set(backup.anniversaries.map((e) => e.photo).filter((photo) => photo !== ''))];
+    const photos = [...new Set([...backup.anniversaries, ...backup.records].map((e) => e.photo).filter((photo) => photo !== ''))];
     for (const [i, photo] of photos.entries()) {
       for (const name of [photo, `small-${photo}`]) {
         const entry = entries.get(PHOTOS + name);

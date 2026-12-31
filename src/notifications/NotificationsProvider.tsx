@@ -101,7 +101,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (permission !== 'granted') return [];
     // 読み込み中や読み込みの失敗では、すでにある予約を消さない。
     if (notifyBirthdays && (contacts.status === 'loading' || contacts.status === 'error')) return undefined;
-    if (notifyAnniversaries && anniversaries.status === 'error') return undefined;
+    // アプリで追加した人の誕生日も、記念日と同じ場所から読む。
+    if ((notifyBirthdays || notifyAnniversaries) && anniversaries.status === 'error') return undefined;
     const now = new Date();
     const passed = now.getHours() * 60 + now.getMinutes() >= notifyMinutes;
     return planNotices({

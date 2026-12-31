@@ -1,15 +1,20 @@
 import { Stack, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { discardBackups } from '../backup/files.ts';
 import { EMPTY_CONTENT, useReplaceData } from '../backup/useReplaceData.ts';
 import { useContacts, type ContactsState } from '../contacts/ContactsProvider.tsx';
-import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
+import { useListedPeople, useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
+import { useLinkedPeople } from '../contacts/useLinkedPeople.ts';
+import { useMissingPeople } from '../contacts/useMissingPeople.ts';
 import type { Strings } from '../i18n/strings.ts';
 import type { Appearance } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AccentPicker } from '../ui/AccentPicker.tsx';
+import { personName } from '../ui/format.ts';
+import { PersonPicker } from '../ui/PersonPicker.tsx';
 import { ChoiceRow, Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
@@ -21,9 +26,13 @@ export function SettingsScreen() {
   const { settings, update, i18n: { s } } = useSettings();
   const { contacts, requestAccess } = useContacts();
   const { hidden } = useListedPeople();
+  const { selfId, setSelfId } = useMarkedPeople();
+  const [self] = useLinkedPeople(selfId === '' ? [] : [selfId]);
+  const missing = useMissingPeople();
+  const [choosingSelf, setChoosingSelf] = useState(false);
   const { anniversaries } = useAnniversaries();
   const replaceData = useReplaceData();
-  const onErase = () => Alert.alert(s.eraseTitle, s.eraseBody(anniversaries.status === 'ready' ? anniversaries.events.length + anniversaries.unreadableCount : 0), [
+  const onErase = () => Alert.alert(s.eraseTitle, s.eraseBody(anniversaries.status === 'ready' ? anniversaries.events.length + anniversaries.unreadable.length : 0), [
     { text: s.cancel, style: 'cancel' },
     {
       text: s.erase, style: 'destructive',
@@ -60,6 +69,19 @@ export function SettingsScreen() {
 
         <Group title={s.accentColor}><AccentPicker /></Group>
 
+        <Group title={s.self} footer={s.selfNote}>
+          {self
+            ? (
+              <NavigationRow
+                label={s.person}
+                value={self.person === 'loading' ? s.loading : self.person === 'missing' ? s.personUnavailable : personName(self.person, settings.preferNickname, s)}
+                onPress={() => setChoosingSelf(true)}
+              />
+            )
+            : <LinkRow label={s.chooseSelf} onPress={() => setChoosingSelf(true)} />}
+          {self && <LinkRow destructive label={s.clearSelf} onPress={() => setSelfId('')} />}
+        </Group>
+
         <Group title={s.birthdays}>
           <SwitchRow label={s.showPhotos} value={settings.showContactPhotos} onChange={(showContactPhotos) => update({ showContactPhotos })} />
           <SwitchRow label={s.preferNickname} value={settings.preferNickname} onChange={(preferNickname) => update({ preferNickname })} />
@@ -70,6 +92,8 @@ export function SettingsScreen() {
             {...(contacts.status === 'ready' ? { value: s.peopleCount(hidden.length) } : {})}
             onPress={() => router.push('/settings/hidden')}
           />
+          {missing.length > 0 &&
+            <NavigationRow label={s.missingPeople} value={s.peopleCount(missing.length)} onPress={() => router.push('/settings/missing')} />}
         </Group>
 
         <Group>
@@ -101,6 +125,16 @@ export function SettingsScreen() {
 
         <Group><NavigationRow label={s.about} onPress={() => router.push('/settings/about')} /></Group>
       </ScrollView>
+      {choosingSelf && (
+        <PersonPicker
+          title={s.chooseSelf}
+          onCancel={() => setChoosingSelf(false)}
+          onPick={({ id }) => {
+            setSelfId(id);
+            setChoosingSelf(false);
+          }}
+        />
+      )}
       <Stack.Screen options={{ title: s.settings }} />
     </>
   );

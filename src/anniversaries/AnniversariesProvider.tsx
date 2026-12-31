@@ -2,9 +2,10 @@ import type { Directory } from 'expo-file-system';
 import { openDatabaseSync } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import type { Anniversary, AnniversaryContent } from '../domain/anniversaries/index.ts';
+import type { Anniversary, AnniversaryContent, RecordOwner, YearRecord } from '../domain/anniversaries/index.ts';
+import type { LocalPersonContent } from '../domain/people/index.ts';
 import { adoptPhotos, deleteUnusedPhotos } from './photos.ts';
-import { createRepository, type AnniversaryRepository, type Loaded } from './repository.ts';
+import { createRepository, type AnniversaryRepository, type Loaded, type Stored } from './repository.ts';
 
 type State = Readonly<{ status: 'error' }> | (Readonly<{ status: 'ready'; repository: AnniversaryRepository }> & Loaded);
 
@@ -17,7 +18,13 @@ type Value = Readonly<{
   saveAll: (events: readonly Anniversary[]) => boolean;
   remove: (ids: string | readonly string[]) => boolean;
   /** まとめて書き込む。photos は、バックアップから取り出した写真のあるフォルダー */
-  restore: (events: readonly Anniversary[], photos: Directory | undefined, replaceAll: boolean) => boolean;
+  restore: (content: Stored, photos: Directory | undefined, replaceAll: boolean) => boolean;
+  /** 連絡先にない人を保存する */
+  savePerson: (content: LocalPersonContent, id?: string) => boolean;
+  removePerson: (id: string) => boolean;
+  relinkPerson: (from: string, to: string) => boolean;
+  saveRecord: (record: YearRecord, previousYear?: number) => boolean;
+  removeRecord: (owner: RecordOwner, year: number) => boolean;
 }>;
 
 const AnniversariesContext = createContext<Value | undefined>(undefined);
@@ -38,7 +45,7 @@ function open(): State {
   }
 }
 
-/** 記念日と写真は、この iPhone の中だけに保存する。 */
+/** 記念日、写真、記録、連絡先にない人は、この iPhone の中だけに保存する。 */
 export function AnniversariesProvider({ children }: { children: ReactNode }) {
   const [anniversaries, setAnniversaries] = useState(open);
 
@@ -59,12 +66,17 @@ export function AnniversariesProvider({ children }: { children: ReactNode }) {
     anniversaries,
     retry: () => setAnniversaries(open()),
     save: (content, id) => change((repository) => repository.save(content, id)),
-    saveAll: (events) => change((repository) => repository.restore(events, false)),
+    saveAll: (events) => change((repository) => repository.restore({ events, people: [], records: [] }, false)),
     remove: (ids) => change((repository) => repository.remove(ids)),
-    restore: (events, photos, replaceAll) => change((repository) => {
-      if (photos) adoptPhotos(photos, events.map((e) => e.photo));
-      repository.restore(events, replaceAll);
+    restore: (content, photos, replaceAll) => change((repository) => {
+      if (photos) adoptPhotos(photos, [...content.events, ...content.records].map(({ photo }) => photo));
+      repository.restore(content, replaceAll);
     }),
+    savePerson: (content, id) => change((repository) => repository.savePerson(content, id)),
+    removePerson: (id) => change((repository) => repository.removePerson(id)),
+    relinkPerson: (from, to) => change((repository) => repository.relinkPerson(from, to)),
+    saveRecord: (record, previousYear) => change((repository) => repository.saveRecord(record, previousYear)),
+    removeRecord: (owner, year) => change((repository) => repository.removeRecord(owner, year)),
   }), [anniversaries, change]);
   return <AnniversariesContext value={value}>{children}</AnniversariesContext>;
 }

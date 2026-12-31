@@ -5,12 +5,12 @@ import { rulesFrom, type Anniversary } from '../domain/anniversaries/index.ts';
 import { civilDate, nextOccurrences } from '../domain/date/index.ts';
 import { createI18n } from '../i18n/i18n.ts';
 import { STRINGS } from '../i18n/strings.ts';
-import { conversions, headline, occurrencesText, periodText, splitNumbers } from './anniversaryText.ts';
+import { conversions, headline, labeledHeadline, occurrencesText, periodText, splitNumbers } from './anniversaryText.ts';
 
 const today = civilDate(2026, 12, 30);
 const event: Anniversary = {
-  id: 'x', title: 'x', note: '', date: civilDate(2015, 11, 20), countStartMode: 'zeroBased',
-  units: { years: false, months: false, weeks: false }, notify: true, photo: '', photoFraming: null, background: null, personId: '', favorite: false, tags: [], ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
+  id: 'x', title: 'x', note: '', date: civilDate(2015, 11, 20), endDate: null, countLabel: '', memorial: false, countStartMode: 'zeroBased',
+  units: { years: false, months: false, weeks: false }, notify: true, photo: '', photoFraming: null, background: null, personIds: [], favorite: false, tags: [], ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
 };
 const units = (names: string) =>
   ({ years: names.includes('y'), months: names.includes('m'), weeks: names.includes('w') });
@@ -61,4 +61,14 @@ test('写真に重ねる日数を、数字と単位に分ける', () => {
   assert.equal(split('あと1,234日'), 'あと_[1,234]_日');
   assert.equal(split('11 years, 40 days'), '[11] years, [40] days');
   assert.equal(split('今日'), '今日');
+});
+
+test('終わった期間、命日、日数の前の言葉', () => {
+  const i18n = createI18n(['ja-JP']);
+  const ended = { ...event, endDate: civilDate(2016, 11, 20), countLabel: '付き合って' };
+  assert.equal(periodText(ended, today, i18n), '2015年11月20日 (金) – 2016年11月20日 (日)');
+  assert.equal(labeledHeadline(ended, today, 'feb28', STRINGS.ja), '付き合って 366日');
+  assert.equal(labeledHeadline({ ...ended, date: today, endDate: null }, today, 'feb28', STRINGS.ja), '今日');
+  const memorial = { ...event, memorial: true, ...rulesFrom({ yearly: true, dayInterval: undefined, exactDays: [] }) };
+  assert.equal(occurrencesText(nextOccurrences(memorial, today), memorial, STRINGS.ja), '12年');
 });

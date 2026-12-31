@@ -20,19 +20,21 @@ export type PlannedNotification = Readonly<{
 /** 本文に並べる件数。iPhone では、通知を長押しすると全文が読める。 */
 const MAX_LINES = 8;
 
-export function toNotification({ date, notices }: DailyNotice, minutes: number, preferNickname: boolean, s: Strings): PlannedNotification {
+export function toNotification({ date, notices, refillSoon }: DailyNotice, minutes: number, preferNickname: boolean, s: Strings): PlannedNotification {
   const nameOf = (notice: Notice) => (notice.kind === 'birthday' ? personName(notice.person, preferNickname, s) : notice.event.title);
   const [first] = notices;
   const lines = notices.slice(0, MAX_LINES).map((notice) => `${nameOf(notice)}: ${detailOf(notice, s)}`);
   if (notices.length > MAX_LINES) lines.push(s.moreNotices(notices.length - MAX_LINES));
+  const { title, body } = notices.length === 1
+    ? { title: nameOf(first), body: detailOf(first, s) }
+    : { title: summaryOf(notices, s), body: lines.join('\n') };
   return {
     id: `day-${date.year}-${date.month}-${date.day}`,
     date,
     hour: Math.floor(minutes / 60),
     minute: minutes % 60,
-    ...(notices.length === 1
-      ? { title: nameOf(first), body: detailOf(first, s) }
-      : { title: summaryOf(notices, s), body: lines.join('\n') }),
+    title,
+    body: refillSoon ? `${body}\n${s.refillSoon}` : body,
     path: pathOf(notices),
   };
 }

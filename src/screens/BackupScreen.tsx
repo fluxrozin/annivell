@@ -9,6 +9,7 @@ import { BackupError } from '../backup/format.ts';
 import { useReplaceData } from '../backup/useReplaceData.ts';
 import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { localToday } from '../domain/date/index.ts';
+import { sameRecord } from '../domain/anniversaries/index.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Group, LinkRow, ValueRow } from '../ui/Rows.tsx';
@@ -24,7 +25,7 @@ export function BackupScreen() {
   const { settings, i18n } = useSettings();
   const { s } = i18n;
   const { anniversaries, restore } = useAnniversaries();
-  const { favoritePeople, hiddenPeople } = useMarkedPeople();
+  const { favoritePeople, hiddenPeople, selfId } = useMarkedPeople();
   const { mutedPeople } = useNotifications();
   const replaceData = useReplaceData();
   const [busy, setBusy] = useState<Busy>();
@@ -38,9 +39,15 @@ export function BackupScreen() {
     };
   }, []);
 
-  const events = anniversaries.status === 'ready' ? anniversaries.events : [];
+  const stored = anniversaries.status === 'ready' ? anniversaries : { events: [], people: [], records: [] };
+  const { events } = stored;
   const existing = new Set(events.map((e) => e.id));
   const added = opened?.backup.anniversaries.filter((e) => !existing.has(e.id)) ?? [];
+  const addedPeople = opened?.backup.localPeople.filter((p) => !stored.people.some(({ id }) => id === p.id)) ?? [];
+  const addedRecords = opened?.backup.records.filter((r) => !stored.records.some((now) => sameRecord(now, r))) ?? [];
+  const unreadable = anniversaries.status === 'ready' ? anniversaries.unreadable : [];
+  /** 足すと、アプリ内にある読み取れない内容と入れ替わるもの */
+  const overwritten = added.filter((e) => unreadable.includes(e.id)).length;
 
   const run = async <T,>(task: Busy['task'], action: (onProgress: (done: number, total: number) => void) => Promise<T>): Promise<T> => {
     setBusy({ task, done: 0, total: 0 });
@@ -56,7 +63,8 @@ export function BackupScreen() {
     try {
       if (anniversaries.status !== 'ready') throw new Error('Anniversaries are not available');
       file = await run('create', (onProgress) => createBackup({
-        anniversaries: events, settings, people: { favorite: [...favoritePeople], hidden: [...hiddenPeople], muted: [...mutedPeople] },
+        anniversaries: events, localPeople: stored.people, records: stored.records, settings,
+        people: { favorite: [...favoritePeople], hidden: [...hiddenPeople], muted: [...mutedPeople], self: selfId },
       }, onProgress));
     } catch {
       if (shown.current) Alert.alert(s.backupFailed, s.backupFailedBody);
@@ -85,10 +93,20 @@ export function BackupScreen() {
     Alert.alert(title, body);
   };
   const onAdd = ({ photos }: OpenedBackup) => {
-    if (restore(added, photos, false)) finish(s.restored);
-    else Alert.alert(s.restoreFailed, s.restoreFailedBody);
+    const add = () => {
+      if (restore({ events: added, people: addedPeople, records: addedRecords }, photos, false)) finish(s.restored);
+      else Alert.alert(s.restoreFailed, s.restoreFailedBody);
+    };
+    if (overwritten === 0) {
+      add();
+      return;
+    }
+    Alert.alert(s.overwriteUnreadableTitle(overwritten), s.overwriteUnreadableBody, [
+      { text: s.cancel, style: 'cancel' },
+      { text: s.replace, style: 'destructive', onPress: add },
+    ]);
   };
-  const onReplace = ({ backup, photos }: OpenedBackup) => Alert.alert(s.replaceTitle, s.replaceBody(events.length), [
+  const onReplace = ({ backup, photos }: OpenedBackup) => Alert.alert(s.replaceTitle, s.replaceBody(events.length + unreadable.length), [
     { text: s.cancel, style: 'cancel' },
     {
       text: s.replace, style: 'destructive',
@@ -103,7 +121,6 @@ export function BackupScreen() {
 
   const progress = busy && busy.total > 0 ? `${busy.done} / ${busy.total}` : '';
   const createdAt = opened?.backup.createdAt;
-  const unreadable = anniversaries.status === 'ready' ? anniversaries.unreadableCount : 0;
   return (
     <>
       <ScrollView
@@ -111,7 +128,7 @@ export function BackupScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
-        <Group title={s.createBackupTitle} footer={[s.backupNote, unreadable > 0 && s.backupUnreadable(unreadable)].filter(Boolean).join('\n')}>
+        <Group title={s.createBackupTitle} footer={[s.backupNote, unreadable.length > 0 && s.backupUnreadable(unreadable.length)].filter(Boolean).join('\n')}>
           {busy?.task === 'create'
             ? <ValueRow label={s.creatingBackup} value={progress} />
             : <LinkRow label={s.createBackup} onPress={() => { if (!busy) void onCreate(); }} />}
@@ -127,11 +144,14 @@ export function BackupScreen() {
               <ValueRow label={s.createdOn} value={i18n.fullDate(localToday(() => createdAt))} />
               <ValueRow label={s.anniversaries} value={s.itemCount(opened.backup.anniversaries.length)} />
               <ValueRow label={s.photos} value={s.photoCount(opened.photoCount)} />
-              <ValueRow label={s.notOnThisPhone} value={s.itemCount(added.length)} />
+              <ValueRow label={s.notOnThisPhone} value={s.itemCount(added.length - overwritten)} />
+              {overwritten > 0 && <ValueRow label={s.unreadableOnThisPhone} value={s.itemCount(overwritten)} />}
+              {addedPeople.length > 0 && <ValueRow label={s.peopleNotOnThisPhone} value={s.peopleCount(addedPeople.length)} />}
+              {addedRecords.length > 0 && <ValueRow label={s.recordsNotOnThisPhone} value={s.itemCount(addedRecords.length)} />}
             </Group>
-            {added.length > 0 && (
+            {added.length + addedPeople.length + addedRecords.length > 0 && (
               <Group footer={s.addFromBackupNote}>
-                <LinkRow label={s.addFromBackup(added.length)} onPress={() => onAdd(opened)} />
+                <LinkRow label={s.addFromBackup} onPress={() => onAdd(opened)} />
               </Group>
             )}
             <Group footer={s.replaceNote}>

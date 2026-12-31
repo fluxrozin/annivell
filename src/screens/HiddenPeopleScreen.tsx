@@ -30,7 +30,7 @@ export function HiddenPeopleScreen() {
 
   return (
     <>
-      {contacts.status !== 'ready'
+      {contacts.status !== 'ready' && hidden.length === 0
         ? <ContactsMessage status={contacts.status} permissionTitle={s.permissionTitle} deniedBody={s.deniedBody} />
         : (
           <SectionedList

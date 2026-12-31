@@ -1,5 +1,4 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
-import { Stack, useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -7,46 +6,39 @@ import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { photoUri } from '../anniversaries/photos.ts';
 import { usePhotoPicker } from '../anniversaries/usePhotoPicker.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { useLinkedPerson } from '../contacts/useLinkedPerson.ts';
-import { draftOf, newDraft, normalizeTags, parseDraft, tagsOf, withNewDate, type Draft } from '../domain/anniversaries/index.ts';
-import { civilDate, diffDays, nextOccurrences, type CivilDate } from '../domain/date/index.ts';
+import { useLinkedPeople } from '../contacts/useLinkedPeople.ts';
+import { draftOf, newDraft, normalizeTags, parseDraft, parseExactDays, tagsOf, withNewDate, type Draft } from '../domain/anniversaries/index.ts';
+import { compareDates, diffDays, nextOccurrences, type CivilDate } from '../domain/date/index.ts';
 import { defaultBackground, randomBackground } from '../domain/photo/background.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AnniversaryBackdrop } from '../ui/AnniversaryBackdrop.tsx';
-import { captionOf, headline, occurrencesText } from '../ui/anniversaryText.ts';
+import { captionOf, labeledHeadline, occurrencesText, periodText } from '../ui/anniversaryText.ts';
 import { BackgroundPicker } from '../ui/BackgroundPicker.tsx';
 import { confirmDeleteAnniversary } from '../ui/confirmDelete.ts';
-import { daysUntilText, personName } from '../ui/format.ts';
+import { DateRow } from '../ui/DateRow.tsx';
+import { daysUntilText, joinNames, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { PersonPicker } from '../ui/PersonPicker.tsx';
 import { PhotoAdjuster } from '../ui/PhotoAdjuster.tsx';
-import { ControlRow, Group, InputRow, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { Group, InputRow, LinkRow, RemovableRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { TagPicker } from '../ui/TagPicker.tsx';
 import { useTheme } from '../ui/theme.ts';
+import { useDiscardGuard } from '../ui/useDiscardGuard.ts';
 import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
-
-// 標準の日付選択は古い日付をユリウス暦で扱うため、グレゴリオ暦だけの範囲に絞る。
-const MIN_DATE = toLocalNoon(civilDate(1600, 1, 1));
-const MAX_DATE = toLocalNoon(civilDate(2999, 12, 31));
 
 /** 背景の見本の高さ。形は画面に合わせる。 */
 const PREVIEW_HEIGHT = 240;
 
-/** 夏時間の切り替えで日付がずれないよう、正午にする。 */
-function toLocalNoon({ year, month, day }: CivilDate): Date {
-  return new Date(year, month - 1, day, 12);
-}
-
 /** 新規登録と編集で共通。id があれば編集。新規登録では、personId の人物を関連付けた状態で始められる。 */
 export function AnniversaryEditScreen() {
-  const { id, personId = '' } = useLocalSearchParams<{ id?: string; personId?: string }>();
+  const { id, personId } = useLocalSearchParams<{ id?: string; personId?: string }>();
   const { anniversaries } = useAnniversaries();
   const { today } = useContacts();
   const { s } = useSettings().i18n;
   // 編集中に一覧が変わっても、入力を保つ。
   const [initial] = useState((): Draft | undefined => {
-    if (id === undefined) return { ...newDraft(today), background: randomBackground(), personId };
+    if (id === undefined) return { ...newDraft(today), background: randomBackground(), personIds: personId === undefined ? [] : [personId] };
     const event = anniversaries.status === 'ready' ? anniversaries.events.find((e) => e.id === id) : undefined;
     return event && draftOf(event);
   });
@@ -65,36 +57,27 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
   const { space } = useTextScale();
   const [draft, setDraft] = useState(initial);
   const window = useWindowDimensions();
-  const [leaving, setLeaving] = useState(false);
   const change = (part: Partial<Draft>) => setDraft((current) => ({ ...current, ...part }));
 
   const parsed = parseDraft(draft);
   const errors = 'errors' in parsed ? parsed.errors : [];
   const dirty = (Object.keys(initial) as (keyof Draft)[]).some((key) =>
-    (key === 'tags' ? normalizeTags(draft.tags).join('\n') !== initial.tags.join('\n') : draft[key] !== initial[key]));
+    (key === 'tags' ? normalizeTags(draft.tags).join('\n') !== initial.tags.join('\n')
+      : key === 'personIds' ? draft.personIds.join('\n') !== initial.personIds.join('\n') : draft[key] !== initial[key]));
 
-  const allowLeaving = usePreventRemove(dirty && !leaving, ({ repeat }) => {
-    Alert.alert(s.discardTitle, undefined, [
-      { text: s.keepEditing, style: 'cancel' },
-      { text: s.discard, style: 'destructive', onPress: () => { setLeaving(true); repeat(); } },
-    ]);
-  });
-  const leave = (go: () => void) => {
-    setLeaving(true);
-    allowLeaving();
-    go();
-  };
+  const leave = useDiscardGuard(dirty);
 
   // 保存済みの記念日では、日付を変えても節目の設定を保つ。
-  const changeDate = (date: CivilDate) => (id === undefined
-    ? setDraft((current) => withNewDate(current, date, today))
-    : change({ date }));
+  const changeDate = (date: CivilDate) => setDraft((current) => ({
+    ...(id === undefined ? withNewDate(current, date, today) : { ...current, date }),
+    endDate: current.endDate && compareDates(current.endDate, date) < 0 ? date : current.endDate,
+  }));
   const photo = photoUri(draft.photo, 'full');
   const background = draft.background ?? defaultBackground(id ?? '');
   const [adjusting, setAdjusting] = useState<Pick<Draft, 'photo' | 'photoFraming'>>();
   const adjustingUri = adjusting && photoUri(adjusting.photo, 'full');
   const onPickPhoto = usePhotoPicker((picked) => setAdjusting({ photo: picked, photoFraming: null }));
-  const person = useLinkedPerson(draft.personId);
+  const people = useLinkedPeople(draft.personIds);
   const usedTags = useMemo(() => (anniversaries.status === 'ready' ? tagsOf(anniversaries.events) : []), [anniversaries]);
   const [choosingPerson, setChoosingPerson] = useState(false);
   const onSave = () => {
@@ -120,6 +103,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
     else Alert.alert(s.deleteFailed);
   });
 
+  const exactDays = parseExactDays(draft.exactDays).filter((d) => d !== undefined);
   // 題名や節目が入力途中でも、日付と数え方の見え方は確かめられるようにする。
   const preview = parseDraft({
     ...draft, title: draft.title.trim() || '-',
@@ -141,34 +125,31 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
-        <Group>
+        <Group footer={draft.endDate ? s.endDateNote : undefined}>
           <InputRow name={s.title} placeholder={s.titlePlaceholder} value={draft.title} onChangeText={(title) => change({ title })} returnKeyType="done" />
-          <ControlRow label={s.date}>
-            <DateTimePicker
-              accessibilityLabel={s.date}
-              mode="date"
-              display="compact"
-              locale={i18n.locale}
-              accentColor={theme.accent}
-              minimumDate={MIN_DATE}
-              maximumDate={MAX_DATE}
-              value={toLocalNoon(draft.date)}
-              onValueChange={(_, date) => changeDate(civilDate(date.getFullYear(), date.getMonth() + 1, date.getDate()))}
-            />
-          </ControlRow>
+          <DateRow label={s.date} value={draft.date} onChange={changeDate} />
+          <SwitchRow
+            label={s.hasEndDate} value={draft.endDate !== null}
+            onChange={(on) => change({ endDate: on ? (compareDates(draft.date, today) > 0 ? draft.date : today) : null })}
+          />
+          {draft.endDate && <DateRow label={s.endDate} value={draft.endDate} min={draft.date} onChange={(endDate) => change({ endDate })} />}
         </Group>
 
-        <Group footer={s.linkPersonNote}>
-          {person === undefined
-            ? <LinkRow label={s.choosePerson} onPress={() => setChoosingPerson(true)} />
-            : (
-              <NavigationRow
-                label={s.person}
-                value={person === 'loading' ? s.loading : person === 'missing' ? s.personUnavailable : personName(person, preferNickname, s)}
-                onPress={() => setChoosingPerson(true)}
+        <Group title={s.person} footer={s.linkPersonNote}>
+          {people.map(({ id: personId, person }) => {
+            const name = person === 'loading' ? s.loading : person === 'missing' ? s.personUnavailable : personName(person, preferNickname, s);
+            return (
+              <RemovableRow
+                key={personId} label={name} removeLabel={s.removePersonNamed(name)}
+                onRemove={() => change({ personIds: draft.personIds.filter((p) => p !== personId) })}
               />
-            )}
-          {person !== undefined && <LinkRow destructive label={s.removePerson} onPress={() => change({ personId: '' })} />}
+            );
+          })}
+          <LinkRow label={s.choosePerson} onPress={() => setChoosingPerson(true)} />
+        </Group>
+
+        <Group footer={s.memorialNote}>
+          <SwitchRow label={s.memorial} value={draft.memorial} onChange={(memorial) => change({ memorial })} />
         </Group>
 
         <TagPicker known={usedTags} tags={draft.tags} newTag={draft.newTag} onChange={change} />
@@ -183,10 +164,11 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
             label={s.includeStart} value={draft.countStartMode === 'oneBased'}
             onChange={(on) => change({ countStartMode: on ? 'oneBased' : 'zeroBased' })}
           />
+          <InputRow label={s.countLabel} name={s.countLabel} placeholder={s.countLabelExample} value={draft.countLabel} onChangeText={(countLabel) => change({ countLabel })} returnKeyType="done" />
           <SwitchRow label={s.showYears} value={draft.years} onChange={(years) => change({ years })} />
           <SwitchRow label={s.showMonths} value={draft.months} onChange={(months) => change({ months })} />
           <SwitchRow label={s.showWeeks} value={draft.weeks} onChange={(weeks) => change({ weeks })} />
-          {event && <ValueRow label={s.preview} value={headline(event, today, leapDayPolicy, s)} note={i18n.fullDate(event.date)} />}
+          {event && <ValueRow label={s.preview} value={labeledHeadline(event, today, leapDayPolicy, s)} note={periodText(event, today, i18n)} />}
         </Group>
 
         <Group title={s.background}>
@@ -205,6 +187,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
 
         <Group title={s.targets} footer={s.targetsNote}>
           <SwitchRow label={s.yearly} value={draft.yearly} onChange={(yearly) => change({ yearly })} />
+          <SwitchRow label={s.monthly} value={draft.monthly} onChange={(monthly) => change({ monthly })} />
           <InputRow
             label={s.dayInterval} name={`${s.dayInterval}, ${s.dayIntervalUnit}`} unit={s.dayIntervalUnit} placeholder={s.dayIntervalNone} keyboardType="number-pad"
             value={draft.dayInterval} onChangeText={(dayInterval) => change({ dayInterval })}
@@ -213,6 +196,8 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
           <InputRow
             label={s.exactDays} name={s.exactDays} placeholder={s.exactDaysExample} keyboardType="numbers-and-punctuation"
             value={draft.exactDays} onChangeText={(exactDays) => change({ exactDays })}
+            // 「1,300」が1日と300日になるので、複数なら読み取った日数を見せる。
+            note={exactDays.length > 1 ? joinNames(exactDays.map(s.days)) : undefined}
             error={errors.includes('exactDays') ? s.invalidDays : undefined}
           />
           {next && nextName !== undefined &&
@@ -239,9 +224,10 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
       )}
       {choosingPerson && (
         <PersonPicker
+          exclude={draft.personIds}
           onCancel={() => setChoosingPerson(false)}
           onPick={(picked) => {
-            change({ personId: picked });
+            change({ personIds: [...draft.personIds, picked.id] });
             setChoosingPerson(false);
           }}
         />

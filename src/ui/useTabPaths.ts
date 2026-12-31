@@ -14,6 +14,9 @@ export function useTabPaths() {
     details: `${anniversary}/details`,
     edit: `${anniversary}/edit`,
     share: `${anniversary}/share`,
+    /** 1年ごとの記録の編集 */
+    record: `${anniversary}/record`,
+    personEdit: `${base}/person/edit`,
     /** 記念日の一覧があるタブか */
     hasAnniversaryList: tab === 'anniversaries',
   } as const;

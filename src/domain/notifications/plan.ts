@@ -11,6 +11,9 @@ export type LeadDays = (typeof LEAD_DAYS)[number];
 /** iOS が1つのアプリについて同時に予約できる通知の数。 */
 export const MAX_SCHEDULED = 64;
 
+/** 予約しきれないとき、最後の何件で、アプリを開くよう知らせるか。1件だけでは見落としやすい。 */
+const REFILL_REMINDERS = 3;
+
 /** この日数より先は、次にアプリを開いたときに予約する。 */
 const HORIZON_DAYS = 731;
 
@@ -20,7 +23,12 @@ export type Notice = Readonly<{ daysUntil: LeadDays }> & (
 );
 
 /** 1日分の通知。同じ日に知らせることは、すべてここにまとめる。 */
-export type DailyNotice = Readonly<{ date: CivilDate; notices: readonly [Notice, ...Notice[]] }>;
+export type DailyNotice = Readonly<{
+  date: CivilDate;
+  notices: readonly [Notice, ...Notice[]];
+  /** この先に予約しきれない通知があり、まもなく予約が尽きる */
+  refillSoon: boolean;
+}>;
 
 export type NoticePlanInput = Readonly<{
   people: readonly Person[];
@@ -75,9 +83,10 @@ export function planNotices(input: NoticePlanInput): DailyNotice[] {
   return [...byDay.entries()]
     .sort(([a], [b]) => a - b)
     .slice(0, MAX_SCHEDULED)
-    .map(([day, notices]) => ({
+    .map(([day, notices], i) => ({
       date: addDays(from, day),
       // 近い日のことから書く。同じ日の中では、誕生日、記念日の順を保つ。
       notices: notices.sort((a, b) => a.daysUntil - b.daysUntil) as [Notice, ...Notice[]],
+      refillSoon: byDay.size > MAX_SCHEDULED && i >= MAX_SCHEDULED - REFILL_REMINDERS,
     }));
 }

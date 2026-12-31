@@ -1,20 +1,32 @@
 import { formatDate, isMilestoneRule, isRecurrenceRule, parseDate } from '../anniversaries/repository.ts';
-import { COUNT_START_MODES, normalizeTags, type Anniversary } from '../domain/anniversaries/index.ts';
+import { COUNT_START_MODES, normalizeTags, RECORD_KINDS, sameRecord, type Anniversary, type YearRecord } from '../domain/anniversaries/index.ts';
+import { compareDates, isValidBirthDate, type BirthDate, type CivilDate } from '../domain/date/index.ts';
+import { isLocalPerson, type LocalPerson } from '../domain/people/index.ts';
 import { parseBackground } from '../domain/photo/background.ts';
 import { parseFraming } from '../domain/photo/framing.ts';
 import { parseSettings, type Settings } from '../settings/settings.ts';
 
 /** 形を変えたら増やし、古い版も読めるようにする。項目を足すだけなら、読めないときの値を決めて増やさない。 */
-export const FORMAT_VERSION = 1;
+/** 2: 連絡先にない人、1年ごとの記録、複数の人物、終了日などを加えた。1の記念日は personId に1人だけを持つ。 */
+export const FORMAT_VERSION = 2;
 export const DATA_FILE = 'annivell.json';
 
-export type MarkedPeople = Readonly<{ favorite: readonly string[]; hidden: readonly string[]; muted: readonly string[] }>;
+export type MarkedPeople = Readonly<{
+  favorite: readonly string[];
+  hidden: readonly string[];
+  muted: readonly string[];
+  /** 自分。空文字なら選んでいない */
+  self: string;
+}>;
 
 export type Backup = Readonly<{
   createdAt: Date;
   anniversaries: readonly Anniversary[];
+  /** アプリで追加した、連絡先にない人。名前と誕生日も入る */
+  localPeople: readonly LocalPerson[];
+  records: readonly YearRecord[];
   settings: Settings;
-  /** 連絡先の ID だけ。名前などは入れない */
+  /** ID だけ。連絡先の名前などは入れない */
   people: MarkedPeople;
 }>;
 
@@ -29,10 +41,12 @@ export class BackupError extends Error {
   }
 }
 
-export function formatBackup({ createdAt, anniversaries, settings, people }: Backup): string {
+export function formatBackup({ createdAt, anniversaries, localPeople, records, settings, people }: Backup): string {
   return JSON.stringify({
     app: 'annivell', version: FORMAT_VERSION, createdAt: createdAt.toISOString(),
-    anniversaries: anniversaries.map((event) => ({ ...event, date: formatDate(event.date) })),
+    anniversaries: anniversaries.map((event) => ({ ...event, date: formatDate(event.date), endDate: event.endDate && formatDate(event.endDate) })),
+    localPeople,
+    records: records.map((record) => ({ ...record, takenOn: record.takenOn && formatDate(record.takenOn) })),
     settings, people,
   }, null, 2);
 }
@@ -53,11 +67,18 @@ export function parseBackup(json: string): Backup {
   if (Number.isNaN(createdAt.getTime()) || !Array.isArray(events) || !isRecord(value['settings'])) throw new BackupError('broken');
   const anniversaries = events.map(parseAnniversary);
   if (new Set(anniversaries.map((e) => e.id)).size !== anniversaries.length) throw new BackupError('broken');
+  const localPeople = list(value['localPeople']).map(parseLocalPerson);
+  const records = list(value['records']).map(parseYearRecord);
+  if (new Set(localPeople.map((p) => p.id)).size !== localPeople.length) throw new BackupError('broken');
+  if (records.some((record, i) => records.findIndex((r) => sameRecord(r, record)) !== i)) throw new BackupError('broken');
   const people = isRecord(value['people']) ? value['people'] : {};
   return {
-    createdAt, anniversaries,
+    createdAt, anniversaries, localPeople, records,
     settings: parseSettings(JSON.stringify(value['settings'])),
-    people: { favorite: strings(people['favorite']), hidden: strings(people['hidden']), muted: strings(people['muted']) },
+    people: {
+      favorite: strings(people['favorite']), hidden: strings(people['hidden']), muted: strings(people['muted']),
+      self: typeof people['self'] === 'string' ? people['self'] : '',
+    },
   };
 }
 
@@ -66,23 +87,72 @@ function parseAnniversary(value: unknown): Anniversary {
   if (!isRecord(value)) throw new BackupError('broken');
   const { id, title, note, photo, units, recurrenceRules, milestoneRules, personId } = value;
   const date = parseDate(value['date']);
+  const endDate = parseOptionalDate(value['endDate']);
   const countStartMode = COUNT_START_MODES.find((mode) => mode === value['countStartMode']);
   if (
     typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id) || typeof title !== 'string' || typeof note !== 'string'
-    || typeof photo !== 'string' || !isPhotoName(photo) || !date || !countStartMode || !isRecord(units)
+    || typeof photo !== 'string' || !isPhotoName(photo) || !date || (endDate && compareDates(endDate, date) < 0) || !countStartMode || !isRecord(units)
     || !Array.isArray(recurrenceRules) || !recurrenceRules.every(isRecurrenceRule)
     || !Array.isArray(milestoneRules) || !milestoneRules.every(isMilestoneRule)
   ) throw new BackupError('broken');
   return {
-    id, title, note, date, countStartMode, recurrenceRules, milestoneRules, photo,
+    id, title, note, date, endDate, countStartMode, recurrenceRules, milestoneRules, photo,
     units: { years: units['years'] === true, months: units['months'] === true, weeks: units['weeks'] === true },
     photoFraming: value['photoFraming'] ? parseFraming(JSON.stringify(value['photoFraming'])) : null,
     background: parseBackground(value['background']),
     notify: value['notify'] !== false,
-    personId: typeof personId === 'string' ? personId : '',
+    personIds: typeof personId === 'string' && personId !== '' ? [personId] : [...new Set(strings(value['personIds']))],
+    countLabel: typeof value['countLabel'] === 'string' ? value['countLabel'] : '',
+    memorial: value['memorial'] === true,
     favorite: value['favorite'] === true,
     tags: normalizeTags(strings(value['tags'])),
   };
+}
+
+function parseLocalPerson(value: unknown): LocalPerson {
+  if (!isRecord(value) || !isRecord(value['birth'])) throw new BackupError('broken');
+  const { id, familyName, givenName, phoneticFamilyName, phoneticGivenName, nickname } = value;
+  const { year, month, day } = value['birth'];
+  const isNumber = (n: unknown): n is number => typeof n === 'number';
+  if (
+    typeof id !== 'string' || !isLocalPerson(id) || typeof familyName !== 'string' || typeof givenName !== 'string'
+    || typeof phoneticFamilyName !== 'string' || typeof phoneticGivenName !== 'string' || typeof nickname !== 'string'
+    || !(year === undefined || isNumber(year)) || !isNumber(month) || !isNumber(day)
+  ) throw new BackupError('broken');
+  const birth: BirthDate = { ...(year === undefined ? {} : { year }), month, day };
+  if (!isValidBirthDate(birth)) throw new BackupError('broken');
+  return { id, familyName, givenName, phoneticFamilyName, phoneticGivenName, nickname, birth };
+}
+
+function parseYearRecord(value: unknown): YearRecord {
+  if (!isRecord(value) || !isRecord(value['owner'])) throw new BackupError('broken');
+  const { id } = value['owner'];
+  const kind = RECORD_KINDS.find((k) => k === (value['owner'] as Record<string, unknown>)['kind']);
+  const { year, note, photo } = value;
+  if (
+    !kind || typeof id !== 'string' || typeof year !== 'number' || !Number.isInteger(year) || year < 1 || year > 9999
+    || typeof note !== 'string' || typeof photo !== 'string' || !isPhotoName(photo)
+  ) throw new BackupError('broken');
+  return {
+    owner: { kind, id }, year, note, photo,
+    photoFraming: value['photoFraming'] ? parseFraming(JSON.stringify(value['photoFraming'])) : null,
+    takenOn: parseOptionalDate(value['takenOn']),
+  };
+}
+
+/** なければ null。あるのに日付として読めなければ、壊れているとみなす。 */
+function parseOptionalDate(value: unknown): CivilDate | null {
+  if (value === undefined || value === null) return null;
+  const date = parseDate(value);
+  if (!date) throw new BackupError('broken');
+  return date;
+}
+
+/** 前の版にはない項目なので、なければ空とみなす。 */
+function list(value: unknown): readonly unknown[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new BackupError('broken');
+  return value;
 }
 
 /** 写真のフォルダーの外を指す名前や、一覧用の小さい写真と重なる名前は受け付けない。 */

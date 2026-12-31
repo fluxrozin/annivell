@@ -1,7 +1,7 @@
 import { TabStack } from '../../ui/TabStack.tsx';
 
 export default function AnniversariesLayout() {
-  return <TabStack modals={['edit', 'share']} />;
+  return <TabStack modals={['edit', 'record', 'share', 'person/edit']} />;
 }
 
 // 通知から詳細を直接開いたときも、一覧へ戻れるようにする。

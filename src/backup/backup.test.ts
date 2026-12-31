@@ -49,14 +49,19 @@ test('途中で切れた ZIP、1バイトでも変わった中身、ZIP でな�
 const event: Anniversary = {
   id: '0123456789abcdef0123456789abcdef', title: '架空の記念日', note: 'メモ\n2行目', date: civilDate(2015, 11, 20),
   countStartMode: 'oneBased', units: { years: true, months: false, weeks: true }, notify: false, photo: '1700000000000-abc123.jpg',
-  photoFraming: { aspect: 1.5, x: 0.4, y: 0.5, zoom: 2, rotation: -12.5 }, background: 'sky', personId: 'ABC:ABPerson',
+  photoFraming: { aspect: 1.5, x: 0.4, y: 0.5, zoom: 2, rotation: -12.5 }, background: 'sky', personIds: ['ABC:ABPerson', 'local:a'], endDate: civilDate(2020, 1, 1), countLabel: '続いた日', memorial: true,
   favorite: true, tags: ['家族', '旅行'], ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [777] }),
 };
 const backup: Backup = {
   createdAt: new Date('2026-12-31T00:00:00Z'),
-  anniversaries: [event, { ...event, id: 'f'.repeat(32), photo: '', photoFraming: null, background: null, personId: '', tags: [] }],
+  anniversaries: [event, { ...event, id: 'f'.repeat(32), photo: '', photoFraming: null, background: null, personIds: [], endDate: null, tags: [] }],
+  localPeople: [{ id: 'local:a', familyName: '架空', givenName: '花', phoneticFamilyName: '', phoneticGivenName: '', nickname: 'はなちゃん', birth: { month: 2, day: 29 } }, { id: 'local:b', familyName: '', givenName: 'B', phoneticFamilyName: '', phoneticGivenName: 'びー', nickname: '', birth: { year: 2000, month: 1, day: 1 } }],
+  records: [
+    { owner: { kind: 'person', id: 'local:a' }, year: 2025, note: '花束', photo: '', photoFraming: null, takenOn: null },
+    { owner: { kind: 'anniversary', id: event.id }, year: 2025, note: '', photo: 'b.jpg', photoFraming: event.photoFraming, takenOn: civilDate(2025, 11, 20) },
+  ],
   settings: { ...parseSettings(null), accentColor: 'blue', notifyMinutes: 450 },
-  people: { favorite: ['A'], hidden: ['B'], muted: [] },
+  people: { favorite: ['A'], hidden: ['B'], muted: [], self: 'local:a' },
 };
 
 test('バックアップの内容を、同じ形で読み戻せる', () => {
@@ -75,14 +80,36 @@ test('読めないバックアップは、理由を分けて断る', () => {
     return undefined;
   };
   const changed = (change: object) => problem(JSON.stringify({ ...saved, ...change }));
-  const withEvent = (change: object) => changed({ anniversaries: [{ ...event, date: '2015-11-20', ...change }] });
+  const withEvent = (change: object) => changed({ anniversaries: [{ ...event, date: '2015-11-20', endDate: null, ...change }] });
   assert.equal(problem('{"app":"other"}'), 'notBackup');
   assert.equal(problem('{'), 'broken');
-  assert.equal(changed({ version: 2 }), 'newer');
+  assert.equal(changed({ version: 3 }), 'newer');
   assert.equal(changed({ anniversaries: undefined }), 'broken');
   assert.equal(withEvent({}), undefined);
   for (const broken of [
-    { date: '2026-02-30' }, { id: '../x' }, { photo: '../annivell.db' }, { photo: 'small-a.jpg' }, { milestoneRules: [{}] }, { title: 1 },
+    { date: '2026-02-30' }, { id: '../x' }, { photo: '../annivell.db' }, { photo: 'small-a.jpg' }, { milestoneRules: [{}] }, { title: 1 }, { endDate: 'x' }, { endDate: '2015-11-19' },
   ]) assert.equal(withEvent(broken), 'broken', JSON.stringify(broken));
   assert.equal(changed({ anniversaries: [saved['anniversaries'], saved['anniversaries']].flatMap((a) => a as object[]) }), 'broken');
+});
+
+test('壊れた人物と記録も断る', () => {
+  const saved = JSON.parse(formatBackup(backup)) as { localPeople: object[]; records: object[] };
+  const [person, record] = [saved.localPeople[0]!, saved.records[1]!];
+  const rejects = (change: object) => assert.throws(() => parseBackup(JSON.stringify({ ...saved, ...change })), BackupError, JSON.stringify(change));
+  for (const broken of [{ id: 'ABC' }, { familyName: 1 }, { nickname: undefined }, { birth: { month: 2, day: 30 } }, { birth: { year: '2000', month: 1, day: 1 } }]) rejects({ localPeople: [{ ...person, ...broken }] });
+  rejects({ localPeople: [person, person] });
+  for (const broken of [{ year: 0 }, { year: 2025.5 }, { photo: '../x' }, { takenOn: '2025-02-30' }, { owner: { kind: 'x', id: 'a' } }]) rejects({ records: [{ ...record, ...broken }] });
+  rejects({ records: [record, record] });
+});
+
+test('版1のバックアップも読める。1人だけの関連付けを引き継ぐ', () => {
+  const { personIds: _, endDate: __, countLabel: ___, memorial: ____, ...old } = event;
+  const json = (personId: string) => JSON.stringify({
+    app: 'annivell', version: 1, createdAt: backup.createdAt.toISOString(), settings: {},
+    anniversaries: [{ ...old, date: '2015-11-20', personId }], people: { favorite: ['A'], hidden: [], muted: [] },
+  });
+  const read = parseBackup(json('ABC'));
+  assert.deepEqual(read.anniversaries, [{ ...event, personIds: ['ABC'], endDate: null, countLabel: '', memorial: false }]);
+  assert.deepEqual([read.localPeople, read.records, read.people], [[], [], { favorite: ['A'], hidden: [], muted: [], self: '' }]);
+  assert.deepEqual(parseBackup(json('')).anniversaries[0]!.personIds, []);
 });

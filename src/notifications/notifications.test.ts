@@ -13,7 +13,7 @@ const from = civilDate(2026, 12, 30);
 const person = (id: string, birth: BirthDate): Person =>
   ({ id, name: id, organization: undefined, phoneticName: undefined, nickname: undefined, birth });
 const event = (id: string, date: CivilDate, targets: Partial<TargetChoice> = {}, extra: Partial<Anniversary> = {}): Anniversary => ({
-  id, title: id, note: '', date, countStartMode: 'zeroBased', notify: true, photo: '', photoFraming: null, background: null, personId: '', favorite: false, tags: [],
+  id, title: id, note: '', date, endDate: null, countLabel: '', memorial: false, countStartMode: 'zeroBased', notify: true, photo: '', photoFraming: null, background: null, personIds: [], favorite: false, tags: [],
   units: { years: false, months: false, weeks: false },
   ...rulesFrom({ yearly: false, dayInterval: undefined, exactDays: [], ...targets }), ...extra,
 });
@@ -55,6 +55,18 @@ test('上限を超える分は、近い日を優先する', () => {
   assert.equal(result.length, MAX_SCHEDULED);
   assert.deepEqual(result[0]?.date, from);
   assert.deepEqual(result.at(-1)?.date, civilDate(2027, 3, 3));
+});
+
+test('予約しきれないときだけ、最後の3件でアプリを開くよう知らせる', () => {
+  const daily = { anniversaries: [event('daily', from, { dayInterval: 1 })], anniversaryLeadDays: [0] as const };
+  const reminded = (input: Partial<NoticePlanInput>) => plan(input).flatMap(({ refillSoon }, i) => (refillSoon ? [i] : []));
+  assert.deepEqual(reminded(daily), [61, 62, 63]);
+  assert.deepEqual(notify(daily).map(({ body }) => body.endsWith(`\n${STRINGS.ja.refillSoon}`)).lastIndexOf(false), 60);
+  assert.deepEqual(reminded({ people: [person('a', { month: 1, day: 1 })] }), []);
+  // ちょうど上限までなら、予約しきれている
+  const exact = (count: number) => ({ anniversaries: [event('x', from, { exactDays: Array.from({ length: count - 1 }, (_, i) => i + 1) })], anniversaryLeadDays: [0] as const });
+  assert.deepEqual([plan(exact(64)).length, reminded(exact(64))], [64, []]);
+  assert.deepEqual(reminded(exact(65)), [61, 62, 63]);
 });
 
 test('1件だけの通知は、名前と内容を書き、詳細を開く', () => {

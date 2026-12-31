@@ -21,6 +21,8 @@ export type MilestoneRule = Rule;
 
 export type EventSchedule = Readonly<{
   date: CivilDate;
+  /** 終わった日。この日より後の節目は来ない。null か省略なら続いている */
+  endDate?: CivilDate | null;
   countStartMode: CountStartMode;
   recurrenceRules: readonly RecurrenceRule[];
   milestoneRules: readonly MilestoneRule[];
@@ -90,7 +92,7 @@ function nextMilestone(
   return { kind: 'milestone', ruleId: rule.ruleId, amount, date, daysUntil: diffDays(today, date) };
 }
 
-/** 有効な規則ごとに次の到来日を1件ずつ、早い順に返す。今日の到来を含む。 */
+/** 有効な規則ごとに次の到来日を1件ずつ、早い順に返す。今日の到来を含み、同じ日数の節目は1件にまとめる。 */
 export function nextOccurrences(
   event: EventSchedule, today: CivilDate, policy: LeapDayPolicy = DEFAULT_LEAP_DAY_POLICY,
 ): Occurrence[] {
@@ -98,8 +100,21 @@ export function nextOccurrences(
   const daysUntil = diffDays(today, event.date);
   if (daysUntil >= 0) found.push({ kind: 'eventDate', date: event.date, daysUntil });
   for (const rule of event.recurrenceRules) if (rule.enabled) found.push(nextRecurrence(event, rule, today, policy));
-  for (const rule of event.milestoneRules) if (rule.enabled) found.push(nextMilestone(event, rule, today));
-  return found.filter((o) => o !== undefined).sort((a, b) => a.daysUntil - b.daysUntil);
+  // 「100日ごと」と「100日」のように、同じ日数になる規則は先のものだけを残す。
+  const amounts = new Set<number>();
+  for (const rule of event.milestoneRules) {
+    const next = rule.enabled ? nextMilestone(event, rule, today) : undefined;
+    if (next?.kind !== 'milestone' || amounts.has(next.amount)) continue;
+    amounts.add(next.amount);
+    found.push(next);
+  }
+  const { endDate } = event;
+  const occurrences = found.filter((o) => o !== undefined && !(endDate && compareDates(o.date, endDate) > 0)) as Occurrence[];
+  // 周年の日には「12か月」を重ねて出さない。
+  const isYear = (o: Occurrence) => o.kind === 'recurrence' && o.unit === 'year';
+  const years = new Set(occurrences.filter(isYear).map((o) => o.daysUntil));
+  return occurrences.filter((o) => !(o.kind === 'recurrence' && o.unit === 'month' && years.has(o.daysUntil)))
+    .sort((a, b) => a.daysUntil - b.daysUntil);
 }
 
 /** 近日一覧に出す最も近い対象日。なければ undefined（一覧に出さない）。 */

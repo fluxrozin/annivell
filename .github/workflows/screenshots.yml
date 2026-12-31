@@ -1,0 +1,77 @@
+# iOS シミュレータに架空の連絡先と記念日を入れ、README 用のスクリーンショットを撮る。
+# 結果は成果物として出すだけで、リポジトリは変えない。macOS ランナーを使うので、手動実行に限る。
+name: Screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      appearance:
+        description: 外観
+        type: choice
+        options: [light, dark]
+        default: light
+  push: # 調整中だけ
+    branches: [screenshots]
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      TZ: Asia/Tokyo
+      APPEARANCE: ${{ inputs.appearance || 'light' }}
+      MAESTRO_VERSION: 2.14.0
+      MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+      MAESTRO_CLI_NO_ANALYTICS: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # アプリの中身が同じなら、前にビルドしたものを使い、撮影だけをやり直す。
+      - uses: actions/cache/restore@v6
+        id: app
+        with:
+          path: Annivell.app
+          key: simulator-app-1-${{ hashFiles('package-lock.json', 'app.json', 'tsconfig.json', 'src/**', 'modules/**', 'assets/**', 'locales/**') }}
+      - name: Build for the simulator
+        if: steps.app.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install)
+          xcodebuild build \
+            -workspace ios/Annivell.xcworkspace \
+            -scheme Annivell \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            ARCHS=arm64 \
+            > xcodebuild.log 2>&1 || { grep -E 'error:' xcodebuild.log; tail -30 xcodebuild.log; exit 1; }
+          cp -R build/Build/Products/Release-iphonesimulator/Annivell.app .
+      - uses: actions/cache/save@v6
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: Annivell.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Take screenshots
+        run: |
+          sudo systemsetup -settimezone "$TZ" > /dev/null # シミュレータは Mac の時刻帯に従う
+          scripts/screenshots/take.sh Annivell.app screenshots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: warn
+          retention-days: 7

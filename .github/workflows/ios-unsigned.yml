@@ -55,6 +55,17 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             > xcodebuild.log 2>&1 || { grep -E 'error:' xcodebuild.log; tail -30 xcodebuild.log; exit 1; }
+      # 署名なしのままだと、共有の領域 (App Group) を使う宣言が IPA に残らず、Sideloadly が付けられない。
+      # 証明書の要らない仮の署名で宣言を入れる。本物の署名は Sideloadly が付け直す。
+      - name: Embed entitlements
+        run: |
+          APP="build/Build/Products/$CONFIGURATION-iphoneos/Annivell.app"
+          find "$APP" \( -name '*.framework' -o -name '*.dylib' \) -prune -exec codesign --force --sign - {} \;
+          codesign --force --sign - --entitlements ios/.targets/AnnivellWidget/generated.entitlements "$APP/PlugIns/AnnivellWidget.appex"
+          codesign --force --sign - --entitlements ios/Annivell/Annivell.entitlements "$APP"
+          for bundle in "$APP" "$APP/PlugIns/AnnivellWidget.appex"; do
+            codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q 'group.com.annivell.app'
+          done
       - name: Package IPA
         run: |
           mkdir Payload

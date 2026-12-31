@@ -1,0 +1,12 @@
+const GROUPS = 'com.apple.security.application-groups';
+
+/** @type {import('@bacons/apple-targets/app.plugin').ConfigFunction} */
+module.exports = (config) => ({
+  type: 'widget',
+  name: 'AnnivellWidget',
+  displayName: 'Annivell',
+  bundleIdentifier: '.widget',
+  deploymentTarget: '17.0',
+  frameworks: ['SwiftUI', 'WidgetKit'],
+  entitlements: { [GROUPS]: config.ios.entitlements[GROUPS] },
+});

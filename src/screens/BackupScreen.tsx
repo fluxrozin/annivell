@@ -6,6 +6,7 @@ import { Alert, ScrollView, Share, StyleSheet } from 'react-native';
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { createBackup, discardOpened, openBackup, pickBackup, type OpenedBackup } from '../backup/files.ts';
 import { BackupError } from '../backup/format.ts';
+import { useReplaceData } from '../backup/useReplaceData.ts';
 import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { localToday } from '../domain/date/index.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
@@ -20,11 +21,12 @@ type Busy = Readonly<{ task: 'create' | 'open'; done: number; total: number }>;
 export function BackupScreen() {
   const theme = useTheme();
   const { space } = useTextScale();
-  const { settings, replace: replaceSettings, i18n } = useSettings();
+  const { settings, i18n } = useSettings();
   const { s } = i18n;
   const { anniversaries, restore } = useAnniversaries();
-  const { favoritePeople, hiddenPeople, replaceMarkedPeople } = useMarkedPeople();
-  const { mutedPeople, replaceMutedPeople } = useNotifications();
+  const { favoritePeople, hiddenPeople } = useMarkedPeople();
+  const { mutedPeople } = useNotifications();
+  const replaceData = useReplaceData();
   const [busy, setBusy] = useState<Busy>();
   const [opened, setOpened] = useState<OpenedBackup>();
   const shown = useRef(true);
@@ -91,20 +93,10 @@ export function BackupScreen() {
     {
       text: s.replace, style: 'destructive',
       onPress: () => {
-        if (!restore(backup.anniversaries, photos, true)) {
-          Alert.alert(s.restoreFailed, s.restoreFailedBody);
-          return;
-        }
-        // 設定は記念日と保存場所が違い、まとめて元に戻せない。記念日が戻ってから書き、失敗したら知らせる。
-        try {
-          replaceMarkedPeople(backup.people.favorite, backup.people.hidden);
-          replaceMutedPeople(backup.people.muted);
-          replaceSettings(backup.settings);
-        } catch {
-          finish(s.settingsNotRestored, s.settingsNotRestoredBody);
-          return;
-        }
-        finish(s.restored);
+        const result = replaceData(backup, photos);
+        if (result === 'done') finish(s.restored);
+        else if (result === 'partial') finish(s.settingsNotRestored, s.settingsNotRestoredBody);
+        else Alert.alert(s.restoreFailed, s.restoreFailedBody);
       },
     },
   ]);

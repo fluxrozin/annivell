@@ -2,7 +2,7 @@
 
 連絡先の誕生日と、自分で登録した記念日を管理する iPhone アプリ。要件と設計方針の正本はハンドオフ文書で、リポジトリには含めず手元で管理する。
 
-M3（初期実用版）は完了。毎月のくり返し、記念日ごとのテーマカラーと表示文言は見送った。次は M4（リリース準備）。
+M3（初期実用版）は完了。毎月のくり返し、記念日ごとのテーマカラーと表示文言は見送った。M4（リリース準備）は、バックアップと復元、全データの削除、アプリ情報まで実装した。残りは、性能などの実機での確認と、公開するかどうかの決定。
 
 ## 構成
 
@@ -46,11 +46,12 @@ npm test
 | BD-01〜09 | `domain/people/lists.ts`、`screens/BirthdaysScreen.tsx` | 「N日以内」は今日とN日後の両端を含む。お気に入りでの絞り込みと、一覧に出さない人の設定を含む |
 | BT-01〜06 | `domain/people/lists.ts`、`screens/BirthdatesScreen.tsx` | 絞り込みは年代別 |
 | PERSON-01〜08 | `screens/PersonScreen.tsx`、`screens/PersonItemsScreen.tsx`、`contacts/useContactMethods.ts` | 星座は一般的な月日の区切り、十干と干支（十二支）は西暦の年。次の節目は100日、500日、その後は1,000日ごと。長寿のお祝いは満年齢で数え、迎える1年前からその年齢でいる間だけ出す。誕生石は、日本語では2021年改訂の一覧、英語では Jewelers of America の一覧。季節（二十四節気と七十二候）は、太陽の位置から日本時間で計算し、名前と読みは国立天文台の暦Wikiに合わせる。月相も日本時間で計算し、新月・上弦・満月・下弦は、その瞬間を含む日だけに出す。和暦・数え年・長寿のお祝い・季節は日本語で表示しているときだけ出し、和暦（年と和風月名）は1873年より前は出さない。連絡先はアプリから書き換えず、iOS の連絡先の画面で編集する |
-| AN-01〜09 | `domain/anniversaries/`、`anniversaries/repository.ts`、`screens/Anniversar*Screen.tsx` | 一覧は経過日数と近日の2つ。メモ（AN-11）も含む |
-| AN-10 | `anniversaries/photos.ts`、`ui/PhotoAnniversary.tsx`、`screens/AnniversaryShareScreen.tsx` | 写真は1件に1枚。記念画像の共有を含む。テーマカラーと表示文言は見送り |
+| AN-01〜09 | `domain/anniversaries/`、`anniversaries/repository.ts`、`screens/Anniversar*Screen.tsx` | 一覧は経過日数と近日の2つ |
+| AN-10 | `anniversaries/photos.ts`、`ui/PhotoAnniversary.tsx`、`screens/AnniversaryShareScreen.tsx` | 写真は1件に1枚。メモと記念画像の共有を含む。テーマカラーと表示文言は見送り |
 | AN-12 | `ui/PersonPicker.tsx`、`contacts/useLinkedPerson.ts`、`anniversaries/repository.ts` | 記念日1件に1人まで。誕生日のない連絡先も選べる |
 | AN-13 | `domain/anniversaries/tags.ts`、`ui/TagPicker.tsx`、`screens/AnniversariesScreen.tsx` | お気に入り、タグ、人物で絞り込む。イベント種別はタグで代える |
-| NOT-01〜08、11 | `domain/notifications/`、`notifications/`、`screens/NotificationSettingsScreen.tsx` | 誕生日と記念日で別々に、7日前・前日・当日から選ぶ。個別の設定はオンとオフだけ |
+| AN-11、NOT-01〜08、11 | `domain/notifications/`、`notifications/`、`screens/NotificationSettingsScreen.tsx` | 誕生日と記念日で別々に、7日前・前日・当日から選ぶ。個別の設定はオンとオフだけ |
+| 12.3 データ管理 | `backup/`、`screens/BackupScreen.tsx`、`screens/SettingsScreen.tsx`、`screens/AboutScreen.tsx` | バックアップと復元、全データの削除、バージョンとプライバシーの説明 |
 | I18N-01〜07 | `i18n/` | 表示言語は、iPhone の設定に合わせる・日本語・English |
 
 旧暦などグレゴリオ暦以外の誕生日しかない連絡先は、変換せずに件数だけを知らせる。生年が1604年の場合は、生年なしを表す仮の年とみなして生年不明にする。
@@ -61,6 +62,7 @@ npm test
 - 連絡先は ID だけを入れる。別の iPhone では ID が合わないことがあり、その場合も記念日は残る。
 - 読み込むときは、写真も含めて全体を検査してから、足すか置き換えるかを選ぶ。1か所でも壊れていれば何も変えない。
 - 記念日はまとめて書き込み、失敗したら元のまま。設定と人物の印は保存場所が別なので最後に書き、失敗したら知らせる。
+- 全データの削除は、空の内容への置き換えとして行う（`useReplaceData.ts`）。アプリ内に残っている共有用のバックアップも消す。連絡先の許可と、外に保存したバックアップはそのまま。
 - 形を変えるときは `format.ts` の `FORMAT_VERSION` を増やし、古い版も読めるようにする。PC で圧縮し直した ZIP は読めない。
 
 ### 記念日のデータ
@@ -155,6 +157,8 @@ npm test
 | バックアップから足す | 記念日を1件消してから読み込むと、「今はない記念日」が1件になる。足すと写真、タグ、人物も戻り、ほかの記念日と設定は変わらない |
 | バックアップで置き換える | 確認が出て、記念日、写真、設定、お気に入り、非表示、通知オフがファイルの内容になる。再起動後も残る |
 | 違うファイルを読み込む | ほかの ZIP や壊れたファイルは理由を出して断り、今のデータは変わらない |
+| すべてのデータを削除 | 件数の入った確認が出る。消すと記念日、写真、設定、お気に入り、非表示がなくなり、表示言語と外観も初期値に戻る。通知の予約も消える。連絡先は変わらない。再起動後も空のまま |
+| このアプリについて | バージョンが出る。プライバシーの説明が、日本語と英語のどちらでも読める |
 | ダークモード、大きい文字 | 文字が読め、値が切れない |
 | VoiceOver | 1行が「名前、日付、残り日数、年齢」と読まれる |
 

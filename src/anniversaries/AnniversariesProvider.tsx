@@ -14,8 +14,8 @@ type Value = Readonly<{
   /** 保存・削除できなければ false。一覧は元のまま残る。 */
   save: (content: AnniversaryContent, id?: string) => boolean;
   remove: (id: string) => boolean;
-  /** バックアップから戻す。photos は、取り出した写真のあるフォルダー */
-  restore: (events: readonly Anniversary[], photos: Directory, replaceAll: boolean) => boolean;
+  /** まとめて書き込む。photos は、バックアップから取り出した写真のあるフォルダー */
+  restore: (events: readonly Anniversary[], photos: Directory | undefined, replaceAll: boolean) => boolean;
 }>;
 
 const AnniversariesContext = createContext<Value | undefined>(undefined);
@@ -59,7 +59,7 @@ export function AnniversariesProvider({ children }: { children: ReactNode }) {
     save: (content, id) => change((repository) => repository.save(content, id)),
     remove: (id) => change((repository) => repository.remove(id)),
     restore: (events, photos, replaceAll) => change((repository) => {
-      adoptPhotos(photos, events.map((e) => e.photo));
+      if (photos) adoptPhotos(photos, events.map((e) => e.photo));
       repository.restore(events, replaceAll);
     }),
   }), [anniversaries, change]);

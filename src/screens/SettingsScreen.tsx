@@ -1,6 +1,9 @@
 import { Stack, useRouter } from 'expo-router';
-import { Linking, ScrollView, StyleSheet } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet } from 'react-native';
 
+import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
+import { discardBackups } from '../backup/files.ts';
+import { EMPTY_CONTENT, useReplaceData } from '../backup/useReplaceData.ts';
 import { useContacts, type ContactsState } from '../contacts/ContactsProvider.tsx';
 import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import type { LanguageMode } from '../i18n/i18n.ts';
@@ -19,6 +22,24 @@ export function SettingsScreen() {
   const { settings, update, i18n: { s } } = useSettings();
   const { contacts, requestAccess } = useContacts();
   const { hidden } = useListedPeople();
+  const { anniversaries } = useAnniversaries();
+  const replaceData = useReplaceData();
+  const onErase = () => Alert.alert(s.eraseTitle, s.eraseBody(anniversaries.status === 'ready' ? anniversaries.events.length + anniversaries.unreadableCount : 0), [
+    { text: s.cancel, style: 'cancel' },
+    {
+      text: s.erase, style: 'destructive',
+      onPress: () => {
+        const result = replaceData(EMPTY_CONTENT);
+        if (result === 'failed') {
+          Alert.alert(s.deleteFailed, s.eraseFailedBody);
+          return;
+        }
+        discardBackups();
+        if (result === 'done') Alert.alert(s.erased);
+        else Alert.alert(s.settingsNotErased, s.settingsNotErasedBody);
+      },
+    },
+  ]);
   // 言語名は、読めない言語を選んでしまっても戻せるように、それぞれの言語で書く。
   const languages: [LanguageMode, string][] = [['system', s.followDevice], ['ja', '日本語'], ['en', 'English']];
   const appearances: [Appearance, string][] = [['system', s.followDevice], ['light', s.light], ['dark', s.dark]];
@@ -63,8 +84,6 @@ export function SettingsScreen() {
           />
         </Group>
 
-        <Group><NavigationRow label={s.backup} onPress={() => router.push('/settings/backup')} /></Group>
-
         <Group title={s.leapDay}>
           <ChoiceRow label={s.leapDayFeb28} selected={settings.leapDayPolicy === 'feb28'} onPress={() => update({ leapDayPolicy: 'feb28' })} />
           <ChoiceRow label={s.leapDayMar1} selected={settings.leapDayPolicy === 'mar1'} onPress={() => update({ leapDayPolicy: 'mar1' })} />
@@ -78,6 +97,13 @@ export function SettingsScreen() {
             // 実機で空白の画面になる: https://github.com/expo/expo/issues/46977
             : <LinkRow label={s.openSettings} onPress={() => void Linking.openSettings()} />}
         </Group>
+
+        <Group title={s.data} footer={s.eraseNote}>
+          <NavigationRow label={s.backup} onPress={() => router.push('/settings/backup')} />
+          <LinkRow destructive label={s.eraseAll} onPress={onErase} />
+        </Group>
+
+        <Group><NavigationRow label={s.about} onPress={() => router.push('/settings/about')} /></Group>
       </ScrollView>
       <Stack.Screen options={{ title: s.settings }} />
     </>

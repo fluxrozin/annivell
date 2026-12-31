@@ -88,6 +88,12 @@ export async function openBackup(file: File, onProgress: Progress): Promise<Open
 
 export const discardOpened = (): void => remove(openedPhotos());
 
+/** 共有のために作り、アプリ内に残っている分も消す。 */
+export function discardBackups(): void {
+  remove(exportFolder());
+  discardOpened();
+}
+
 function emptied(folder: Directory): Directory {
   if (folder.exists) folder.delete();
   folder.create({ intermediates: true });

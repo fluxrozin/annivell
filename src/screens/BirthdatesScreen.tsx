@@ -10,6 +10,7 @@ import { MenuButton } from '../ui/MenuButton.tsx';
 import { PeopleList } from '../ui/PeopleList.tsx';
 import { PersonRow } from '../ui/PersonRow.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
+import { useListTabs } from '../ui/useListTabs.tsx';
 import { usePersonMenu } from '../ui/usePersonMenu.ts';
 
 export function BirthdatesScreen() {
@@ -25,10 +26,11 @@ export function BirthdatesScreen() {
   const { favoritePeople } = useMarkedPeople();
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { listed } = useListedPeople();
+  const { inList, tabs } = useListTabs(listed);
   const ready = contacts.status === 'ready';
   const shown = useMemo(
-    () => (favoritesOnly ? listed.filter((p) => favoritePeople.has(p.id)) : listed),
-    [listed, favoritesOnly, favoritePeople],
+    () => (favoritesOnly ? inList.filter((p) => favoritePeople.has(p.id)) : inList),
+    [inList, favoritesOnly, favoritePeople],
   );
 
   const decades = useMemo(() => birthDecades(listed, yearKind), [listed, yearKind]);
@@ -50,6 +52,7 @@ export function BirthdatesScreen() {
     <>
       <PeopleList
         sections={sections}
+        header={tabs}
         renderItem={({ person, age }) => (
           <PersonRow
             person={person}

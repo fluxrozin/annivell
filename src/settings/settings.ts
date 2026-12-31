@@ -29,6 +29,8 @@ export type Settings = Readonly<{
   appearance: Appearance;
   accentColor: Accent;
   showContactPhotos: boolean;
+  /** 誕生日と生年月日の一覧の上に、連絡先のリストのタブを出す */
+  showContactLists: boolean;
   /** ニックネームの登録があれば、氏名の代わりに出す */
   preferNickname: boolean;
   /** ここから11個は、人物の画面に出す項目。和暦、数え年、長寿のお祝い、季節は日本語で表示しているときだけ */
@@ -71,6 +73,7 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   appearance: APPEARANCES,
   accentColor: ACCENTS,
   showContactPhotos: [true, false],
+  showContactLists: [true, false],
   preferNickname: [false, true],
   showJapaneseYear: [true, false],
   showTraditionalAge: [true, false],

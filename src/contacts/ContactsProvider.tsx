@@ -1,10 +1,11 @@
 import {
-  addContactsChangeListener, Contact, ContactField, getPermissionsAsync, requestPermissionsAsync,
+  addContactsChangeListener, Contact, ContactField, getPermissionsAsync, Group, requestPermissionsAsync,
 } from 'expo-contacts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import { compareDates, localToday, type CivilDate } from '../domain/date/index.ts';
+import { toLists, type ContactList } from './lists.ts';
 import { clearPhotoCache } from './photos.ts';
 import { toPeople, type LoadedPeople } from './toPeople.ts';
 
@@ -15,7 +16,7 @@ const FIELDS = [
 
 export type ContactsState =
   | Readonly<{ status: 'loading' | 'undetermined' | 'denied' | 'error' }>
-  | Readonly<{ status: 'ready'; limited: boolean }> & LoadedPeople;
+  | Readonly<{ status: 'ready'; limited: boolean; lists: readonly ContactList[] }> & LoadedPeople;
 
 type Value = Readonly<{
   contacts: ContactsState;
@@ -25,6 +26,19 @@ type Value = Readonly<{
 }>;
 
 const ContactsContext = createContext<Value | undefined>(undefined);
+
+/** リストは絞り込みに使うだけなので、読めなければ、ないものとして一覧を出す。 */
+async function loadLists(): Promise<readonly ContactList[]> {
+  try {
+    const groups = await Group.getAll();
+    return toLists(await Promise.all(groups.map(async (group) => {
+      const [name, contacts] = await Promise.all([group.getName(), group.getContacts()]);
+      return { name, members: contacts.map(({ id }) => id) };
+    })));
+  } catch {
+    return [];
+  }
+}
 
 /** 連絡先は保存せず、起動・復帰・変更のたびに読み直す。今日の日付も同じ時点で更新する。 */
 export function ContactsProvider({ children }: { children: ReactNode }) {
@@ -38,8 +52,8 @@ export function ContactsProvider({ children }: { children: ReactNode }) {
     try {
       const permission = await getPermissionsAsync();
       if (permission.granted) {
-        const loaded = toPeople(await Contact.getAllDetails(FIELDS));
-        next = { status: 'ready', limited: permission.accessPrivileges === 'limited', ...loaded };
+        const [details, lists] = await Promise.all([Contact.getAllDetails(FIELDS), loadLists()]);
+        next = { status: 'ready', limited: permission.accessPrivileges === 'limited', lists, ...toPeople(details) };
       } else {
         next = { status: permission.canAskAgain ? 'undetermined' : 'denied' };
       }

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { leadDaysOf, parseSettings, toggleLeadDays } from './settings.ts';
 
 const defaults = {
-  languageMode: 'system', appearance: 'system', accentColor: 'green', showContactPhotos: true, preferNickname: false, leapDayPolicy: 'feb28',
+  languageMode: 'system', appearance: 'system', accentColor: 'green', showContactPhotos: true, showContactLists: true, preferNickname: false, leapDayPolicy: 'feb28',
   showJapaneseYear: true, showTraditionalAge: true, showNextMilestone: true, showLongevity: true, showBirthstone: true, showSeason: true, showMoon: true,
   showZodiac: true, showChineseZodiac: true, showDaysSinceBirth: true, showContactMethods: true,
   birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc', birthdateYearKind: 'calendar',

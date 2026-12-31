@@ -10,10 +10,11 @@ import { SectionedList, type Section } from './SectionedList.tsx';
 type Props<Item> = Readonly<{
   sections: readonly Section<Item>[];
   renderItem: (item: Item) => ReactElement;
+  header?: ReactElement | undefined;
 }>;
 
 /** 権限がない・誕生日がない・検索結果がない、を区別して表示する人物一覧。 */
-export function PeopleList<Item extends { person: Person }>({ sections, renderItem }: Props<Item>) {
+export function PeopleList<Item extends { person: Person }>({ sections, renderItem, header }: Props<Item>) {
   const { contacts } = useContacts();
   const { hidden } = useListedPeople();
   const { s } = useSettings().i18n;
@@ -31,6 +32,7 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
       sections={sections}
       keyOf={(item) => item.person.id}
       renderItem={renderItem}
+      header={header}
       // 探している人がいない理由が、許可の範囲や一覧に出さない設定かもしれないときだけ知らせる。
       empty={{ ...empty, note: [limited && s.limitedNote, hidden.length > 0 && s.hiddenNote(hidden.length)].filter(Boolean).join('\n\n') || undefined }}
       footer={unsupportedCount > 0 ? s.unsupported(unsupportedCount) : undefined}

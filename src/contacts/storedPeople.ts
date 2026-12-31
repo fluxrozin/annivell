@@ -12,7 +12,9 @@ function load(key: string): ReadonlySet<string> {
 }
 
 /** 通知しない人やお気に入りなど、印を付けた人の集まり。連絡先の ID だけをアプリ内に保存する。 */
-export function useStoredPeople(key: string): readonly [ReadonlySet<string>, (id: string, on: boolean) => void] {
+export function useStoredPeople(key: string): readonly [
+  people: ReadonlySet<string>, mark: (id: string, on: boolean) => void, replace: (ids: readonly string[]) => void,
+] {
   const [people, setPeople] = useState(() => load(key));
   const mark = useCallback((id: string, on: boolean) => {
     setPeople((current) => {
@@ -24,5 +26,10 @@ export function useStoredPeople(key: string): readonly [ReadonlySet<string>, (id
       return next;
     });
   }, [key]);
-  return [people, mark];
+  /** すべて入れ替える。保存できなければ例外を投げ、元のまま残す。 */
+  const replace = useCallback((ids: readonly string[]) => {
+    Storage.setItemSync(key, JSON.stringify(ids));
+    setPeople(new Set(ids));
+  }, [key]);
+  return [people, mark, replace];
 }

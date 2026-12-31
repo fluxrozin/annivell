@@ -1,8 +1,9 @@
+import type { Directory } from 'expo-file-system';
 import { openDatabaseSync } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import type { AnniversaryContent } from '../domain/anniversaries/index.ts';
-import { deleteUnusedPhotos } from './photos.ts';
+import type { Anniversary, AnniversaryContent } from '../domain/anniversaries/index.ts';
+import { adoptPhotos, deleteUnusedPhotos } from './photos.ts';
 import { createRepository, type AnniversaryRepository, type Loaded } from './repository.ts';
 
 type State = Readonly<{ status: 'error' }> | (Readonly<{ status: 'ready'; repository: AnniversaryRepository }> & Loaded);
@@ -13,6 +14,8 @@ type Value = Readonly<{
   /** 保存・削除できなければ false。一覧は元のまま残る。 */
   save: (content: AnniversaryContent, id?: string) => boolean;
   remove: (id: string) => boolean;
+  /** バックアップから戻す。photos は、取り出した写真のあるフォルダー */
+  restore: (events: readonly Anniversary[], photos: Directory, replaceAll: boolean) => boolean;
 }>;
 
 const AnniversariesContext = createContext<Value | undefined>(undefined);
@@ -55,6 +58,10 @@ export function AnniversariesProvider({ children }: { children: ReactNode }) {
     retry: () => setAnniversaries(open()),
     save: (content, id) => change((repository) => repository.save(content, id)),
     remove: (id) => change((repository) => repository.remove(id)),
+    restore: (events, photos, replaceAll) => change((repository) => {
+      adoptPhotos(photos, events.map((e) => e.photo));
+      repository.restore(events, replaceAll);
+    }),
   }), [anniversaries, change]);
   return <AnniversariesContext value={value}>{children}</AnniversariesContext>;
 }

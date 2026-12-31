@@ -43,6 +43,20 @@ test('編集は同じ記念日を書き換え、作成日時は残す。削除�
   assert.deepEqual(repository.load().events.map((e) => e.id), [other]);
 });
 
+test('まとめて戻すと順番が残り、失敗したら元のまま。入れ替えでは今の記念日が消える', () => {
+  const db = memory();
+  const repository = createRepository(db, () => 1);
+  const kept = repository.save({ ...content, title: '今ある日' });
+  const events = ['c', 'a', 'b'].map((c) => ({ ...content, id: c.repeat(32), title: c }));
+  assert.throws(() => repository.restore([...events, { ...content, id: 'd', title: null as unknown as string }], true));
+  assert.deepEqual(repository.load().events.map((e) => e.id), [kept]);
+  repository.restore(events, false);
+  assert.equal(repository.load().events.length, 4);
+  repository.restore(events, true);
+  assert.deepEqual(repository.load(), { events, unreadableCount: 0 });
+  assert.equal(db.all('SELECT * FROM anniversary_tags').length, 6);
+});
+
 test('読み取れない行は消さずに残し、件数で知らせる', () => {
   const db = memory();
   const repository = createRepository(db);

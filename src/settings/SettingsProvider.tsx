@@ -8,7 +8,13 @@ import { parseSettings, type Settings } from './settings.ts';
 
 const STORAGE_KEY = 'settings';
 
-type Value = Readonly<{ settings: Settings; update: (change: Partial<Settings>) => void; i18n: I18n }>;
+type Value = Readonly<{
+  settings: Settings;
+  update: (change: Partial<Settings>) => void;
+  /** バックアップの内容に入れ替える。保存できなければ例外を投げ、元のまま残す */
+  replace: (settings: Settings) => void;
+  i18n: I18n;
+}>;
 
 const SettingsContext = createContext<Value | undefined>(undefined);
 
@@ -42,13 +48,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const replace = useCallback((next: Settings) => {
+    Storage.setItemSync(STORAGE_KEY, JSON.stringify(next));
+    setSettings(next);
+  }, []);
+
   useEffect(() => applyAppearance(settings.appearance), [settings.appearance]);
 
   const i18n = useMemo(
     () => createI18n(settings.languageMode, locales.map((l) => l.languageTag)),
     [settings.languageMode, locales],
   );
-  const value = useMemo(() => ({ settings, update, i18n }), [settings, update, i18n]);
+  const value = useMemo(() => ({ settings, update, replace, i18n }), [settings, update, replace, i18n]);
   return <SettingsContext value={value}>{children}</SettingsContext>;
 }
 

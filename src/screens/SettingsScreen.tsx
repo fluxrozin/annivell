@@ -63,6 +63,8 @@ export function SettingsScreen() {
           />
         </Group>
 
+        <Group><NavigationRow label={s.backup} onPress={() => router.push('/settings/backup')} /></Group>
+
         <Group title={s.leapDay}>
           <ChoiceRow label={s.leapDayFeb28} selected={settings.leapDayPolicy === 'feb28'} onPress={() => update({ leapDayPolicy: 'feb28' })} />
           <ChoiceRow label={s.leapDayMar1} selected={settings.leapDayPolicy === 'mar1'} onPress={() => update({ leapDayPolicy: 'mar1' })} />

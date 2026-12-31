@@ -66,10 +66,38 @@ export type AnniversaryRepository = Readonly<{
   /** id がなければ新しく作る。保存後の id を返す。 */
   save: (content: AnniversaryContent, id?: string) => string;
   remove: (id: string) => void;
+  /** まとめて書き込む。1件でも失敗したら、すべて元のまま。replaceAll なら、今ある記念日をすべて消してから入れる。 */
+  restore: (events: readonly Anniversary[], replaceAll: boolean) => void;
 }>;
 
 export function createRepository(db: Database, now: () => number = Date.now): AnniversaryRepository {
   migrate(db);
+  const write = (id: string, content: AnniversaryContent, time: number) => {
+    db.run(
+      `INSERT INTO anniversaries (id, title, note, date, count_start_mode, show_years, show_months, show_weeks,
+         recurrence_rules, milestone_rules, notify, photo, photo_framing, background, favorite, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET
+         title = excluded.title, note = excluded.note, date = excluded.date,
+         count_start_mode = excluded.count_start_mode,
+         show_years = excluded.show_years, show_months = excluded.show_months, show_weeks = excluded.show_weeks,
+         recurrence_rules = excluded.recurrence_rules, milestone_rules = excluded.milestone_rules,
+         notify = excluded.notify, photo = excluded.photo, photo_framing = excluded.photo_framing,
+         background = excluded.background, favorite = excluded.favorite,
+         updated_at = excluded.updated_at`,
+      [
+        id, content.title, content.note, formatDate(content.date), content.countStartMode,
+        Number(content.units.years), Number(content.units.months), Number(content.units.weeks),
+        JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules),
+        Number(content.notify), content.photo, content.photoFraming ? JSON.stringify(content.photoFraming) : '',
+        content.background ?? '', Number(content.favorite), time, time,
+      ],
+    );
+    db.run('DELETE FROM anniversary_contacts WHERE anniversary_id = ?', [id]);
+    if (content.personId !== '') db.run('INSERT INTO anniversary_contacts (anniversary_id, contact_id) VALUES (?, ?)', [id, content.personId]);
+    db.run('DELETE FROM anniversary_tags WHERE anniversary_id = ?', [id]);
+    for (const tag of content.tags) db.run('INSERT INTO anniversary_tags (anniversary_id, name) VALUES (?, ?)', [id, tag]);
+  };
   return {
     load() {
       const rows = db.all(`SELECT *, (SELECT contact_id FROM anniversary_contacts WHERE anniversary_id = anniversaries.id LIMIT 1) AS contact_id
@@ -84,32 +112,7 @@ export function createRepository(db: Database, now: () => number = Date.now): An
     photos: () => db.all("SELECT photo FROM anniversaries WHERE photo <> ''").map((row) => String(row['photo'])),
     save(content, id = newId(db)) {
       const time = now();
-      transaction(db, () => {
-        db.run(
-          `INSERT INTO anniversaries (id, title, note, date, count_start_mode, show_years, show_months, show_weeks,
-             recurrence_rules, milestone_rules, notify, photo, photo_framing, background, favorite, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT (id) DO UPDATE SET
-             title = excluded.title, note = excluded.note, date = excluded.date,
-             count_start_mode = excluded.count_start_mode,
-             show_years = excluded.show_years, show_months = excluded.show_months, show_weeks = excluded.show_weeks,
-             recurrence_rules = excluded.recurrence_rules, milestone_rules = excluded.milestone_rules,
-             notify = excluded.notify, photo = excluded.photo, photo_framing = excluded.photo_framing,
-             background = excluded.background, favorite = excluded.favorite,
-             updated_at = excluded.updated_at`,
-          [
-            id, content.title, content.note, formatDate(content.date), content.countStartMode,
-            Number(content.units.years), Number(content.units.months), Number(content.units.weeks),
-            JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules),
-            Number(content.notify), content.photo, content.photoFraming ? JSON.stringify(content.photoFraming) : '',
-            content.background ?? '', Number(content.favorite), time, time,
-          ],
-        );
-        db.run('DELETE FROM anniversary_contacts WHERE anniversary_id = ?', [id]);
-        if (content.personId !== '') db.run('INSERT INTO anniversary_contacts (anniversary_id, contact_id) VALUES (?, ?)', [id, content.personId]);
-        db.run('DELETE FROM anniversary_tags WHERE anniversary_id = ?', [id]);
-        for (const tag of content.tags) db.run('INSERT INTO anniversary_tags (anniversary_id, name) VALUES (?, ?)', [id, tag]);
-      });
+      transaction(db, () => write(id, content, time));
       return id;
     },
     remove(id) {
@@ -117,6 +120,13 @@ export function createRepository(db: Database, now: () => number = Date.now): An
         db.run('DELETE FROM anniversary_contacts WHERE anniversary_id = ?', [id]);
         db.run('DELETE FROM anniversary_tags WHERE anniversary_id = ?', [id]);
         db.run('DELETE FROM anniversaries WHERE id = ?', [id]);
+      });
+    },
+    restore(events, replaceAll) {
+      const time = now();
+      transaction(db, () => {
+        if (replaceAll) for (const table of ['anniversary_contacts', 'anniversary_tags', 'anniversaries']) db.run(`DELETE FROM ${table}`, []);
+        events.forEach(({ id, ...content }, i) => write(id, content, time + i)); // 作成順に並べるので、順番が残るようにずらす
       });
     },
   };
@@ -149,12 +159,12 @@ function newId(db: Database): string {
   return String(db.all('SELECT lower(hex(randomblob(16))) AS id')[0]?.['id']);
 }
 
-function formatDate({ year, month, day }: CivilDate): string {
+export function formatDate({ year, month, day }: CivilDate): string {
   const pad = (value: number, length: number) => String(value).padStart(length, '0');
   return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
 }
 
-function parseDate(text: unknown): CivilDate | undefined {
+export function parseDate(text: unknown): CivilDate | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text));
   if (!match) return undefined;
   const date = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
@@ -166,7 +176,7 @@ function toAnniversary(row: Record<string, unknown>, tags: readonly string[]): A
   const date = parseDate(row['date']);
   const countStartMode = COUNT_START_MODES.find((v) => v === row['count_start_mode']);
   const recurrenceRules = parseRules(row['recurrence_rules'], isRecurrenceRule);
-  const milestoneRules = parseRules(row['milestone_rules'], isRule);
+  const milestoneRules = parseRules(row['milestone_rules'], isMilestoneRule);
   if (
     typeof id !== 'string' || typeof title !== 'string' || typeof note !== 'string' || typeof photo !== 'string'
     || !date || !countStartMode || !recurrenceRules || !milestoneRules
@@ -192,13 +202,13 @@ function parseRules<T>(json: unknown, isValid: (value: unknown) => value is T): 
   }
 }
 
-function isRule(value: unknown): value is MilestoneRule {
+export function isMilestoneRule(value: unknown): value is MilestoneRule {
   if (typeof value !== 'object' || value === null) return false;
   const rule = value as Record<string, unknown>;
   return typeof rule['ruleId'] === 'string' && (rule['kind'] === 'interval' || rule['kind'] === 'exact')
     && Number.isSafeInteger(rule['value']) && Number(rule['value']) > 0 && typeof rule['enabled'] === 'boolean';
 }
 
-function isRecurrenceRule(value: unknown): value is RecurrenceRule {
-  return isRule(value) && ['month', 'year'].includes((value as Partial<RecurrenceRule>).unit ?? '');
+export function isRecurrenceRule(value: unknown): value is RecurrenceRule {
+  return isMilestoneRule(value) && ['month', 'year'].includes((value as Partial<RecurrenceRule>).unit ?? '');
 }

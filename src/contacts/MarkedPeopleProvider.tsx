@@ -10,17 +10,25 @@ type Value = Readonly<{
   /** 誕生日と生年月日の一覧に出さず、誕生日も通知しない人 */
   hiddenPeople: ReadonlySet<string>;
   setPersonHidden: (id: string, hidden: boolean) => void;
+  /** バックアップの内容に入れ替える。保存できなければ例外を投げる */
+  replaceMarkedPeople: (favorite: readonly string[], hidden: readonly string[]) => void;
 }>;
 
 const MarkedPeopleContext = createContext<Value | undefined>(undefined);
 
 /** お気に入りの人と、一覧に出さない人。連絡先は書き換えず、この iPhone の中だけに保存する。 */
 export function MarkedPeopleProvider({ children }: { children: ReactNode }) {
-  const [favoritePeople, setPersonFavorite] = useStoredPeople('favoritePeople');
-  const [hiddenPeople, setPersonHidden] = useStoredPeople('hiddenPeople');
+  const [favoritePeople, setPersonFavorite, replaceFavorites] = useStoredPeople('favoritePeople');
+  const [hiddenPeople, setPersonHidden, replaceHidden] = useStoredPeople('hiddenPeople');
   const value = useMemo(
-    () => ({ favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden }),
-    [favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden],
+    () => ({
+      favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden,
+      replaceMarkedPeople: (favorite: readonly string[], hidden: readonly string[]) => {
+        replaceFavorites(favorite);
+        replaceHidden(hidden);
+      },
+    }),
+    [favoritePeople, setPersonFavorite, replaceFavorites, hiddenPeople, setPersonHidden, replaceHidden],
   );
   return <MarkedPeopleContext value={value}>{children}</MarkedPeopleContext>;
 }

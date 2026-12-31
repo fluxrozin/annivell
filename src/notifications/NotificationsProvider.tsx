@@ -50,6 +50,8 @@ type Value = Readonly<{
   failed: boolean;
   mutedPeople: ReadonlySet<string>;
   setPersonMuted: (id: string, muted: boolean) => void;
+  /** バックアップの内容に入れ替える。保存できなければ例外を投げる */
+  replaceMutedPeople: (ids: readonly string[]) => void;
 }>;
 
 const NotificationsContext = createContext<Value | undefined>(undefined);
@@ -61,7 +63,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { anniversaries } = useAnniversaries();
   const { settings, i18n: { s } } = useSettings();
   const [permission, setPermission] = useState<Permission>('unknown');
-  const [mutedPeople, setPersonMuted] = useStoredPeople('mutedPeople');
+  const [mutedPeople, setPersonMuted, replaceMutedPeople] = useStoredPeople('mutedPeople');
   const [failed, setFailed] = useState(false);
 
   const refreshPermission = useCallback(async () => {
@@ -122,8 +124,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [planned]);
 
   const value = useMemo(
-    () => ({ permission, requestPermission, planned, failed, mutedPeople, setPersonMuted }),
-    [permission, requestPermission, planned, failed, mutedPeople, setPersonMuted],
+    () => ({ permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople }),
+    [permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople],
   );
   return <NotificationsContext value={value}>{children}</NotificationsContext>;
 }

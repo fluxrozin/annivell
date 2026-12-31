@@ -47,6 +47,29 @@ export function photoUri(photo: string, size: 'full' | 'thumbnail'): string | un
   return file.exists ? file.uri : undefined;
 }
 
+/** 書き出す写真。全画面用がなければ空。一覧用だけがなければ、全画面用だけを返す。 */
+export function photoFiles(photo: string): readonly File[] {
+  if (photo === '') return [];
+  const full = new File(directory(), photo);
+  const thumbnail = new File(directory(), thumbnailName(photo));
+  if (!full.exists) return [];
+  return thumbnail.exists ? [full, thumbnail] : [full];
+}
+
+/**
+ * バックアップから取り出した写真を移す。すでにあるものはそのまま使う。
+ * 移してから記念日を保存するまでの間に消されないよう、待たずに続けて行う。
+ */
+export function adoptPhotos(from: Directory, photos: readonly string[]): void {
+  const folder = directory();
+  folder.create({ intermediates: true, idempotent: true });
+  for (const name of photos.filter((photo) => photo !== '').flatMap((photo) => [photo, thumbnailName(photo)])) {
+    const source = new File(from, name);
+    const destination = new File(folder, name);
+    if (source.exists && !destination.exists) source.moveSync(destination);
+  }
+}
+
 /** どの記念日からも使われていない写真を消す。編集を取り消したときに残ったものも、ここで消える。 */
 export function deleteUnusedPhotos(used: readonly string[]): void {
   try {

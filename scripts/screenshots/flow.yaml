@@ -5,7 +5,7 @@ appId: com.annivell.app
     permissions:
       contacts: allow
 - extendedWaitUntil:
-    visible: '佐藤 花.*'
+    visible: '佐藤 ?花.*'
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: birthdays
@@ -25,7 +25,7 @@ appId: com.annivell.app
 - takeScreenshot: anniversary
 
 - tapOn: 誕生日
-- tapOn: '佐藤 花.*'
+- tapOn: '佐藤 ?花.*'
 - extendedWaitUntil:
     visible: '誕生石.*'
     timeout: 20000

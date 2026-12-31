@@ -54,7 +54,7 @@ const ja = {
   days: (d: number) => `${n(d)}日`,
   turning: (age: number) => `${n(age)}歳になる`,
   currentlyAged: (age: number) => `現在${n(age)}歳`,
-  /** 「年齢」の項目に出す値。英語は項目名の Age と重ならないよう、数字だけにする。 */
+  /** 「満年齢」の項目に出す値。英語は項目名の Age と重ならないよう、数字だけにする。 */
   ageValue: (age: number) => `現在${n(age)}歳`,
   ageYears: (age: number) => `${n(age)}歳`,
   ageUnknown: '年齢不明',
@@ -136,7 +136,7 @@ const ja = {
   organization: '会社',
   birthDate: '生年月日',
   birthday: '誕生日',
-  age: '年齢',
+  age: '満年齢',
   nextBirthday: '次の誕生日',
   traditionalAge: '数え年',
   daysSinceBirth: '生まれてからの日数',

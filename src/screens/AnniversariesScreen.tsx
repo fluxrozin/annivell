@@ -11,6 +11,7 @@ import {
 import type { NextTarget } from '../domain/date/index.ts';
 import { compareByName, type SortOrder } from '../domain/people/index.ts';
 import { DATE_RANGES, SOON_DAYS } from '../domain/range.ts';
+import { notifiesEvents } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { useActionMenu } from '../ui/ActionMenu.tsx';
 import { headline, occurrencesText } from '../ui/anniversaryText.ts';
@@ -91,7 +92,7 @@ export function AnniversariesScreen() {
   const openMenu = (event: Anniversary) => showMenu(event.title, [
     { label: event.favorite ? s.removeFavorite : s.addFavorite, onSelect: () => change(event, { favorite: !event.favorite }) },
     { label: s.edit, onSelect: () => router.push({ pathname: '/anniversaries/edit', params: { id: event.id } }) },
-    ...(settings.notifyAnniversaries
+    ...(notifiesEvents(settings)
       ? [{ label: event.notify ? s.turnOffNotice : s.turnOnNotice, onSelect: () => change(event, { notify: !event.notify }) }] : []),
     { label: s.deleteAnniversary, destructive: true, onSelect: () => confirmDeleteAnniversary(s, () => removeEvent(event)) },
   ]);
@@ -227,7 +228,7 @@ export function AnniversariesScreen() {
               onPress: () => confirmDeleteAnniversary(s, removeSelected, undefined, selected.size),
             },
             { label: s.favorite, description: s.addFavorite, onPress: () => changeSelected({ favorite: true }) },
-            ...(settings.notifyAnniversaries
+            ...(notifiesEvents(settings)
               ? [{ label: s.mute, description: s.turnOffNotice, onPress: () => changeSelected({ notify: false }) }] : []),
           ]}
         />

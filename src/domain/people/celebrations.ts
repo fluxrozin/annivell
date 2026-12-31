@@ -26,6 +26,9 @@ const LONGEVITY: ReadonlyMap<number, string> = new Map([
 
 export type Longevity = Readonly<{ name: string; age: number; date: CivilDate; daysUntil: number }>;
 
+/** その満年齢の、長寿のお祝いの名前 */
+export const longevityName = (age: number): string | undefined => LONGEVITY.get(age);
+
 /** 長寿のお祝いを迎える日のすべて。早い順。 */
 export const longevityDates = (born: CivilDate, policy: LeapDayPolicy): readonly Omit<Longevity, 'daysUntil'>[] =>
   [...LONGEVITY].map(([age, name]) => ({ name, age, date: dateInYear(born.year + age, born.month, born.day, policy) }));

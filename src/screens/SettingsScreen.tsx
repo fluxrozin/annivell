@@ -10,7 +10,7 @@ import { useListedPeople, useMarkedPeople } from '../contacts/MarkedPeopleProvid
 import { useLinkedPeople } from '../contacts/useLinkedPeople.ts';
 import { useMissingPeople } from '../contacts/useMissingPeople.ts';
 import type { Strings } from '../i18n/strings.ts';
-import type { Appearance } from '../settings/settings.ts';
+import { anyNotice, type Appearance } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AccentPicker } from '../ui/AccentPicker.tsx';
 import { personName } from '../ui/format.ts';
@@ -101,7 +101,7 @@ export function SettingsScreen() {
         <Group>
           <NavigationRow
             label={s.notifications}
-            value={settings.notifyBirthdays || settings.notifyAnniversaries ? s.on : s.off}
+            value={anyNotice(settings) ? s.on : s.off}
             onPress={() => router.push('/settings/notifications')}
           />
         </Group>

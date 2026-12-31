@@ -1,4 +1,5 @@
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
+import { movePreparedKey } from '../domain/notifications/index.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { useMarkedPeople } from './MarkedPeopleProvider.tsx';
 
@@ -6,7 +7,7 @@ import { useMarkedPeople } from './MarkedPeopleProvider.tsx';
 export function usePersonChanges() {
   const { relinkPerson, removePerson } = useAnniversaries();
   const { favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden, selfId, setSelfId, growthPeople, setPersonGrowth, unluckyPeople, setPersonUnlucky } = useMarkedPeople();
-  const { mutedPeople, setPersonMuted } = useNotifications();
+  const { mutedPeople, setPersonMuted, preparedMilestones, setMilestonePrepared } = useNotifications();
 
   const moveMarks = (from: string, to: string | undefined) => {
     const marks = [[favoritePeople, setPersonFavorite], [hiddenPeople, setPersonHidden], [mutedPeople, setPersonMuted], [growthPeople, setPersonGrowth]] as const;
@@ -19,6 +20,14 @@ export function usePersonChanges() {
     if (unlucky) {
       if (to !== undefined) setPersonUnlucky(to, unlucky);
       setPersonUnlucky(from, undefined);
+    }
+    const moved = [...preparedMilestones].flatMap((key) => {
+      const next = movePreparedKey(key, from, to ?? '');
+      return next === undefined ? [] : [{ key, next }];
+    });
+    if (moved.length > 0) {
+      if (to !== undefined) setMilestonePrepared(moved.map(({ next }) => next), true);
+      setMilestonePrepared(moved.map(({ key }) => key), false);
     }
     if (selfId === from) setSelfId(to ?? '');
   };

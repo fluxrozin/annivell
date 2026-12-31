@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { rulesFrom, type Anniversary, type TargetChoice } from '../domain/anniversaries/index.ts';
-import { civilDate, type BirthDate, type CivilDate } from '../domain/date/index.ts';
-import { MAX_SCHEDULED, planNotices, type NoticePlanInput } from '../domain/notifications/index.ts';
+import { addDays, civilDate, type BirthDate, type CivilDate } from '../domain/date/index.ts';
+import { bigMilestones, MAX_SCHEDULED, movePreparedKey, planNotices, type NoticePlanInput } from '../domain/notifications/index.ts';
 import type { Person } from '../domain/people/index.ts';
 import { STRINGS } from '../i18n/strings.ts';
 import { toNotification, type PlannedNotification } from './content.ts';
@@ -23,7 +23,7 @@ const plan = (input: Partial<NoticePlanInput>) => planNotices({
 const days = (input: Partial<NoticePlanInput>) =>
   plan(input).map(({ date, notices }) => `${date.year}-${date.month}-${date.day} ${notices.map((n) => n.daysUntil).join()}`);
 const notify = (input: Partial<NoticePlanInput>, language: 'ja' | 'en' = 'ja', preferNickname = false) =>
-  plan(input).map((notice) => toNotification(notice, 570, preferNickname, STRINGS[language]));
+  plan(input).map((notice) => toNotification(notice, { s: STRINGS[language], minutes: 570, preferNickname, hideNames: false, japaneseCustoms: language === 'ja' }));
 
 test('誕生日の前日と当日を、年をまたいで2年先まで予定する', () => {
   assert.deepEqual(days({ people: [person('a', { month: 1, day: 1 })] }),
@@ -73,7 +73,7 @@ test('1件だけの通知は、名前と内容を書き、詳細を開く', () =
   const people = [person('ABC:ABPerson/1', { year: 1990, month: 12, day: 30 })];
   assert.deepEqual(notify({ people })[0], {
     id: 'day-2026-12-30', date: from, hour: 9, minute: 30,
-    title: 'ABC:ABPerson/1', body: '今日 · 誕生日 · 36歳になる', path: '/person/ABC%3AABPerson%2F1',
+    title: 'ABC:ABPerson/1', body: '今日 · 誕生日 · 36歳になる', path: '/person/ABC%3AABPerson%2F1', reserved: false,
   });
   assert.equal(notify({ people }, 'en')[0]?.body, 'Today · Birthday · Turns 36');
   const both = notify({ anniversaries: [event('x', civilDate(2025, 12, 31), { yearly: true, dayInterval: 365 })] })[0];
@@ -93,7 +93,7 @@ test('同じ日の通知は1件にまとめ、一覧を開く', () => {
 });
 
 const note = (id: string, title = id): PlannedNotification =>
-  ({ id, date: from, hour: 9, minute: 0, title, body: '', path: '/' });
+  ({ id, date: from, hour: 9, minute: 0, title, body: '', path: '/', reserved: false });
 
 function fakeScheduler(max = 64) {
   const pending = new Map<string, string>();
@@ -145,4 +145,70 @@ test('ニックネームを優先すると、登録のある人だけ通知の�
   assert.equal(titles([nicknamed], true), 'たろちゃん');
   assert.equal(titles([nicknamed], false), '架空 太郎');
   assert.equal(titles([person('架空 花子', birth)], true), '架空 花子');
+});
+
+const milestones = (input: Partial<NonNullable<NoticePlanInput['milestones']>>): Pick<NoticePlanInput, 'milestones'> =>
+  ({ milestones: { people: [], events: [], prepareFrom: 0, prepared: new Set(), longevity: true, ...input } });
+/** 知らせる日ごとの「種類と残り日数」 */
+const kinds = (input: Partial<NoticePlanInput>) => plan(input).map(({ notices }) => notices.map((n) => `${n.kind}${n.kind === 'milestone' && n.prepare ? '+' : ''}${n.daysUntil}`).join());
+
+test('大きな節目：10,000日と長寿のお祝い、記念日の10年ごとと25周年。命日と小さな節目は含めない', () => {
+  const to = civilDate(2028, 12, 30);
+  const born = (id: string, date: CivilDate) => person(id, date);
+  const keys = (events: readonly Anniversary[], people: readonly Person[] = [], longevity = true) =>
+    bigMilestones(people, events, from, to, { policy: 'feb28', longevity }).map(({ key }) => key);
+  const yearly = (id: string, year: number, extra: Partial<Anniversary> = {}) => event(id, civilDate(year, 6, 1), { yearly: true, dayInterval: 100 }, extra);
+  assert.deepEqual(keys([yearly('a', 2017), yearly('b', 2002), yearly('c', 2016), yearly('d', 2017, { memorial: true })]), ['event:a:year-10', 'event:b:year-25']);
+  const people = [born('days', addDays(from, 5 - 10_000)), born('age', civilDate(1967, 3, 1)), person('unknown', { month: 1, day: 1 })];
+  assert.deepEqual(keys([], people), ['person:days:days-10000', 'person:age:age-60']);
+  assert.deepEqual(keys([], people, false), ['person:days:days-10000']);
+});
+
+test('大きな節目は前日と当日。誕生日や記念日として知らせる分は、二重にしない', () => {
+  const sixty = person('p', { year: 1967, month: 3, day: 1 });
+  assert.deepEqual(kinds(milestones({ people: [sixty] })), ['milestone1', 'milestone0']);
+  assert.deepEqual(kinds({ people: [sixty], birthdayLeadDays: [0], ...milestones({ people: [sixty] }) }), ['birthday0', 'birthday0']);
+  const [day] = notify({ people: [sixty], birthdayLeadDays: [0], ...milestones({ people: [sixty] }) });
+  assert.equal(day?.body, '今日 · 誕生日 · 60歳になる · 還暦');
+});
+
+test('準備の知らせは30日ごと。準備済みなら止まり、前日と当日は残る', () => {
+  const people = [person('p', addDays(from, 100 - 10_000))];
+  assert.deepEqual(kinds(milestones({ people, prepareFrom: 90 })), ['milestone+90', 'milestone+60', 'milestone+30', 'milestone1', 'milestone0']);
+  assert.deepEqual(kinds(milestones({ people, prepareFrom: 30 })), ['milestone+30', 'milestone1', 'milestone0']);
+  assert.deepEqual(kinds(milestones({ people, prepareFrom: 90, prepared: new Set(['person:p:days-10000']) })), ['milestone1', 'milestone0']);
+  const [prepare, , , , last] = notify(milestones({ people, prepareFrom: 90 }));
+  assert.deepEqual([prepare?.title, prepare?.body, prepare?.path], ['p', 'あと90日 · 生まれて10,000日 · 準備を始めるころです', '/settings/milestones']);
+  assert.deepEqual([last?.body, last?.path], ['今日 · 生まれて10,000日', '/person/p']);
+});
+
+test('枠の優先順位：近い日を途切れなく予約し、足りなければ8件までを先の大きな節目に回す', () => {
+  const daily = { anniversaries: [event('daily', from, { dayInterval: 1 })], anniversaryLeadDays: [0] as const };
+  const later = (count: number) => Array.from({ length: count }, (_, i) => person(`p${i}`, addDays(from, 200 + i * 10 - 10_000)));
+  const layout = (count: number) => {
+    const result = plan({ ...daily, ...milestones({ people: later(count) }) });
+    const near = result.filter(({ reserved }) => !reserved);
+    near.forEach(({ date }, i) => assert.deepEqual(date, addDays(from, i), '途切れない'));
+    assert.equal(result.length, MAX_SCHEDULED);
+    assert.ok(result.slice(near.length).every(({ notices }) => notices.some((n) => n.kind === 'milestone')));
+    assert.deepEqual(result.flatMap(({ refillSoon }, i) => (refillSoon ? [i] : [])), Array.from({ length: result.length - near.length + 3 }, (_, i) => near.length - 3 + i));
+    return near.length;
+  };
+  // 1人につき前日と当日の2件
+  assert.deepEqual([0, 1, 3, 4, 20].map(layout), [64, 62, 58, 56, 56]);
+  // 収まるときは、取り置かない
+  assert.ok(plan(milestones({ people: later(20) })).every(({ reserved, refillSoon }) => !reserved && !refillSoon));
+});
+
+test('名前を伏せると、名前、題名、年齢がどこにも出ない', () => {
+  const people = [person('花子', { year: 1990, month: 12, day: 30 }), person('太郎', { year: 1967, month: 12, day: 31 })];
+  const input = { people, anniversaries: [event('結婚', civilDate(2016, 12, 31), { yearly: true })], ...milestones({ people: [person('次郎', addDays(from, -10_000))] }) };
+  const hidden = plan(input).map((notice) => toNotification(notice, { s: STRINGS.ja, minutes: 570, preferNickname: false, hideNames: true, japaneseCustoms: true }));
+  assert.equal(hidden[0]?.body, '今日 · 誕生日1件 · 大きな節目1件\n明日 · 誕生日1件 · 記念日1件');
+  for (const { title, body } of hidden) assert.doesNotMatch(title + body, /花子|太郎|次郎|結婚|歳|周年|10,000|還暦/);
+});
+
+test('付け替えると、準備済みの印の名前も変わる', () => {
+  assert.equal(movePreparedKey('person:a:days-10000', 'a', 'b'), 'person:b:days-10000');
+  assert.equal(movePreparedKey('person:ab:days-10000', 'a', 'b'), undefined);
 });

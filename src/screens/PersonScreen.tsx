@@ -17,6 +17,7 @@ import {
 } from '../domain/people/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
+import { notifiesPeople } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { useActionMenu } from '../ui/ActionMenu.tsx';
 import { headline } from '../ui/anniversaryText.ts';
@@ -163,7 +164,7 @@ export function PersonScreen() {
         {birth && (
           <Group footer={hidden ? s.hiddenPersonNote : undefined}>
             <SwitchRow label={s.hideFromLists} value={hidden} onChange={(on) => setPersonHidden(person.id, on)} />
-            {settings.notifyBirthdays && !hidden &&
+            {notifiesPeople(settings) && !hidden &&
               <SwitchRow label={s.notify} value={!mutedPeople.has(person.id)} onChange={(on) => setPersonMuted(person.id, !on)} />}
           </Group>
         )}

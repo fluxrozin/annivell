@@ -2,6 +2,7 @@ import { Alert } from 'react-native';
 
 import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
+import { notifiesPeople } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
 import { useHidePeople } from './useHidePeople.ts';
@@ -9,7 +10,7 @@ import type { Selection } from './useSelection.ts';
 
 /** 誕生日と生年月日の一覧で選んだ人への一括操作。 */
 export function PeopleSelectionBar({ selection }: { selection: Selection }) {
-  const { settings: { notifyBirthdays }, i18n: { s } } = useSettings();
+  const { settings, i18n: { s } } = useSettings();
   const { setPersonFavorite } = useMarkedPeople();
   const hidePeople = useHidePeople();
   const { setPersonMuted } = useNotifications();
@@ -39,7 +40,7 @@ export function PeopleSelectionBar({ selection }: { selection: Selection }) {
       actions={[
         { label: s.hide, description: s.hideFromLists, onPress: onHide },
         { label: s.favorite, description: s.addFavorite, onPress: () => apply(setPersonFavorite) },
-        ...(notifyBirthdays ? [{ label: s.mute, description: s.turnOffNotice, onPress: () => apply(setPersonMuted) }] : []),
+        ...(notifiesPeople(settings) ? [{ label: s.mute, description: s.turnOffNotice, onPress: () => apply(setPersonMuted) }] : []),
       ]}
     />
   );

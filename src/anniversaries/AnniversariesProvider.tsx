@@ -1,11 +1,11 @@
 import type { Directory } from 'expo-file-system';
-import { openDatabaseSync } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import type { Anniversary, AnniversaryContent, RecordOwner, YearRecord } from '../domain/anniversaries/index.ts';
 import type { LocalPersonContent } from '../domain/people/index.ts';
 import { adoptPhotos, deleteUnusedPhotos } from './photos.ts';
-import { createRepository, type AnniversaryRepository, type Loaded, type Stored } from './repository.ts';
+import { openRepository } from './openRepository.ts';
+import type { AnniversaryRepository, Loaded, Stored } from './repository.ts';
 
 type State = Readonly<{ status: 'error' }> | (Readonly<{ status: 'ready'; repository: AnniversaryRepository }> & Loaded);
 
@@ -31,12 +31,7 @@ const AnniversariesContext = createContext<Value | undefined>(undefined);
 
 function open(): State {
   try {
-    const db = openDatabaseSync('annivell.db');
-    const repository = createRepository({
-      exec: (sql) => db.execSync(sql),
-      run: (sql, params) => void db.runSync(sql, params),
-      all: (sql) => db.getAllSync<Record<string, unknown>>(sql),
-    });
+    const repository = openRepository();
     const state = { status: 'ready', repository, ...repository.load() } as const;
     deleteUnusedPhotos(repository.photos());
     return state;

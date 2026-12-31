@@ -3,11 +3,11 @@ import { useCallback, useState } from 'react';
 
 import { reportUnsaved } from '../settings/saveFailure.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { parsePeopleIds } from './peopleIds.ts';
+import { readStoredPeople } from './readStoredPeople.ts';
 
 function load(key: string): ReadonlySet<string> {
   try {
-    return parsePeopleIds(Storage.getItemSync(key));
+    return readStoredPeople(key);
   } catch {
     return new Set();
   }

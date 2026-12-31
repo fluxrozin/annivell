@@ -9,6 +9,7 @@ import type { Anniversary } from '../domain/anniversaries/index.ts';
 import { nextMemorialService } from '../domain/insights/index.ts';
 import { nextOccurrences } from '../domain/date/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
+import { notifiesEvents } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { captionOf, conversions, labeledHeadline, occurrenceText } from '../ui/anniversaryText.ts';
 import { CountText } from '../ui/CountText.tsx';
@@ -56,7 +57,8 @@ export function AnniversaryDetailsScreen() {
   const people = useLinkedPeople(event?.personIds ?? []);
   const { save } = useAnniversaries();
   const { today } = useContacts();
-  const { settings: { leapDayPolicy, notifyAnniversaries, preferNickname, showMemorialServices }, i18n } = useSettings();
+  const { settings, i18n } = useSettings();
+  const { leapDayPolicy, preferNickname, showMemorialServices } = settings;
   const { s } = i18n;
   const theme = useTheme();
   const { space } = useTextScale();
@@ -114,7 +116,7 @@ export function AnniversaryDetailsScreen() {
 
         <ThatDay event={event} />
 
-        {notifyAnniversaries && (
+        {notifiesEvents(settings) && (
           <Group>
             <SwitchRow
               label={s.notify}

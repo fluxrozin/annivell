@@ -10,6 +10,7 @@ import { useLinkedPeople } from '../contacts/useLinkedPeople.ts';
 import { draftOf, newDraft, normalizeTags, parseDraft, parseExactDays, tagsOf, withNewDate, type Draft } from '../domain/anniversaries/index.ts';
 import { compareDates, diffDays, nextOccurrences, type CivilDate } from '../domain/date/index.ts';
 import { defaultBackground, randomBackground } from '../domain/photo/background.ts';
+import { notifiesEvents } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AnniversaryBackdrop } from '../ui/AnniversaryBackdrop.tsx';
 import { captionOf, labeledHeadline, occurrencesText, periodText } from '../ui/anniversaryText.ts';
@@ -51,7 +52,8 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
   const navigation = useNavigation();
   const { hasAnniversaryList } = useTabPaths();
   const { anniversaries, save, remove } = useAnniversaries();
-  const { settings: { leapDayPolicy, notifyAnniversaries, preferNickname }, i18n } = useSettings();
+  const { settings, i18n } = useSettings();
+  const { leapDayPolicy, preferNickname } = settings;
   const { s } = i18n;
   const theme = useTheme();
   const { space } = useTextScale();
@@ -156,7 +158,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
 
         <Group>
           <SwitchRow label={s.favorite} value={draft.favorite} onChange={(favorite) => change({ favorite })} />
-          {notifyAnniversaries && <SwitchRow label={s.notify} value={draft.notify} onChange={(notify) => change({ notify })} />}
+          {notifiesEvents(settings) && <SwitchRow label={s.notify} value={draft.notify} onChange={(notify) => change({ notify })} />}
         </Group>
 
         <Group title={s.displayFormat} footer={s.includeStartNote}>

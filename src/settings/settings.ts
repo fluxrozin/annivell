@@ -1,5 +1,5 @@
 import type { LeapDayPolicy } from '../domain/date/index.ts';
-import { LEAD_DAYS, type LeadDays } from '../domain/notifications/index.ts';
+import { LEAD_DAYS, PREPARE_FROM, type LeadDays, type PrepareFrom } from '../domain/notifications/index.ts';
 import { YEAR_KINDS, type SortOrder, type YearKind } from '../domain/people/index.ts';
 import { DATE_RANGES, type DateRange } from '../domain/range.ts';
 import { ACCENTS, type Accent } from '../ui/palette.ts';
@@ -60,6 +60,12 @@ export type Settings = Readonly<{
   birthdayLeadDays: LeadDaysChoice;
   notifyAnniversaries: boolean;
   anniversaryLeadDays: LeadDaysChoice;
+  /** 生まれて10,000日、長寿のお祝い、10周年など、数を絞った節目 */
+  notifyMilestones: boolean;
+  /** 大きな節目の何日前から、準備を促すか。0 なら知らせない */
+  prepareFrom: PrepareFrom;
+  /** 通知に、名前、題名、年齢を書かない */
+  hideNamesInNotices: boolean;
   /** 知らせる時刻。0時からの分 */
   notifyMinutes: number;
 }>;
@@ -99,6 +105,9 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   birthdayLeadDays: LEAD_DAYS_CHOICES,
   notifyAnniversaries: [false, true],
   anniversaryLeadDays: LEAD_DAYS_CHOICES,
+  notifyMilestones: [false, true],
+  prepareFrom: PREPARE_FROM,
+  hideNamesInNotices: [false, true],
   notifyMinutes: [9 * 60, ...Array.from({ length: 24 * 60 }, (_, minutes) => minutes)],
 };
 
@@ -116,3 +125,9 @@ export function parseSettings(json: string | null): Settings {
       [key, (allowed as readonly unknown[]).includes(saved[key]) ? saved[key] : allowed[0]]),
   ) as Settings;
 }
+
+/** 人に関わる通知を使っているか。人ごとの「通知する」を出すかを決める。 */
+export const notifiesPeople = (settings: Settings): boolean => settings.notifyBirthdays || settings.notifyMilestones;
+/** 記念日に関わる通知を使っているか */
+export const notifiesEvents = (settings: Settings): boolean => settings.notifyAnniversaries || settings.notifyMilestones;
+export const anyNotice = (settings: Settings): boolean => notifiesPeople(settings) || notifiesEvents(settings);

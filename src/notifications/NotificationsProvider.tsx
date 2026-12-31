@@ -1,7 +1,6 @@
 import {
-  addNotificationResponseReceivedListener, cancelScheduledNotificationAsync, clearLastNotificationResponse,
-  getAllScheduledNotificationsAsync, getLastNotificationResponse, getPermissionsAsync, requestPermissionsAsync,
-  SchedulableTriggerInputTypes, scheduleNotificationAsync, setNotificationHandler, type NotificationResponse,
+  addNotificationResponseReceivedListener, clearLastNotificationResponse, getLastNotificationResponse, getPermissionsAsync, requestPermissionsAsync,
+  setNotificationHandler, type NotificationResponse,
 } from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -11,32 +10,18 @@ import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { useStoredPeople } from '../contacts/storedPeople.ts';
-import { addDays, localToday } from '../domain/date/index.ts';
-import { planNotices } from '../domain/notifications/index.ts';
-import { leadDaysOf } from '../settings/settings.ts';
+import { anyNotice } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { toNotification, type PlannedNotification } from './content.ts';
-import { createSync } from './sync.ts';
+import type { PlannedNotification } from './content.ts';
+import { syncNotifications } from './device.ts';
+import { plannedNotifications } from './planned.ts';
+import { setBackgroundRefill } from './refill.ts';
 
 // アプリを開いているときも、同じように知らせる。
 setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false,
   }),
-});
-
-const sync = createSync({
-  scheduled: async () => (await getAllScheduledNotificationsAsync())
-    .map(({ identifier, content }) => ({ id: identifier, key: String(content.data?.['key']) })),
-  schedule: async ({ id, date, hour, minute, title, body, path }, key) => {
-    await scheduleNotificationAsync({
-      identifier: id,
-      content: { title, body, sound: 'default', data: { key, path } },
-      // タイムゾーンを指定せず、移動先でもその土地の時刻で届くようにする。
-      trigger: { type: SchedulableTriggerInputTypes.CALENDAR, ...date, hour, minute, second: 0, repeats: false },
-    });
-  },
-  cancel: cancelScheduledNotificationAsync,
 });
 
 type Permission = 'unknown' | 'undetermined' | 'granted' | 'denied';
@@ -52,6 +37,10 @@ type Value = Readonly<{
   setPersonMuted: (ids: string | readonly string[], muted: boolean) => void;
   /** バックアップの内容に入れ替える。保存できなければ例外を投げる */
   replaceMutedPeople: (ids: readonly string[]) => void;
+  /** 準備済みの大きな節目の key */
+  preparedMilestones: ReadonlySet<string>;
+  setMilestonePrepared: (keys: string | readonly string[], prepared: boolean) => void;
+  replacePreparedMilestones: (keys: readonly string[]) => void;
 }>;
 
 const NotificationsContext = createContext<Value | undefined>(undefined);
@@ -61,9 +50,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { contacts, today } = useContacts();
   const { listed } = useListedPeople();
   const { anniversaries } = useAnniversaries();
-  const { settings, i18n: { s } } = useSettings();
+  const { settings, i18n } = useSettings();
   const [permission, setPermission] = useState<Permission>('unknown');
   const [mutedPeople, setPersonMuted, replaceMutedPeople] = useStoredPeople('mutedPeople');
+  const [preparedMilestones, setMilestonePrepared, replacePreparedMilestones] = useStoredPeople('preparedMilestones');
   const [failed, setFailed] = useState(false);
 
   const refreshPermission = useCallback(async () => {
@@ -92,41 +82,33 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, [refreshPermission]);
 
-  const {
-    notifyBirthdays, birthdayLeadDays, notifyAnniversaries, anniversaryLeadDays, notifyMinutes, leapDayPolicy, preferNickname,
-  } = settings;
-
   const planned = useMemo((): readonly PlannedNotification[] | undefined => {
     if (permission === 'unknown') return undefined;
     if (permission !== 'granted') return [];
-    // 読み込み中や読み込みの失敗では、すでにある予約を消さない。
-    if (notifyBirthdays && (contacts.status === 'loading' || contacts.status === 'error')) return undefined;
-    // アプリで追加した人の誕生日も、記念日と同じ場所から読む。
-    if ((notifyBirthdays || notifyAnniversaries) && anniversaries.status === 'error') return undefined;
-    const now = new Date();
-    const passed = now.getHours() * 60 + now.getMinutes() >= notifyMinutes;
-    return planNotices({
-      people: notifyBirthdays ? listed.filter((p) => !mutedPeople.has(p.id)) : [],
-      birthdayLeadDays: leadDaysOf(birthdayLeadDays),
-      anniversaries: notifyAnniversaries && anniversaries.status === 'ready' ? anniversaries.events.filter((e) => e.notify) : [],
-      anniversaryLeadDays: leadDaysOf(anniversaryLeadDays),
-      from: passed ? addDays(localToday(), 1) : localToday(),
-      leapDayPolicy,
-    }).map((notice) => toNotification(notice, notifyMinutes, preferNickname, s));
+    return plannedNotifications({
+      settings, i18n, contactsStatus: contacts.status, people: listed,
+      events: anniversaries.status === 'ready' ? anniversaries.events : undefined, mutedPeople, prepared: preparedMilestones, now: new Date(),
+    });
     // today は、日付が変わったときに計算し直すために見る。
-  }, [
-    permission, contacts, listed, anniversaries, mutedPeople, today, s,
-    notifyBirthdays, birthdayLeadDays, notifyAnniversaries, anniversaryLeadDays, notifyMinutes, leapDayPolicy, preferNickname,
-  ]);
+  }, [permission, settings, i18n, contacts, listed, anniversaries, mutedPeople, preparedMilestones, today]);
+
+  const refills = permission === 'granted' && anyNotice(settings);
+  useEffect(() => {
+    if (permission !== 'unknown') void setBackgroundRefill(refills);
+  }, [permission, refills]);
 
   useEffect(() => {
     if (!planned) return;
-    sync(planned).then(() => setFailed(false), () => setFailed(true));
+    syncNotifications(planned).then(() => setFailed(false), () => setFailed(true));
   }, [planned]);
 
   const value = useMemo(
-    () => ({ permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople }),
-    [permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople],
+    () => ({
+      permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople,
+      preparedMilestones, setMilestonePrepared, replacePreparedMilestones,
+    }),
+    [permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople,
+      preparedMilestones, setMilestonePrepared, replacePreparedMilestones],
   );
   return <NotificationsContext value={value}>{children}</NotificationsContext>;
 }

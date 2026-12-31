@@ -4,10 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Appearance } from 'react-native';
 
 import { createI18n, type I18n } from '../i18n/i18n.ts';
+import { readSettings, SETTINGS_KEY } from './readSettings.ts';
 import { reportUnsaved } from './saveFailure.ts';
 import { parseSettings, type Settings } from './settings.ts';
-
-const STORAGE_KEY = 'settings';
 
 type Value = Readonly<{
   settings: Settings;
@@ -21,7 +20,7 @@ const SettingsContext = createContext<Value | undefined>(undefined);
 
 function load(): Settings {
   try {
-    return parseSettings(Storage.getItemSync(STORAGE_KEY));
+    return readSettings();
   } catch {
     return parseSettings(null);
   }
@@ -46,13 +45,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings((current) => {
       const next = { ...current, ...change };
       // 保存できなくても、起動中の表示には反映する。
-      Storage.setItemAsync(STORAGE_KEY, JSON.stringify(next)).catch(() => reportUnsaved(s));
+      Storage.setItemAsync(SETTINGS_KEY, JSON.stringify(next)).catch(() => reportUnsaved(s));
       return next;
     });
   }, [s]);
 
   const replace = useCallback((next: Settings) => {
-    Storage.setItemSync(STORAGE_KEY, JSON.stringify(next));
+    Storage.setItemSync(SETTINGS_KEY, JSON.stringify(next));
     setSettings(next);
   }, []);
 

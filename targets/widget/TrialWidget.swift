@@ -1,16 +1,15 @@
+import Contacts
 import SwiftUI
 import WidgetKit
 
-// 段階7を始める前の試し。無料の Apple ID で、拡張機能と共有の領域が動くかを画面に出す。
+// 段階7を始める前の試し。アプリの内容をウィジェットに渡す方法を3つ調べる。
 struct TrialEntry: TimelineEntry {
   let date: Date
-  let group: String?
-  let signedCount: Int
-  let written: String?
+  let lines: [String]
 }
 
 struct TrialProvider: TimelineProvider {
-  func placeholder(in context: Context) -> TrialEntry { entry() }
+  func placeholder(in context: Context) -> TrialEntry { TrialEntry(date: Date(), lines: []) }
   func getSnapshot(in context: Context, completion: @escaping (TrialEntry) -> Void) { completion(entry()) }
   func getTimeline(in context: Context, completion: @escaping (Timeline<TrialEntry>) -> Void) {
     completion(Timeline(entries: [entry()], policy: .after(Date().addingTimeInterval(900))))
@@ -18,30 +17,42 @@ struct TrialProvider: TimelineProvider {
 
   private func entry() -> TrialEntry {
     let group = SharedGroup.name
-    let written = group.flatMap { UserDefaults(suiteName: $0)?.string(forKey: "trial") }
-    return TrialEntry(date: Date(), group: group, signedCount: SharedGroup.signed.count, written: written)
+    let shared = group.flatMap { UserDefaults(suiteName: $0)?.string(forKey: "trial") }
+    return TrialEntry(date: Date(), lines: [
+      SharedGroup.summary,
+      "領域: \(group == nil ? "なし" : shared ?? "空")",
+      "鍵: \(SharedGroup.readKeychain() ?? "なし")",
+      "連絡先: \(contacts())",
+    ])
+  }
+
+  /// 誕生日のある連絡先の件数だけを数える。名前は読まない。
+  private func contacts() -> String {
+    let status = CNContactStore.authorizationStatus(for: .contacts)
+    guard status != .notDetermined, status != .denied, status != .restricted else { return "許可なし \(status.rawValue)" }
+    var count = 0
+    do {
+      let request = CNContactFetchRequest(keysToFetch: [CNContactBirthdayKey as CNKeyDescriptor])
+      try CNContactStore().enumerateContacts(with: request) { contact, _ in
+        if contact.birthday != nil { count += 1 }
+      }
+      return "\(count)件"
+    } catch {
+      return "読めない"
+    }
   }
 }
 
 struct TrialView: View {
-  @Environment(\.widgetFamily) private var family
   let entry: TrialEntry
 
   var body: some View {
-    Group {
-      if family == .accessoryRectangular {
-        Text("共有: \(entry.written ?? "なし")")
-      } else {
-        VStack(alignment: .leading, spacing: 4) {
-          Text("ウィジェット: OK").font(.headline)
-          Text("領域: \(entry.group == nil ? "なし" : entry.group == SharedGroup.original ? "OK" : "OK (名前変更)")")
-          Text("署名の領域: \(entry.signedCount)")
-          Text("アプリから: \(entry.written ?? "なし")")
-        }
-        .font(.caption)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-      }
+    VStack(alignment: .leading, spacing: 4) {
+      Text("試作 2").font(.headline)
+      ForEach(entry.lines, id: \.self) { Text($0).lineLimit(1).minimumScaleFactor(0.6) }
     }
+    .font(.caption)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     .containerBackground(.background, for: .widget)
   }
 }
@@ -52,6 +63,6 @@ struct TrialWidget: Widget {
     StaticConfiguration(kind: "trial", provider: TrialProvider()) { TrialView(entry: $0) }
       .configurationDisplayName("Annivell")
       .description("動作の確認")
-      .supportedFamilies([.systemSmall, .accessoryRectangular])
+      .supportedFamilies([.systemSmall])
   }
 }

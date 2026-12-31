@@ -58,11 +58,24 @@ jobs:
       # 署名なしのままだと、共有の領域 (App Group) を使う宣言が IPA に残らず、Sideloadly が付けられない。
       # 証明書の要らない仮の署名で宣言を入れる。本物の署名は Sideloadly が付け直す。
       - name: Embed entitlements
+        env:
+          TEAM: ANNIVELL00
         run: |
           APP="build/Build/Products/$CONFIGURATION-iphoneos/Annivell.app"
           find "$APP" \( -name '*.framework' -o -name '*.dylib' \) -prune -exec codesign --force --sign - {} \;
-          codesign --force --sign - --entitlements ios/.targets/AnnivellWidget/generated.entitlements "$APP/PlugIns/AnnivellWidget.appex"
-          codesign --force --sign - --entitlements ios/Annivell/Annivell.entitlements "$APP"
+          # 署名し直す道具が元の署名と見分けられるよう、仮のチーム ID で、本物と同じ項目をそろえる。
+          sign() { # 対象、宣言のファイル、アプリ ID
+            cp "$2" entitlements.plist
+            /usr/libexec/PlistBuddy \
+              -c "Add :application-identifier string $TEAM.$3" \
+              -c "Add :com.apple.developer.team-identifier string $TEAM" \
+              -c 'Add :keychain-access-groups array' \
+              -c "Add :keychain-access-groups:0 string $TEAM.com.annivell.shared" \
+              entitlements.plist
+            codesign --force --sign - --entitlements entitlements.plist "$1"
+          }
+          sign "$APP/PlugIns/AnnivellWidget.appex" ios/.targets/AnnivellWidget/generated.entitlements com.annivell.app.widget
+          sign "$APP" ios/Annivell/Annivell.entitlements com.annivell.app
           for bundle in "$APP" "$APP/PlugIns/AnnivellWidget.appex"; do
             codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q 'group.com.annivell.app'
           done

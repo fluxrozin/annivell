@@ -9,6 +9,7 @@ import { AppState } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
+import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { useStoredPeople } from '../contacts/storedPeople.ts';
 import { addDays, localToday } from '../domain/date/index.ts';
 import { planNotices } from '../domain/notifications/index.ts';
@@ -56,6 +57,7 @@ const NotificationsContext = createContext<Value | undefined>(undefined);
 /** 連絡先・記念日・設定が変わるたびに、端末の予約を計算し直す。通知は端末内だけで完結する。 */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { contacts, today } = useContacts();
+  const { listed } = useListedPeople();
   const { anniversaries } = useAnniversaries();
   const { settings, i18n: { s } } = useSettings();
   const [permission, setPermission] = useState<Permission>('unknown');
@@ -101,7 +103,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const now = new Date();
     const passed = now.getHours() * 60 + now.getMinutes() >= notifyMinutes;
     return planNotices({
-      people: notifyBirthdays && contacts.status === 'ready' ? contacts.people.filter((p) => !mutedPeople.has(p.id)) : [],
+      people: notifyBirthdays ? listed.filter((p) => !mutedPeople.has(p.id)) : [],
       birthdayLeadDays: leadDaysOf(birthdayLeadDays),
       anniversaries: notifyAnniversaries && anniversaries.status === 'ready' ? anniversaries.events.filter((e) => e.notify) : [],
       anniversaryLeadDays: leadDaysOf(anniversaryLeadDays),
@@ -110,7 +112,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }).map((notice) => toNotification(notice, notifyMinutes, preferNickname, s));
     // today は、日付が変わったときに計算し直すために見る。
   }, [
-    permission, contacts, anniversaries, mutedPeople, today, s,
+    permission, contacts, listed, anniversaries, mutedPeople, today, s,
     notifyBirthdays, birthdayLeadDays, notifyAnniversaries, anniversaryLeadDays, notifyMinutes, leapDayPolicy, preferNickname,
   ]);
 

@@ -3,7 +3,7 @@ import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { useFavoritePeople } from '../contacts/FavoritePeopleProvider.tsx';
+import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { methodLabel, type ContactMethod } from '../contacts/methods.ts';
 import { openContact, useContactMethods } from '../contacts/useContactMethods.ts';
 import { anniversariesOf } from '../domain/anniversaries/index.ts';
@@ -16,9 +16,10 @@ import {
 import { SOON_DAYS } from '../domain/range.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { useActionMenu } from '../ui/ActionMenu.tsx';
 import { headline } from '../ui/anniversaryText.ts';
 import { Avatar } from '../ui/Avatar.tsx';
-import { showContactMenu } from '../ui/contactMenu.ts';
+import { contactMenuItems } from '../ui/contactMenu.ts';
 import { CountText } from '../ui/CountText.tsx';
 import { daysUntilText, exactAgeText, joinNames, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
@@ -27,16 +28,17 @@ import { useTheme } from '../ui/theme.ts';
 import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
-/** 3つのタブで共通の人物詳細。記念日からは、誕生日のない人も開く。 */
+/** 4つのタブで共通の人物詳細。記念日からは、誕生日のない人も開く。 */
 export function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { contacts, today } = useContacts();
   const { settings, i18n } = useSettings();
   const { s } = i18n;
   const { mutedPeople, setPersonMuted } = useNotifications();
-  const { favoritePeople, setPersonFavorite } = useFavoritePeople();
+  const { favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden } = useMarkedPeople();
   const { anniversaries } = useAnniversaries();
   const router = useRouter();
+  const showMenu = useActionMenu();
   const paths = useTabPaths();
   const theme = useTheme();
   const { space, avatar } = useTextScale();
@@ -49,9 +51,10 @@ export function PersonScreen() {
   const name = personName(person, settings.preferNickname, s);
   const { birth } = person;
   const favorite = favoritePeople.has(person.id);
+  const hidden = hiddenPeople.has(person.id);
   const events = anniversaries.status === 'ready' ? anniversariesOf(anniversaries.events, person.id) : undefined;
   const methodRow = (method: ContactMethod) => (
-    <ValueRow key={method.id} label={methodLabel(method.label, s)} value={method.value} onPress={() => showContactMenu(method, s)} />
+    <ValueRow key={method.id} label={methodLabel(method.label, s)} value={method.value} onPress={() => showMenu(method.value, contactMenuItems(method, s))} />
   );
 
   return (
@@ -94,9 +97,11 @@ export function PersonScreen() {
         <Group title={s.phone}>{phones.map(methodRow)}</Group>
         <Group title={s.email}>{emails.map(methodRow)}</Group>
 
-        {birth && settings.notifyBirthdays && (
-          <Group>
-            <SwitchRow label={s.notify} value={!mutedPeople.has(person.id)} onChange={(on) => setPersonMuted(person.id, !on)} />
+        {birth && (
+          <Group footer={hidden ? s.hiddenPersonNote : undefined}>
+            <SwitchRow label={s.showInLists} value={!hidden} onChange={(on) => setPersonHidden(person.id, !on)} />
+            {settings.notifyBirthdays && !hidden &&
+              <SwitchRow label={s.notify} value={!mutedPeople.has(person.id)} onChange={(on) => setPersonMuted(person.id, !on)} />}
           </Group>
         )}
 

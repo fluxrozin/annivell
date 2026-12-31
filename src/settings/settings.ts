@@ -3,6 +3,7 @@ import { LEAD_DAYS, type LeadDays } from '../domain/notifications/index.ts';
 import { YEAR_KINDS, type SortOrder, type YearKind } from '../domain/people/index.ts';
 import { DATE_RANGES, type DateRange } from '../domain/range.ts';
 import { LANGUAGE_MODES, type LanguageMode } from '../i18n/i18n.ts';
+import { ACCENTS, type Accent } from '../ui/palette.ts';
 
 export const APPEARANCES = ['system', 'light', 'dark'] as const;
 export type Appearance = (typeof APPEARANCES)[number];
@@ -26,6 +27,7 @@ export function toggleLeadDays(choice: LeadDaysChoice, lead: LeadDays, on: boole
 export type Settings = Readonly<{
   languageMode: LanguageMode;
   appearance: Appearance;
+  accentColor: Accent;
   showContactPhotos: boolean;
   /** ニックネームの登録があれば、氏名の代わりに出す */
   preferNickname: boolean;
@@ -67,6 +69,7 @@ const ORDERS = ['asc', 'desc'] as const;
 const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Settings[K][]] } = {
   languageMode: LANGUAGE_MODES,
   appearance: APPEARANCES,
+  accentColor: ACCENTS,
   showContactPhotos: [true, false],
   preferNickname: [false, true],
   showJapaneseYear: [true, false],

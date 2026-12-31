@@ -17,10 +17,12 @@ type Props = Readonly<{
   /** 名前の後に星を付ける */
   favorite?: boolean;
   onPress: () => void;
+  /** 長押ししたときのメニュー */
+  onMenu?: (() => void) | undefined;
 }>;
 
 /** 一覧の1行。画面の幅に対して文字が大きいときは、右側の値を下へ回す。 */
-export function ListRow({ leading, title, detail, value, note, highlighted = false, favorite = false, onPress }: Props) {
+export function ListRow({ leading, title, detail, value, note, highlighted = false, favorite = false, onPress, onMenu }: Props) {
   const { s } = useSettings().i18n;
   const theme = useTheme();
   const { space, stacked } = useTextScale();
@@ -30,6 +32,10 @@ export function ListRow({ leading, title, detail, value, note, highlighted = fal
       accessibilityRole="button"
       accessibilityLabel={[title, favorite && s.favorite, detail, value, note].filter(Boolean).join(', ')}
       onPress={onPress}
+      onLongPress={onMenu}
+      // VoiceOver では長押しに気づきにくいので、操作の一覧からも開けるようにする。
+      accessibilityActions={onMenu ? [{ name: 'menu', label: s.showMenu }] : undefined}
+      onAccessibilityAction={({ nativeEvent }) => { if (nativeEvent.actionName === 'menu') onMenu?.(); }}
       style={({ pressed }) => [
         styles.row, { paddingVertical: space(10), backgroundColor: pressed ? theme.separator : theme.card },
       ]}

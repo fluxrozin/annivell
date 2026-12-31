@@ -15,6 +15,7 @@ import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AnniversaryBackdrop } from '../ui/AnniversaryBackdrop.tsx';
 import { captionOf, headline, occurrencesText } from '../ui/anniversaryText.ts';
 import { BackgroundPicker } from '../ui/BackgroundPicker.tsx';
+import { confirmDeleteAnniversary } from '../ui/confirmDelete.ts';
 import { daysUntilText, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { PersonPicker } from '../ui/PersonPicker.tsx';
@@ -58,7 +59,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
   const navigation = useNavigation();
   const { hasAnniversaryList } = useTabPaths();
   const { anniversaries, save, remove } = useAnniversaries();
-  const { settings: { leapDayPolicy, preferNickname }, i18n } = useSettings();
+  const { settings: { leapDayPolicy, notifyAnniversaries, preferNickname }, i18n } = useSettings();
   const { s } = i18n;
   const theme = useTheme();
   const { space } = useTextScale();
@@ -114,16 +115,10 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
     const origin = Math.max(0, routes.findIndex((route) => route.name === 'person/[id]'));
     router.dismiss(Math.max(1, routes.length - 1 - origin));
   };
-  const onDelete = (target: string) => Alert.alert(s.deleteTitle, s.deleteBody, [
-    { text: s.cancel, style: 'cancel' },
-    {
-      text: s.delete, style: 'destructive',
-      onPress: () => {
-        if (remove(target)) leave(closeDeleted);
-        else Alert.alert(s.deleteFailed);
-      },
-    },
-  ]);
+  const onDelete = (target: string) => confirmDeleteAnniversary(s, () => {
+    if (remove(target)) leave(closeDeleted);
+    else Alert.alert(s.deleteFailed);
+  });
 
   // 題名や節目が入力途中でも、日付と数え方の見え方は確かめられるようにする。
   const preview = parseDraft({
@@ -180,6 +175,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
 
         <Group>
           <SwitchRow label={s.favorite} value={draft.favorite} onChange={(favorite) => change({ favorite })} />
+          {notifyAnniversaries && <SwitchRow label={s.notify} value={draft.notify} onChange={(notify) => change({ notify })} />}
         </Group>
 
         <Group title={s.displayFormat} footer={s.includeStartNote}>

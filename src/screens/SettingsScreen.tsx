@@ -2,10 +2,12 @@ import { Stack, useRouter } from 'expo-router';
 import { Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { useContacts, type ContactsState } from '../contacts/ContactsProvider.tsx';
+import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import type { LanguageMode } from '../i18n/i18n.ts';
 import type { Strings } from '../i18n/strings.ts';
 import type { Appearance } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { AccentPicker } from '../ui/AccentPicker.tsx';
 import { ChoiceRow, Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
@@ -16,6 +18,7 @@ export function SettingsScreen() {
   const { space } = useTextScale();
   const { settings, update, i18n: { s } } = useSettings();
   const { contacts, requestAccess } = useContacts();
+  const { hidden } = useListedPeople();
   // 言語名は、読めない言語を選んでしまっても戻せるように、それぞれの言語で書く。
   const languages: [LanguageMode, string][] = [['system', s.followDevice], ['ja', '日本語'], ['en', 'English']];
   const appearances: [Appearance, string][] = [['system', s.followDevice], ['light', s.light], ['dark', s.dark]];
@@ -39,10 +42,17 @@ export function SettingsScreen() {
           ))}
         </Group>
 
+        <Group title={s.accentColor}><AccentPicker /></Group>
+
         <Group title={s.birthdays}>
           <SwitchRow label={s.showPhotos} value={settings.showContactPhotos} onChange={(showContactPhotos) => update({ showContactPhotos })} />
           <SwitchRow label={s.preferNickname} value={settings.preferNickname} onChange={(preferNickname) => update({ preferNickname })} />
           <NavigationRow label={s.personItems} onPress={() => router.push('/settings/person')} />
+          <NavigationRow
+            label={s.hiddenPeople}
+            {...(contacts.status === 'ready' ? { value: s.peopleCount(hidden.length) } : {})}
+            onPress={() => router.push('/settings/hidden')}
+          />
         </Group>
 
         <Group>

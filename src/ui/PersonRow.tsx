@@ -16,9 +16,10 @@ type Props = Readonly<{
   favorite: boolean;
   showPhoto: boolean;
   onPress: (id: string) => void;
+  onMenu: (person: Person) => void;
 }>;
 
-export const PersonRow = memo(function PersonRow({ person, name, showPhoto, onPress, ...row }: Props) {
+export const PersonRow = memo(function PersonRow({ person, name, showPhoto, onPress, onMenu, ...row }: Props) {
   const { avatar } = useTextScale();
   return (
     <ListRow
@@ -26,6 +27,7 @@ export const PersonRow = memo(function PersonRow({ person, name, showPhoto, onPr
       leading={showPhoto && <Avatar person={person} size={avatar(44)} showPhoto />}
       title={name}
       onPress={() => onPress(person.id)}
+      onMenu={() => onMenu(person)}
     />
   );
 });

@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
@@ -11,9 +11,11 @@ import type { NextTarget } from '../domain/date/index.ts';
 import { compareByName, type NamedContact, type SortOrder } from '../domain/people/index.ts';
 import { DATE_RANGES, SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { useActionMenu } from '../ui/ActionMenu.tsx';
 import { headline, occurrencesText } from '../ui/anniversaryText.ts';
 import { AnniversaryThumbnail } from '../ui/AnniversaryThumbnail.tsx';
 import { Button } from '../ui/Button.tsx';
+import { confirmDeleteAnniversary } from '../ui/confirmDelete.ts';
 import { daysUntilText, personName } from '../ui/format.ts';
 import { ListRow } from '../ui/ListRow.tsx';
 import { MenuButton } from '../ui/MenuButton.tsx';
@@ -30,7 +32,8 @@ const NO_PEOPLE: readonly NamedContact[] = [];
 
 export function AnniversariesScreen() {
   const router = useRouter();
-  const { anniversaries, retry } = useAnniversaries();
+  const showMenu = useActionMenu();
+  const { anniversaries, retry, save, remove } = useAnniversaries();
   const { contacts, today } = useContacts();
   const { settings, update, i18n } = useSettings();
   const { s } = i18n;
@@ -66,6 +69,19 @@ export function AnniversariesScreen() {
   // 写真を使っていない、または設定で隠していれば、題名の幅を広く取る。
   const anyPhoto = settings.showContactPhotos && events.some((event) => event.photo !== '');
   const add = () => router.push('/anniversaries/edit');
+  const change = (event: Anniversary, part: Partial<Anniversary>) => {
+    if (!save({ ...event, ...part }, event.id)) Alert.alert(s.saveFailed);
+  };
+  const openMenu = (event: Anniversary) => showMenu(event.title, [
+    { label: event.favorite ? s.removeFavorite : s.addFavorite, onSelect: () => change(event, { favorite: !event.favorite }) },
+    { label: s.edit, onSelect: () => router.push({ pathname: '/anniversaries/edit', params: { id: event.id } }) },
+    ...(settings.notifyAnniversaries
+      ? [{ label: event.notify ? s.turnOffNotice : s.turnOnNotice, onSelect: () => change(event, { notify: !event.notify }) }] : []),
+    {
+      label: s.deleteAnniversary, destructive: true,
+      onSelect: () => confirmDeleteAnniversary(s, () => { if (!remove(event.id)) Alert.alert(s.deleteFailed); }),
+    },
+  ]);
   const title = <Stack.Screen options={{ title: s.anniversaries }} />;
 
   if (anniversaries.status === 'error') {
@@ -103,6 +119,7 @@ export function AnniversariesScreen() {
             note={next && occurrencesText(next.occurrences, event, s)}
             highlighted={next !== undefined && next.daysUntil <= SOON_DAYS}
             onPress={() => router.push({ pathname: '/anniversaries/[id]', params: { id: event.id } })}
+            onMenu={() => openMenu(event)}
           />
         )}
         header={(

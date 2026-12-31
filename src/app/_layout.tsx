@@ -6,9 +6,10 @@ import { useColorScheme } from 'react-native';
 
 import { AnniversariesProvider } from '../anniversaries/AnniversariesProvider.tsx';
 import { ContactsProvider } from '../contacts/ContactsProvider.tsx';
-import { FavoritePeopleProvider } from '../contacts/FavoritePeopleProvider.tsx';
+import { MarkedPeopleProvider } from '../contacts/MarkedPeopleProvider.tsx';
 import { NotificationsProvider, useOpenFromNotification } from '../notifications/NotificationsProvider.tsx';
 import { SettingsProvider, useSettings } from '../settings/SettingsProvider.tsx';
+import { ActionMenuProvider } from '../ui/ActionMenu.tsx';
 import { useTheme } from '../ui/theme.ts';
 
 export default function RootLayout() {
@@ -16,12 +17,12 @@ export default function RootLayout() {
     <SettingsProvider>
       <ContactsProvider>
         <AnniversariesProvider>
-          <NotificationsProvider>
-            <FavoritePeopleProvider>
+          <MarkedPeopleProvider>
+            <NotificationsProvider>
               <StatusBar style="auto" />
-              <Tabs />
-            </FavoritePeopleProvider>
-          </NotificationsProvider>
+              <ActionMenuProvider><Tabs /></ActionMenuProvider>
+            </NotificationsProvider>
+          </MarkedPeopleProvider>
         </AnniversariesProvider>
       </ContactsProvider>
     </SettingsProvider>

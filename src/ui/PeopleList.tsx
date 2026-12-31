@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
+import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import type { Person } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { ContactsMessage } from './ContactsMessage.tsx';
@@ -14,6 +15,7 @@ type Props<Item> = Readonly<{
 /** 権限がない・誕生日がない・検索結果がない、を区別して表示する人物一覧。 */
 export function PeopleList<Item extends { person: Person }>({ sections, renderItem }: Props<Item>) {
   const { contacts } = useContacts();
+  const { hidden } = useListedPeople();
   const { s } = useSettings().i18n;
   if (contacts.status !== 'ready') {
     return <ContactsMessage status={contacts.status} permissionTitle={s.permissionTitle} deniedBody={s.deniedBody} />;
@@ -29,8 +31,8 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
       sections={sections}
       keyOf={(item) => item.person.id}
       renderItem={renderItem}
-      // 探している人がいない理由が、許可の範囲かもしれないときだけ知らせる。
-      empty={{ ...empty, note: limited ? s.limitedNote : undefined }}
+      // 探している人がいない理由が、許可の範囲や一覧に出さない設定かもしれないときだけ知らせる。
+      empty={{ ...empty, note: [limited && s.limitedNote, hidden.length > 0 && s.hiddenNote(hidden.length)].filter(Boolean).join('\n\n') || undefined }}
       footer={unsupportedCount > 0 ? s.unsupported(unsupportedCount) : undefined}
     />
   );

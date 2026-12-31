@@ -2,7 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { useFavoritePeople } from '../contacts/FavoritePeopleProvider.tsx';
+import { useListedPeople, useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { birthdateSections, birthDecades } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { personName } from '../ui/format.ts';
@@ -10,6 +10,7 @@ import { MenuButton } from '../ui/MenuButton.tsx';
 import { PeopleList } from '../ui/PeopleList.tsx';
 import { PersonRow } from '../ui/PersonRow.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
+import { usePersonMenu } from '../ui/usePersonMenu.ts';
 
 export function BirthdatesScreen() {
   const router = useRouter();
@@ -21,15 +22,16 @@ export function BirthdatesScreen() {
   const yearKind = i18n.japaneseCustoms ? settings.birthdateYearKind : 'calendar';
   const [query, setQuery] = useState('');
   const [selectedDecade, setDecade] = useState<number>();
-  const { favoritePeople } = useFavoritePeople();
+  const { favoritePeople } = useMarkedPeople();
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const people = contacts.status === 'ready' ? contacts.people : undefined;
+  const { listed } = useListedPeople();
+  const ready = contacts.status === 'ready';
   const shown = useMemo(
-    () => (favoritesOnly ? people?.filter((p) => favoritePeople.has(p.id)) : people) ?? [],
-    [people, favoritesOnly, favoritePeople],
+    () => (favoritesOnly ? listed.filter((p) => favoritePeople.has(p.id)) : listed),
+    [listed, favoritesOnly, favoritePeople],
   );
 
-  const decades = useMemo(() => birthDecades(people ?? [], yearKind), [people, yearKind]);
+  const decades = useMemo(() => birthDecades(listed, yearKind), [listed, yearKind]);
   // 選んでいた年代の人がいなくなったら、全期間に戻す。
   const decade = selectedDecade !== undefined && decades.includes(selectedDecade) ? selectedDecade : undefined;
   const sections = useMemo(
@@ -41,6 +43,7 @@ export function BirthdatesScreen() {
     })),
     [shown, today, order, yearKind, query, decade, leapDayPolicy, i18n, s],
   );
+  const openMenu = usePersonMenu();
   const open = useCallback((id: string) => router.push({ pathname: '/birthdates/person/[id]', params: { id } }), [router]);
 
   return (
@@ -56,12 +59,13 @@ export function BirthdatesScreen() {
             showPhoto={settings.showContactPhotos}
             favorite={favoritePeople.has(person.id)}
             onPress={open}
+            onMenu={openMenu}
           />
         )}
       />
       <Stack.Screen options={{ title: s.birthdates }} />
-      {people && <SearchBar placeholder={s.searchPlaceholder} onChange={setQuery} />}
-      {people && (
+      {ready && <SearchBar placeholder={s.searchPlaceholder} onChange={setQuery} />}
+      {ready && (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.View>
             <MenuButton

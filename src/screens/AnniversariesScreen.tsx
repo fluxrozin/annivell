@@ -14,6 +14,7 @@ import { AnniversaryThumbnail } from '../ui/AnniversaryThumbnail.tsx';
 import { Button } from '../ui/Button.tsx';
 import { daysUntilText } from '../ui/format.ts';
 import { ListRow } from '../ui/ListRow.tsx';
+import { MenuButton } from '../ui/MenuButton.tsx';
 import { Message } from '../ui/Message.tsx';
 import { Segments } from '../ui/Rows.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
@@ -104,28 +105,31 @@ export function AnniversariesScreen() {
       {title}
       <SearchBar placeholder={s.searchAnniversaries} onChange={setQuery} />
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu icon="line.3.horizontal.decrease" accessibilityLabel={s.listOptions}>
-          {view === 'upcoming' && (
-            <Stack.Toolbar.Menu inline title={s.period}>
-              {DATE_RANGES.map((range) => (
-                <Stack.Toolbar.MenuAction key={range} isOn={range === upcomingRange} onPress={() => update({ upcomingRange: range })}>
-                  {range === 'year' ? s.allUpcoming : s.range[range]}
-                </Stack.Toolbar.MenuAction>
-              ))}
-            </Stack.Toolbar.Menu>
-          )}
-          <Stack.Toolbar.Menu inline title={s.sortOrder}>
-            {orders.map(([key, label]) => (
-              <Stack.Toolbar.MenuAction
-                key={key}
-                isOn={key === order}
-                onPress={() => update(view === 'elapsed' ? { elapsedOrder: key } : { upcomingOrder: key })}
-              >
-                {label}
-              </Stack.Toolbar.MenuAction>
-            ))}
-          </Stack.Toolbar.Menu>
-        </Stack.Toolbar.Menu>
+        <Stack.Toolbar.View>
+          <MenuButton
+            label={s.listOptions}
+            sections={[
+              ...(view === 'upcoming' ? [{
+                title: s.period,
+                options: DATE_RANGES.map((range) => ({
+                  key: range,
+                  label: range === 'year' ? s.allUpcoming : s.range[range],
+                  selected: range === upcomingRange,
+                  onSelect: () => update({ upcomingRange: range }),
+                })),
+              }] : []),
+              {
+                title: s.sortOrder,
+                options: orders.map(([key, label]) => ({
+                  key,
+                  label,
+                  selected: key === order,
+                  onSelect: () => update(view === 'elapsed' ? { elapsedOrder: key } : { upcomingOrder: key }),
+                })),
+              },
+            ]}
+          />
+        </Stack.Toolbar.View>
         <Stack.Toolbar.Button icon="plus" accessibilityLabel={s.add} onPress={add} />
       </Stack.Toolbar>
     </>

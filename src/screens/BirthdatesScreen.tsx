@@ -5,6 +5,7 @@ import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { birthdateSections, birthDecades } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { personName } from '../ui/format.ts';
+import { MenuButton } from '../ui/MenuButton.tsx';
 import { PeopleList } from '../ui/PeopleList.tsx';
 import { PersonRow } from '../ui/PersonRow.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
@@ -54,36 +55,35 @@ export function BirthdatesScreen() {
       {people && <SearchBar placeholder={s.searchPlaceholder} onChange={setQuery} />}
       {people && (
         <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Menu icon="line.3.horizontal.decrease" accessibilityLabel={s.listOptions}>
-            <Stack.Toolbar.Menu inline title={s.birthDecade}>
-              <Stack.Toolbar.MenuAction isOn={decade === undefined} onPress={() => setDecade(undefined)}>
-                {s.allYears}
-              </Stack.Toolbar.MenuAction>
-              {decades.map((d) => (
-                <Stack.Toolbar.MenuAction key={d} isOn={d === decade} onPress={() => setDecade(d)}>
-                  {s.decade(d)}
-                </Stack.Toolbar.MenuAction>
-              ))}
-            </Stack.Toolbar.Menu>
-            {i18n.japaneseCustoms && (
-              <Stack.Toolbar.Menu inline title={s.yearGrouping}>
-                <Stack.Toolbar.MenuAction isOn={yearKind === 'calendar'} onPress={() => update({ birthdateYearKind: 'calendar' })}>
-                  {s.calendarYear}
-                </Stack.Toolbar.MenuAction>
-                <Stack.Toolbar.MenuAction isOn={yearKind === 'school'} onPress={() => update({ birthdateYearKind: 'school' })}>
-                  {s.schoolYear}
-                </Stack.Toolbar.MenuAction>
-              </Stack.Toolbar.Menu>
-            )}
-            <Stack.Toolbar.Menu inline title={s.sortOrder}>
-              <Stack.Toolbar.MenuAction isOn={order === 'asc'} onPress={() => update({ birthdateOrder: 'asc' })}>
-                {s.oldestFirst}
-              </Stack.Toolbar.MenuAction>
-              <Stack.Toolbar.MenuAction isOn={order === 'desc'} onPress={() => update({ birthdateOrder: 'desc' })}>
-                {s.youngestFirst}
-              </Stack.Toolbar.MenuAction>
-            </Stack.Toolbar.Menu>
-          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.View>
+            <MenuButton
+              label={s.listOptions}
+              sections={[
+                {
+                  title: s.birthDecade,
+                  options: [
+                    { key: 'all', label: s.allYears, selected: decade === undefined, onSelect: () => setDecade(undefined) },
+                    ...decades.map((d) => (
+                      { key: String(d), label: s.decade(d), selected: d === decade, onSelect: () => setDecade(d) })),
+                  ],
+                },
+                ...(i18n.japaneseCustoms ? [{
+                  title: s.yearGrouping,
+                  options: [
+                    { key: 'calendar', label: s.calendarYear, selected: yearKind === 'calendar', onSelect: () => update({ birthdateYearKind: 'calendar' }) },
+                    { key: 'school', label: s.schoolYear, selected: yearKind === 'school', onSelect: () => update({ birthdateYearKind: 'school' }) },
+                  ],
+                }] : []),
+                {
+                  title: s.sortOrder,
+                  options: [
+                    { key: 'asc', label: s.oldestFirst, selected: order === 'asc', onSelect: () => update({ birthdateOrder: 'asc' }) },
+                    { key: 'desc', label: s.youngestFirst, selected: order === 'desc', onSelect: () => update({ birthdateOrder: 'desc' }) },
+                  ],
+                },
+              ]}
+            />
+          </Stack.Toolbar.View>
         </Stack.Toolbar>
       )}
     </>

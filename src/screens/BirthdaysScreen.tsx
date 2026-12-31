@@ -6,6 +6,7 @@ import { birthdaySections } from '../domain/people/index.ts';
 import { DATE_RANGES, SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { daysUntilText, personName } from '../ui/format.ts';
+import { MenuButton } from '../ui/MenuButton.tsx';
 import { PeopleList } from '../ui/PeopleList.tsx';
 import { PersonRow } from '../ui/PersonRow.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
@@ -47,23 +48,25 @@ export function BirthdaysScreen() {
       {people && <SearchBar placeholder={s.searchPlaceholder} onChange={setQuery} />}
       {people && (
         <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Menu icon="line.3.horizontal.decrease" accessibilityLabel={s.listOptions}>
-            <Stack.Toolbar.Menu inline title={s.period}>
-              {DATE_RANGES.map((r) => (
-                <Stack.Toolbar.MenuAction key={r} isOn={r === range} onPress={() => update({ birthdayRange: r })}>
-                  {s.range[r]}
-                </Stack.Toolbar.MenuAction>
-              ))}
-            </Stack.Toolbar.Menu>
-            <Stack.Toolbar.Menu inline title={s.sortOrder}>
-              <Stack.Toolbar.MenuAction isOn={order === 'asc'} onPress={() => update({ birthdayOrder: 'asc' })}>
-                {s.soonestFirst}
-              </Stack.Toolbar.MenuAction>
-              <Stack.Toolbar.MenuAction isOn={order === 'desc'} onPress={() => update({ birthdayOrder: 'desc' })}>
-                {s.latestFirst}
-              </Stack.Toolbar.MenuAction>
-            </Stack.Toolbar.Menu>
-          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.View>
+            <MenuButton
+              label={s.listOptions}
+              sections={[
+                {
+                  title: s.period,
+                  options: DATE_RANGES.map((r) => (
+                    { key: r, label: s.range[r], selected: r === range, onSelect: () => update({ birthdayRange: r }) })),
+                },
+                {
+                  title: s.sortOrder,
+                  options: [
+                    { key: 'asc', label: s.soonestFirst, selected: order === 'asc', onSelect: () => update({ birthdayOrder: 'asc' }) },
+                    { key: 'desc', label: s.latestFirst, selected: order === 'desc', onSelect: () => update({ birthdayOrder: 'desc' }) },
+                  ],
+                },
+              ]}
+            />
+          </Stack.Toolbar.View>
         </Stack.Toolbar>
       )}
     </>

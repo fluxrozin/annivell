@@ -19,6 +19,7 @@
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
+        "UIPrefersShowingLanguageSettings": true,
         "NSPhotoLibraryAddUsageDescription": "Annivell saves an anniversary image to your photo library only when you choose to. It can’t see your other photos."
       }
     },

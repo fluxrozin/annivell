@@ -1,9 +1,6 @@
 import { japaneseYearMonth, toEpochDay, type CivilDate } from '../domain/date/index.ts';
 import { STRINGS, type Strings } from './strings.ts';
 
-export const LANGUAGE_MODES = ['system', 'ja', 'en'] as const;
-export type LanguageMode = (typeof LANGUAGE_MODES)[number];
-
 export type I18n = Readonly<{
   s: Strings;
   /** 日本の慣習による項目（数え年、長寿のお祝い、季節）を出すか */
@@ -22,9 +19,9 @@ export type I18n = Readonly<{
   japaneseYearMonth: ((date: CivilDate) => string | undefined) | undefined;
 }>;
 
-/** deviceLocales は端末の優先順。日付の並びなど地域ごとの違いは、同じ言語の端末設定があればそれに従う。 */
-export function createI18n(mode: LanguageMode, deviceLocales: readonly string[]): I18n {
-  const language = mode !== 'system' ? mode : isLanguage(deviceLocales[0], 'ja') ? 'ja' : 'en';
+/** deviceLocales は端末の優先順。iOS の設定でこのアプリの言語を選ぶと、それが先頭に来る。日付の並びなど地域ごとの違いは、同じ言語の端末設定があればそれに従う。 */
+export function createI18n(deviceLocales: readonly string[]): I18n {
+  const language = isLanguage(deviceLocales[0], 'ja') ? 'ja' : 'en';
   const locale = deviceLocales.find((tag) => isLanguage(tag, language)) ?? (language === 'ja' ? 'ja-JP' : 'en-US');
   const s = STRINGS[language];
 

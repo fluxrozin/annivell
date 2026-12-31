@@ -6,7 +6,6 @@ import { discardBackups } from '../backup/files.ts';
 import { EMPTY_CONTENT, useReplaceData } from '../backup/useReplaceData.ts';
 import { useContacts, type ContactsState } from '../contacts/ContactsProvider.tsx';
 import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
-import type { LanguageMode } from '../i18n/i18n.ts';
 import type { Strings } from '../i18n/strings.ts';
 import type { Appearance } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
@@ -40,8 +39,6 @@ export function SettingsScreen() {
       },
     },
   ]);
-  // 言語名は、読めない言語を選んでしまっても戻せるように、それぞれの言語で書く。
-  const languages: [LanguageMode, string][] = [['system', s.followDevice], ['ja', '日本語'], ['en', 'English']];
   const appearances: [Appearance, string][] = [['system', s.followDevice], ['light', s.light], ['dark', s.dark]];
 
   return (
@@ -51,10 +48,8 @@ export function SettingsScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
-        <Group title={s.language}>
-          {languages.map(([mode, text]) => (
-            <ChoiceRow key={mode} label={text} selected={settings.languageMode === mode} onPress={() => update({ languageMode: mode })} />
-          ))}
+        <Group title={s.language} footer={s.languageNote}>
+          <LinkRow label={s.openSettings} onPress={() => void Linking.openSettings()} />
         </Group>
 
         <Group title={s.appearance}>

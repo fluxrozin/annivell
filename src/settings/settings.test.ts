@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { leadDaysOf, parseSettings, toggleLeadDays } from './settings.ts';
 
 const defaults = {
-  languageMode: 'system', appearance: 'system', accentColor: 'green', showContactPhotos: true, showContactLists: true, preferNickname: false, leapDayPolicy: 'feb28',
+  appearance: 'system', accentColor: 'green', showContactPhotos: true, showContactLists: true, preferNickname: false, leapDayPolicy: 'feb28',
   showJapaneseYear: true, showTraditionalAge: true, showNextMilestone: true, showLongevity: true, showBirthstone: true, showSeason: true, showMoon: true,
   showZodiac: true, showChineseZodiac: true, showDaysSinceBirth: true, showContactMethods: true,
   birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc', birthdateYearKind: 'calendar',
@@ -17,13 +17,13 @@ test('保存がない・壊れているときは既定値', () => {
 
 test('正しい項目だけを引き継ぐ', () => {
   assert.deepEqual(
-    parseSettings(JSON.stringify({ languageMode: 'en', appearance: 'dark', showContactPhotos: false, birthdayRange: 'days999', unknown: 1 })),
-    { ...defaults, languageMode: 'en', appearance: 'dark', showContactPhotos: false },
+    parseSettings(JSON.stringify({ appearance: 'dark', showContactPhotos: false, birthdayRange: 'days999', unknown: 1 })),
+    { ...defaults, appearance: 'dark', showContactPhotos: false },
   );
 });
 
-test('廃止した日英併記モードは、iPhone の設定に合わせる', () => {
-  assert.deepEqual(parseSettings(JSON.stringify({ languageMode: 'both', birthdayOrder: 'desc' })), { ...defaults, birthdayOrder: 'desc' });
+test('廃止した表示言語の設定は読み飛ばす', () => {
+  assert.deepEqual(parseSettings(JSON.stringify({ languageMode: 'en', birthdayOrder: 'desc' })), { ...defaults, birthdayOrder: 'desc' });
 });
 
 test('知らせる日の組み合わせは、どれも保存して読み直せる', () => {

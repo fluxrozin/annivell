@@ -65,7 +65,7 @@ iOS シミュレータに架空の連絡先と記念日を入れ、Maestro で�
 | AN-13 | `domain/anniversaries/tags.ts`、`ui/TagPicker.tsx`、`screens/AnniversariesScreen.tsx` | お気に入り、タグ、人物で絞り込む。イベント種別はタグで代える |
 | AN-11、NOT-01〜08、11 | `domain/notifications/`、`notifications/`、`screens/NotificationSettingsScreen.tsx` | 誕生日と記念日で別々に、7日前・前日・当日から選ぶ。個別の設定はオンとオフだけ |
 | 12.3 データ管理 | `backup/`、`screens/BackupScreen.tsx`、`screens/SettingsScreen.tsx`、`screens/AboutScreen.tsx` | バックアップと復元、全データの削除、バージョンとプライバシーの説明 |
-| I18N-01〜07 | `i18n/` | 表示言語は、iPhone の設定に合わせる・日本語・English |
+| I18N-01〜07 | `i18n/` | 表示言語は日本語と英語で、iOS の設定に合わせる。アプリ内では選ばず、設定アプリのアプリ別の言語で変える |
 
 旧暦などグレゴリオ暦以外の誕生日しかない連絡先は、変換せずに件数だけを知らせる。生年が1604年の場合は、生年なしを表す仮の年とみなして生年不明にする。
 

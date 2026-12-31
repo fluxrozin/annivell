@@ -35,7 +35,7 @@ test('当日・未来・当日を含む設定', () => {
 });
 
 test('期間は、過ぎた日だけ今日までを添える', () => {
-  const i18n = createI18n('ja', ['ja-JP']);
+  const i18n = createI18n(['ja-JP']);
   assert.equal(periodText(event, today, i18n), '2015年11月20日 (金) – 2026年12月30日 (水)');
   assert.equal(periodText({ ...event, date: today }, today, i18n), '2026年12月30日 (水)');
   assert.equal(periodText({ ...event, date: civilDate(2027, 1, 5) }, today, i18n), '2027年1月5日 (火)');

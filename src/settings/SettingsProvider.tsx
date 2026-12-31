@@ -55,10 +55,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => applyAppearance(settings.appearance), [settings.appearance]);
 
-  const i18n = useMemo(
-    () => createI18n(settings.languageMode, locales.map((l) => l.languageTag)),
-    [settings.languageMode, locales],
-  );
+  const i18n = useMemo(() => createI18n(locales.map((l) => l.languageTag)), [locales]);
   const value = useMemo(() => ({ settings, update, replace, i18n }), [settings, update, replace, i18n]);
   return <SettingsContext value={value}>{children}</SettingsContext>;
 }

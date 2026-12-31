@@ -261,6 +261,7 @@ const ja = {
   deleteFailed: '削除できませんでした',
 
   language: '表示言語',
+  languageNote: '設定アプリの言語の項目で、日本語か英語を選べます。',
   followDevice: 'iPhone の設定に合わせる',
   appearance: '外観',
   light: 'ライト',
@@ -587,6 +588,7 @@ const en: Strings = {
   deleteFailed: 'Couldn’t delete',
 
   language: 'Language',
+  languageNote: 'In the Settings app, tap Language to choose English or Japanese.',
   followDevice: 'Match iPhone',
   appearance: 'Appearance',
   light: 'Light',

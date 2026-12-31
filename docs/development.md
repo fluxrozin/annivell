@@ -14,6 +14,7 @@ M3（初期実用版）は完了。毎月のくり返し、記念日ごとのテ
 - `src/app/`：画面の経路（Expo Router）。中身は `src/screens/`、共通部品は `src/ui/`
 - `modules/menu-button/`：一覧の右上のメニュー（Swift）。標準の `Stack.Toolbar.Menu` は、メニューの外をタップすると下の行まで反応するため、開いている間だけ画面を透明な覆いで守る
 - `.github/workflows/ios-unsigned.yml`：未署名 IPA のビルド（手動実行のみ）
+- `.github/workflows/screenshots.yml`：README 用のスクリーンショットの撮影（手動実行のみ）
 
 `ios/` は毎回生成するため、リポジトリに含めない。ネイティブ設定は `app.json` で変更する。
 
@@ -38,6 +39,17 @@ npm test
 無料 Apple ID の署名は7日で切れる。切れたら同じ IPA を入れ直す。
 
 `Debug` 版は PC の開発サーバー（`npx expo start`）に接続して使い、画面やロジックの変更を再ビルドなしで反映できる。
+
+## スクリーンショットを撮り直す
+
+1. GitHub の Actions →「Screenshots」→ Run workflow で、ライトかダークを選ぶ
+2. 完了後、成果物の `screenshots` をダウンロードし、幅603ピクセルに縮小して `docs/screenshots/` に置く
+
+iOS シミュレータに架空の連絡先と記念日を入れ、Maestro で画面を開いて撮る（`scripts/screenshots/`）。撮影は約12分。アプリの中身が前回と違うときは、ビルドに約10分が加わる。
+
+- 人物と記念日は `demo.ts` で変える。日付は撮影日から逆算する。
+- 撮る画面は `flow.yaml` で変える。画面の文言を変えたら、ここも合わせる。
+- 失敗したときは、最後の画面が `failed.png` として成果物に入る。
 
 ## 実装済みの要件
 

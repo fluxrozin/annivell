@@ -10,7 +10,6 @@ import {
 } from '../domain/photo/framing.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AngleDial } from './AngleDial.tsx';
-import { FramedPhoto } from './FramedPhoto.tsx';
 import { CAPTION_BOTTOM, PhotoCaption, type Caption } from './PhotoCaption.tsx';
 
 const ROTATE_RIGHT = require('../../assets/rotate-right.png') as number;
@@ -20,8 +19,6 @@ type Props = Readonly<{
   /** これまでの調整。null なら初めて調整する */
   framing: PhotoFraming | null;
   caption: Caption | undefined;
-  /** 位置を合わせる相手の写真。上に薄く重ねる */
-  guide?: Readonly<{ uri: string; framing: PhotoFraming | null }>;
   onCancel: () => void;
   onDone: (framing: PhotoFraming) => void;
 }>;
@@ -38,7 +35,7 @@ export function PhotoAdjuster(props: Props) {
 }
 
 /** 指の動きに遅れないよう、調整中の値は React の状態にせず、画面側のスレッドで写真だけを動かす。 */
-function Adjuster({ uri, framing: saved, caption, guide, onCancel, onDone }: Props) {
+function Adjuster({ uri, framing: saved, caption, onCancel, onDone }: Props) {
   const { s } = useSettings().i18n;
   const { width, height } = useWindowDimensions();
   const frame = { width, height };
@@ -149,7 +146,6 @@ function Adjuster({ uri, framing: saved, caption, guide, onCancel, onDone }: Pro
           )}
         </View>
       </GestureDetector>
-      {guide && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.guide]}><FramedPhoto {...guide} width={width} height={height} /></View>}
       <View pointerEvents="none" style={[styles.shade, { height: top + 90 }]} />
       {caption && <View pointerEvents="none" style={styles.caption}><PhotoCaption {...caption} bottom={CAPTION_BOTTOM} /></View>}
       <View pointerEvents="box-none" style={[styles.bar, { top: top + 8 }]}>
@@ -195,7 +191,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   screen: { flex: 1, backgroundColor: '#000000' },
   frame: { overflow: 'hidden' },
-  guide: { opacity: 0.4 },
   shade: {
     position: 'absolute', top: 0, left: 0, right: 0,
     backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0))',

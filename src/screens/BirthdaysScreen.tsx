@@ -15,6 +15,7 @@ import { PersonRow } from '../ui/PersonRow.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
 import { SelectionToolbars } from '../ui/SelectionBar.tsx';
 import { useListTabs } from '../ui/useListTabs.tsx';
+import { useHidePeople } from '../ui/useHidePeople.ts';
 import { usePersonMenu } from '../ui/usePersonMenu.ts';
 import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useSelection } from '../ui/useSelection.ts';
@@ -26,7 +27,7 @@ export function BirthdaysScreen() {
   const { s } = i18n;
   const { birthdayRange: range, birthdayOrder: order, leapDayPolicy } = settings;
   const [query, setQuery] = useState('');
-  const { favoritePeople, setPersonHidden } = useMarkedPeople();
+  const { favoritePeople } = useMarkedPeople();
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { listed } = useListedPeople();
   const { inList, tabs } = useListTabs(listed);
@@ -35,6 +36,7 @@ export function BirthdaysScreen() {
   // 連絡先を許可していなくても、アプリで追加した人がいれば一覧を出す。
   const ready = contacts.status === 'ready' || (contacts.status !== 'loading' && known.length > 0);
   const addButton = <Stack.Toolbar.Button icon="plus" accessibilityLabel={s.addPerson} onPress={() => router.push(paths.personEdit)} />;
+  const calendarButton = <Stack.Toolbar.Button icon="calendar" accessibilityLabel={s.calendar} onPress={() => router.push('/calendar')} />;
   const shown = useMemo(
     () => (favoritesOnly ? inList.filter((p) => favoritePeople.has(p.id)) : inList),
     [inList, favoritesOnly, favoritePeople],
@@ -50,7 +52,7 @@ export function BirthdaysScreen() {
   const selection = useSelection(existing, visible);
   const { active: selecting, selected } = selection;
   const openMenu = usePersonMenu();
-  const hide = useCallback((id: string) => setPersonHidden(id, true), [setPersonHidden]);
+  const hide = useHidePeople();
   const open = useCallback((id: string) => router.push({ pathname: '/person/[id]', params: { id } }), [router]);
 
   return (
@@ -107,10 +109,11 @@ export function BirthdaysScreen() {
               ]}
             />
           </Stack.Toolbar.View>
+          {calendarButton}
           {addButton}
         </SelectionToolbars>
       )}
-      {!ready && <Stack.Toolbar placement="right">{addButton}</Stack.Toolbar>}
+      {!ready && <Stack.Toolbar placement="right">{calendarButton}{addButton}</Stack.Toolbar>}
       {selecting && <PeopleSelectionBar selection={selection} />}
     </>
   );

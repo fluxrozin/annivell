@@ -43,6 +43,7 @@ export function PairScreen() {
       </ScrollView>
       {choosing !== undefined && (
         <PersonPicker
+          birthdayOnly
           exclude={ids}
           onCancel={() => setChoosing(undefined)}
           onPick={({ id }) => {

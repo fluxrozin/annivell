@@ -13,6 +13,7 @@ import { NotificationsProvider, useOpenFromNotification } from '../notifications
 import { SettingsProvider, useSettings } from '../settings/SettingsProvider.tsx';
 import { ActionMenuProvider } from '../ui/ActionMenu.tsx';
 import { TabBarVisibilityProvider, useTabBarHidden } from '../ui/TabBarVisibility.tsx';
+import { UndoProvider } from '../ui/UndoBar.tsx';
 import { useTheme } from '../ui/theme.ts';
 
 export default function RootLayout() {
@@ -26,7 +27,7 @@ export default function RootLayout() {
               {/* 一覧の行のスワイプに要る。 */}
               <GestureHandlerRootView>
                 <ActionMenuProvider>
-                  <TabBarVisibilityProvider><Tabs /></TabBarVisibilityProvider>
+                  <UndoProvider><TabBarVisibilityProvider><Tabs /></TabBarVisibilityProvider></UndoProvider>
                 </ActionMenuProvider>
               </GestureHandlerRootView>
             </NotificationsProvider>

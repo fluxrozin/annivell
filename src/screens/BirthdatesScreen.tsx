@@ -14,6 +14,7 @@ import { PersonRow } from '../ui/PersonRow.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
 import { SelectionToolbars } from '../ui/SelectionBar.tsx';
 import { useListTabs } from '../ui/useListTabs.tsx';
+import { useHidePeople } from '../ui/useHidePeople.ts';
 import { usePersonMenu } from '../ui/usePersonMenu.ts';
 import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useSelection } from '../ui/useSelection.ts';
@@ -28,7 +29,7 @@ export function BirthdatesScreen() {
   const yearKind = i18n.japaneseCustoms ? settings.birthdateYearKind : 'calendar';
   const [query, setQuery] = useState('');
   const [selectedDecade, setDecade] = useState<number>();
-  const { favoritePeople, setPersonHidden } = useMarkedPeople();
+  const { favoritePeople } = useMarkedPeople();
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { listed } = useListedPeople();
   const { inList, tabs } = useListTabs(listed);
@@ -59,7 +60,7 @@ export function BirthdatesScreen() {
   const selection = useSelection(existing, visible);
   const { active: selecting, selected } = selection;
   const openMenu = usePersonMenu();
-  const hide = useCallback((id: string) => setPersonHidden(id, true), [setPersonHidden]);
+  const hide = useHidePeople();
   const open = useCallback((id: string) => router.push({ pathname: '/birthdates/person/[id]', params: { id } }), [router]);
 
   return (

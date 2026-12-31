@@ -28,6 +28,7 @@ public final class MenuButtonModule: Module {
 
 struct MenuSection: Record {
   @Field var title: String = ""
+  @Field var folded: Bool = false
   @Field var options: [MenuOption] = []
 }
 

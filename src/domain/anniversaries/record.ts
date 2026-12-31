@@ -26,8 +26,18 @@ export const sameRecord = (a: Pick<YearRecord, 'owner' | 'year'>, b: Pick<YearRe
 export const recordsOf = (records: readonly YearRecord[], owner: RecordOwner): readonly YearRecord[] =>
   records.filter((r) => sameOwner(r.owner, owner)).sort((a, b) => b.year - a.year);
 
-/** 年の欄を読む。4桁の西暦だけを受け付ける。 */
-export function parseRecordYear(text: string): number | undefined {
-  const digits = text.normalize('NFKC').trim();
-  return /^[1-9]\d{3}$/.test(digits) ? Number(digits) : undefined;
+/** 始まりの年がわからないとき、何年前までさかのぼれるか */
+const YEARS_BACK = 100;
+
+/**
+ * 記録を付けられる年。今年から、始まりの年（記念日の年、生まれた年）までの新しい順で、もう記録のある年は除く。
+ * editing は編集中の記録の年で、範囲の外でも残す。
+ */
+export function recordYears(
+  recorded: readonly number[], start: number | undefined, thisYear: number, editing?: number,
+): readonly number[] {
+  const first = Math.min(start ?? thisYear - YEARS_BACK, thisYear);
+  const years = Array.from({ length: thisYear - first + 1 }, (_, i) => thisYear - i);
+  if (editing !== undefined && !years.includes(editing)) years.push(editing);
+  return years.filter((year) => year === editing || !recorded.includes(year)).sort((a, b) => b - a);
 }

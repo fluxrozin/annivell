@@ -25,7 +25,7 @@ final class MenuButtonView: ExpoView {
     button.tintColor = color
     button.accessibilityLabel = label
     button.menu = UIMenu(children: sections.map { section in
-      UIMenu(title: section.title, options: .displayInline, children: section.options.map { option in
+      UIMenu(title: section.title, options: section.folded ? [] : .displayInline, children: section.options.map { option in
         let id = option.id
         return UIAction(title: option.label, state: option.selected ? .on : .off) { [weak self] _ in
           self?.onSelectOption(["id": id])

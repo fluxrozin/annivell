@@ -4,27 +4,33 @@ import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
+import { useHidePeople } from './useHidePeople.ts';
 import type { Selection } from './useSelection.ts';
 
 /** 誕生日と生年月日の一覧で選んだ人への一括操作。 */
 export function PeopleSelectionBar({ selection }: { selection: Selection }) {
   const { settings: { notifyBirthdays }, i18n: { s } } = useSettings();
-  const { setPersonFavorite, setPersonHidden } = useMarkedPeople();
+  const { setPersonFavorite } = useMarkedPeople();
+  const hidePeople = useHidePeople();
   const { setPersonMuted } = useNotifications();
   const ids = [...selection.selected];
   const apply = (mark: (ids: readonly string[], on: boolean) => void) => {
     mark(ids, true);
     selection.finish();
   };
+  const hide = () => {
+    hidePeople(ids);
+    selection.finish();
+  };
   const onHide = () => {
     if (ids.length === 1) {
-      apply(setPersonHidden);
+      hide();
       return;
     }
     // まとめて通知も止まるので、2人以上なら確かめる。
     Alert.alert(s.hidePeopleTitle(ids.length), s.hiddenPersonNote, [
       { text: s.cancel, style: 'cancel' },
-      { text: s.hideFromLists, onPress: () => apply(setPersonHidden) },
+      { text: s.hideFromLists, onPress: hide },
     ]);
   };
   return (

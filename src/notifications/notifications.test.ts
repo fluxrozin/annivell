@@ -86,7 +86,7 @@ test('同じ日の通知は1件にまとめ、一覧を開く', () => {
   const first = (input: Partial<NoticePlanInput>) => { const { title, body, path } = notify(input)[0]!; return [title, body, path]; };
   assert.deepEqual(first({ people: twins }), ['今日は2人の誕生日です', 'a: 今日 · 誕生日\nb: 今日 · 誕生日', '/']);
   assert.deepEqual(first({ people: twins, anniversaries: [trip] }),
-    ['誕生日2件 · 記念日1件', 'a: 今日 · 誕生日\nb: 今日 · 誕生日\ntrip: 明日', '/']);
+    ['誕生日2件 · 記念日1件', 'a: 今日 · 誕生日\nb: 今日 · 誕生日\ntrip: 明日', '/calendar?view=upcoming']);
   assert.deepEqual(first({ anniversaries: [trip, { ...trip, id: 'x' }] }), ['記念日2件', 'trip: 明日\ntrip: 明日', '/anniversaries']);
   const many = Array.from({ length: 10 }, (_, i) => person(`p${i}`, { month: 12, day: 30 }));
   assert.equal(String(first({ people: many })[1]).split('\n').at(-1), 'ほか2件');

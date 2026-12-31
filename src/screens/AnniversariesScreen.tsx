@@ -6,7 +6,7 @@ import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { usePeople } from '../contacts/PeopleProvider.tsx';
 import {
-  elapsedSections, filterAnniversaries, tagsOf, upcomingSections, type Anniversary, type AnniversaryFilter,
+  elapsedSections, filterAnniversaries, tagsOf, upcomingSections, type Anniversary, type AnniversaryFilter, type PeopleNames,
 } from '../domain/anniversaries/index.ts';
 import type { NextTarget } from '../domain/date/index.ts';
 import { compareByName, type SortOrder } from '../domain/people/index.ts';
@@ -30,6 +30,12 @@ import { useTextScale } from '../ui/useTextScale.ts';
 
 type Item = Readonly<{ event: Anniversary; next?: NextTarget }>;
 
+/** タグや人物がこれより多ければ、右上のメニューで折りたたむ */
+const MAX_OPEN_OPTIONS = 6;
+/** 折りたたむと選んだものが見えなくなるので、見出しに書く。 */
+const foldedTitle = (title: string, count: number, chosen: string | undefined) =>
+  (count > MAX_OPEN_OPTIONS && chosen !== undefined ? `${title}: ${chosen}` : title);
+
 const NO_EVENTS: readonly Anniversary[] = [];
 
 export function AnniversariesScreen() {
@@ -46,6 +52,7 @@ export function AnniversariesScreen() {
   const [chosen, setFilter] = useState<AnniversaryFilter>({});
   const tags = useMemo(() => tagsOf(events), [events]);
   const { everyone } = usePeople();
+  const names = useMemo((): PeopleNames => new Map(everyone.map((p) => [p.id, [p.name, p.phoneticName, p.nickname, p.organization]])), [everyone]);
   const people = useMemo(() => {
     const linked = new Set(events.flatMap((e) => e.personIds));
     return everyone.filter((p) => linked.has(p.id)).sort(compareByName);
@@ -53,20 +60,21 @@ export function AnniversariesScreen() {
   // 選んでいたタグや人物がなくなったら、その条件だけを外す。
   const favorite = chosen.favorite === true;
   const tag = tags.find((t) => t === chosen.tag);
-  const personId = people.find((p) => p.id === chosen.personId)?.id;
+  const chosenPerson = people.find((p) => p.id === chosen.personId);
+  const personId = chosenPerson?.id;
   const filtering = favorite || tag !== undefined || personId !== undefined;
   const shown = useMemo(() => filterAnniversaries(events, { favorite, tag, personId }), [events, favorite, tag, personId]);
 
   const sections = useMemo((): Section<Item>[] => {
     if (view === 'upcoming') {
-      return upcomingSections(shown, today, { range: upcomingRange, order: upcomingOrder, query, leapDayPolicy })
+      return upcomingSections(shown, today, { range: upcomingRange, order: upcomingOrder, query, names, leapDayPolicy })
         .map(({ key, month, data }) => ({ key, title: i18n.yearMonth(month), data }));
     }
-    const { elapsed, future } = elapsedSections(shown, today, { order: elapsedOrder, query });
+    const { elapsed, future } = elapsedSections(shown, today, { order: elapsedOrder, query, names });
     return [{ key: 'elapsed', title: '', data: elapsed }, { key: 'future', title: s.futureDates, data: future }]
       .filter((section) => section.data.length > 0)
       .map((section) => ({ ...section, data: section.data.map((event) => ({ event })) }));
-  }, [view, shown, today, elapsedOrder, upcomingRange, upcomingOrder, query, leapDayPolicy, i18n, s]);
+  }, [view, shown, today, elapsedOrder, upcomingRange, upcomingOrder, query, names, leapDayPolicy, i18n, s]);
 
   const existing = useMemo(() => events.map((e) => e.id), [events]);
   const visible = useMemo(() => sections.flatMap(({ data }) => data.map(({ event }) => event.id)), [sections]);
@@ -173,13 +181,15 @@ export function AnniversariesScreen() {
               },
               // タグと人物は1つずつ選べ、もう一度選ぶと外れる。
               ...(tags.length > 0 ? [{
-                title: s.tags,
+                title: foldedTitle(s.tags, tags.length, tag),
+                folded: tags.length > MAX_OPEN_OPTIONS,
                 options: tags.map((t) => ({
                   key: t, label: t, selected: t === tag, onSelect: () => setFilter({ favorite, tag: t === tag ? undefined : t, personId }),
                 })),
               }] : []),
               ...(people.length > 0 ? [{
-                title: s.person,
+                title: foldedTitle(s.person, people.length, chosenPerson && personName(chosenPerson, settings.preferNickname, s)),
+                folded: people.length > MAX_OPEN_OPTIONS,
                 options: people.map((p) => ({
                   key: p.id, label: personName(p, settings.preferNickname, s), selected: p.id === personId,
                   onSelect: () => setFilter({ favorite, tag, personId: p.id === personId ? undefined : p.id }),

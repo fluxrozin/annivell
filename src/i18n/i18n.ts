@@ -14,6 +14,8 @@ export type I18n = Readonly<{
   fullDate: (date: CivilDate) => string;
   /** 金曜日 */
   weekday: (date: CivilDate) => string;
+  /** 金 */
+  weekdayShort: (date: CivilDate) => string;
   /** 2027年1月 */
   yearMonth: (date: CivilDate) => string;
   year: (year: number) => string;
@@ -43,6 +45,7 @@ export function createI18n(deviceLocales: readonly string[]): I18n {
     monthDay: ({ month, day }) => monthDay({ year: 2000, month, day }), // 2月29日も書式化できるよう閏年を使う
     fullDate: formatter({ year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }),
     weekday: formatter({ weekday: 'long' }),
+    weekdayShort: formatter({ weekday: 'short' }),
     yearMonth: formatter({ year: 'numeric', month: 'long' }),
     year: (year) => (language === 'ja' ? `${year}年` : String(year)),
     japaneseYearMonth: language === 'ja' ? japaneseYearMonth : undefined,

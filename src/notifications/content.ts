@@ -61,5 +61,7 @@ function pathOf(notices: DailyNotice['notices']): string {
       ? `/person/${encodeURIComponent(first.person.id)}`
       : `/anniversaries/${encodeURIComponent(first.event.id)}`;
   }
-  return notices.every((n) => n.kind === 'anniversary') ? '/anniversaries' : '/';
+  const birthdays = notices.filter((n) => n.kind === 'birthday').length;
+  // 誕生日と記念日が混ざっていれば、両方が並ぶ一覧を開く。
+  return birthdays === 0 ? '/anniversaries' : birthdays === notices.length ? '/' : '/calendar?view=upcoming';
 }

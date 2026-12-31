@@ -6,7 +6,8 @@ import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { photoUri } from '../anniversaries/photos.ts';
 import { usePhotoPicker } from '../anniversaries/usePhotoPicker.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { parseRecordYear, recordsOf, type RecordOwner, type YearRecord } from '../domain/anniversaries/index.ts';
+import { recordsOf, type RecordOwner, type YearRecord } from '../domain/anniversaries/index.ts';
+import { compareDates, dateInYear, type CivilDate } from '../domain/date/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { DateRow } from '../ui/DateRow.tsx';
 import { FramedPhoto } from '../ui/FramedPhoto.tsx';
@@ -14,12 +15,14 @@ import { PhotoAdjuster } from '../ui/PhotoAdjuster.tsx';
 import { Group, InputRow, LinkRow, SwitchRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useDiscardGuard } from '../ui/useDiscardGuard.ts';
+import { useRecordYears } from '../ui/useRecordYears.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
+import { YearRow } from '../ui/YearRow.tsx';
 
 const PREVIEW_HEIGHT = 320;
 const NO_RECORDS: readonly YearRecord[] = [];
 
-type Draft = Omit<YearRecord, 'owner' | 'year'> & Readonly<{ year: string }>;
+type Draft = Omit<YearRecord, 'owner'>;
 
 /** 1年ごとの記録の登録と編集。経路の year があれば編集。写真は記念日の記録にだけ付ける。 */
 export function RecordEditScreen() {
@@ -28,20 +31,19 @@ export function RecordEditScreen() {
   const router = useRouter();
   const { anniversaries, saveRecord, removeRecord } = useAnniversaries();
   const { today } = useContacts();
-  const { s } = useSettings().i18n;
+  const { settings: { leapDayPolicy }, i18n: { s } } = useSettings();
   const theme = useTheme();
   const { space } = useTextScale();
   const window = useWindowDimensions();
 
   const records = recordsOf(anniversaries.status === 'ready' ? anniversaries.records : NO_RECORDS, owner);
   const previousYear = editing === undefined ? undefined : Number(editing);
+  const { years, start } = useRecordYears(owner, previousYear);
   // 編集中に一覧が変わっても、入力を保つ。
   const [initial] = useState((): Draft => {
     const saved = records.find((r) => r.year === previousYear);
-    if (saved) return { ...saved, year: String(saved.year) };
-    let year = today.year;
-    while (records.some((r) => r.year === year)) year -= 1;
-    return { year: String(year), note: '', photo: '', photoFraming: null, takenOn: null };
+    if (saved) return saved;
+    return { year: years[0] ?? today.year, note: '', photo: '', photoFraming: null, takenOn: null };
   });
   const [draft, setDraft] = useState(initial);
   const change = (part: Partial<Draft>) => setDraft((current) => ({ ...current, ...part }));
@@ -52,10 +54,23 @@ export function RecordEditScreen() {
   const onPickPhoto = usePhotoPicker((picked) => setAdjusting({ photo: picked, photoFraming: null }));
   const photo = photoUri(draft.photo, 'full');
 
-  const year = parseRecordYear(draft.year);
+  const { year } = draft;
   const taken = year !== previousYear && records.some((r) => r.year === year);
   const note = draft.note.trim();
-  const canSave = year !== undefined && !taken && (note !== '' || draft.photo !== '');
+  const canSave = !taken && (note !== '' || draft.photo !== '');
+  /** 「2024年 (9周年)」「2024年 (34歳)」。始まりの年と、起点の年がわからなければ年だけ */
+  const memorial = anniversaries.status === 'ready' && anniversaries.events.some((e) => kind === 'anniversary' && e.id === ownerId && e.memorial);
+  const yearLabel = (value: number) => {
+    const count = start?.year === undefined ? 0 : value - start.year;
+    if (count <= 0) return s.recordTitle(value);
+    return s.recordYearWith(value, kind === 'person' ? s.turnedAge(count) : memorial ? s.years(count) : s.yearAnniversary(count));
+  };
+  /** 撮影日の初期値。過去の年なら、その年の記念日 */
+  const suggestedDate = (): CivilDate => {
+    if (!start || year === today.year) return today;
+    const date = dateInYear(year, start.month, start.day, leapDayPolicy);
+    return compareDates(date, today) > 0 ? today : date;
+  };
   const onSave = () => {
     if (!canSave) return;
     const { photo: name, photoFraming, takenOn } = draft;
@@ -84,10 +99,10 @@ export function RecordEditScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
-        <Group>
-          <InputRow
-            label={s.recordYear} name={s.recordYear} keyboardType="number-pad" value={draft.year} onChangeText={(text) => change({ year: text })}
-            error={year === undefined ? s.invalidYear : taken ? s.recordYearTaken : undefined}
+        <Group footer={taken ? s.recordYearTaken : undefined}>
+          <YearRow
+            label={s.recordYear} value={year} years={years} labelOf={yearLabel} initiallyOpen={previousYear === undefined}
+            onChange={(picked) => change({ year: picked })}
           />
         </Group>
         <Group title={s.recordNote}>
@@ -107,7 +122,7 @@ export function RecordEditScreen() {
             )}
             {photo !== undefined && <LinkRow label={s.adjustPhoto} onPress={() => setAdjusting({ photo: draft.photo, photoFraming: draft.photoFraming })} />}
             <LinkRow label={photo === undefined ? s.choosePhoto : s.changePhoto} onPress={() => void onPickPhoto()} />
-            {draft.photo !== '' && <SwitchRow label={s.hasTakenOn} value={draft.takenOn !== null} onChange={(on) => change({ takenOn: on ? today : null })} />}
+            {draft.photo !== '' && <SwitchRow label={s.hasTakenOn} value={draft.takenOn !== null} onChange={(on) => change({ takenOn: on ? suggestedDate() : null })} />}
             {draft.photo !== '' && draft.takenOn && <DateRow label={s.takenOn} value={draft.takenOn} max={today} onChange={(takenOn) => change({ takenOn })} />}
             {draft.photo !== '' && <LinkRow destructive label={s.removePhoto} onPress={() => change({ photo: '', photoFraming: null, takenOn: null })} />}
           </Group>

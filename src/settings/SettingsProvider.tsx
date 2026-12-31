@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Appearance } from 'react-native';
 
 import { createI18n, type I18n } from '../i18n/i18n.ts';
+import { reportUnsaved } from './saveFailure.ts';
 import { parseSettings, type Settings } from './settings.ts';
 
 const STORAGE_KEY = 'settings';
@@ -38,15 +39,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return loaded;
   });
   const locales = useLocales();
+  const i18n = useMemo(() => createI18n(locales.map((l) => l.languageTag)), [locales]);
+  const { s } = i18n;
 
   const update = useCallback((change: Partial<Settings>) => {
     setSettings((current) => {
       const next = { ...current, ...change };
       // 保存できなくても、起動中の表示には反映する。
-      Storage.setItemAsync(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      Storage.setItemAsync(STORAGE_KEY, JSON.stringify(next)).catch(() => reportUnsaved(s));
       return next;
     });
-  }, []);
+  }, [s]);
 
   const replace = useCallback((next: Settings) => {
     Storage.setItemSync(STORAGE_KEY, JSON.stringify(next));
@@ -55,7 +58,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => applyAppearance(settings.appearance), [settings.appearance]);
 
-  const i18n = useMemo(() => createI18n(locales.map((l) => l.languageTag)), [locales]);
   const value = useMemo(() => ({ settings, update, replace, i18n }), [settings, update, replace, i18n]);
   return <SettingsContext value={value}>{children}</SettingsContext>;
 }

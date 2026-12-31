@@ -7,6 +7,7 @@ import { useSettings } from '../settings/SettingsProvider.tsx';
 import { FramedPhoto } from './FramedPhoto.tsx';
 import { ListRow } from './ListRow.tsx';
 import { Group, LinkRow } from './Rows.tsx';
+import { useRecordYears } from './useRecordYears.ts';
 import { useTabPaths } from './useTabPaths.ts';
 import { useTextScale } from './useTextScale.ts';
 
@@ -18,6 +19,7 @@ export function YearlyRecords({ owner }: { owner: RecordOwner }) {
   const { i18n } = useSettings();
   const { s } = i18n;
   const { avatar } = useTextScale();
+  const { years } = useRecordYears(owner);
   if (anniversaries.status !== 'ready') return null;
   const params = { kind: owner.kind, ownerId: owner.id };
   const size = avatar(44);
@@ -35,7 +37,7 @@ export function YearlyRecords({ owner }: { owner: RecordOwner }) {
           />
         );
       })}
-      <LinkRow label={s.addRecord} onPress={() => router.push({ pathname, params })} />
+      {years.length > 0 && <LinkRow label={s.addRecord} onPress={() => router.push({ pathname, params })} />}
     </Group>
   );
 }

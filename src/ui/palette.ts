@@ -37,6 +37,12 @@ const ACCENT_COLORS: Record<Accent, Readonly<{ light: AccentColors; dark: Accent
   },
 };
 
+/** 2つの色を混ぜた、不透明な色。ratio は top の割合 */
+export function mixColors(base: string, top: string, ratio: number): string {
+  const channel = (color: string, i: number) => parseInt(color.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(channel(base, i) * (1 - ratio) + channel(top, i) * ratio).toString(16).padStart(2, '0')).join('')}`;
+}
+
 export type Theme = typeof light & AccentColors;
 
 export function themeOf(accent: Accent, scheme: 'light' | 'dark'): Theme {

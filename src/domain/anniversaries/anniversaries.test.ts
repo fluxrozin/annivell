@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { civilDate, nextOccurrences, nextTarget, type CivilDate } from '../date/index.ts';
 import {
-  anniversariesOf, countOf, draftOf, elapsedSections, filterAnniversaries, newDraft, parseDraft, parseExactDays, parseRecordYear, rulesFrom, targetsOf, upcomingSections, withNewDate,
+  anniversariesOf, countOf, draftOf, elapsedSections, filterAnniversaries, newDraft, parseDraft, parseExactDays, recordYears, rulesFrom, targetsOf, upcomingSections, withNewDate,
   type Anniversary, type AnniversaryFilter, type Draft, type TargetChoice,
 } from './index.ts';
 
@@ -60,6 +60,16 @@ test('検索：題名とメモを対象に、かなや全半角の違いを吸�
   assert.deepEqual(find('ハジメテ'), ['a']);
   assert.deepEqual(find('かふぇ'), ['b']);
   assert.deepEqual(find('なし'), []);
+});
+
+test('検索：関連付けた人物の名前でも見つかる。題名の語と組み合わせられる', () => {
+  const events = [event('a', today, { title: '旅行', personIds: ['p', 'gone'] }), event('b', today, { title: '旅行' })];
+  const names = new Map([['p', ['架空 花', 'カクウ ハナ', undefined]]]);
+  const find = (query: string) => [
+    ids(elapsedSections(events, today, { order: 'desc', query, names }).elapsed), ids(elapsedSections(events, today, { order: 'desc', query }).elapsed),
+  ];
+  assert.deepEqual(find('かくう'), [['a'], []]);
+  assert.deepEqual(find('旅行 架空花'), [['a'], []]);
 });
 
 test('人物の記念日：その人の分だけを、日付の古い順に出す', () => {
@@ -176,6 +186,11 @@ test('毎月と毎年が重なる日は、周年だけを出す', () => {
   assert.deepEqual(next.map((o) => o.kind === 'recurrence' && [o.unit, o.amount, o.daysUntil]), [['month', 1, 0], ['year', 1, 335]]);
 });
 
-test('記録の年は、4桁の西暦だけを読む', () => {
-  assert.deepEqual(['2025', ' ２０２５ ', '25', '0999', '', '20255'].map(parseRecordYear), [2025, 2025, undefined, undefined, undefined, undefined]);
+test('記録を付けられる年：始まりの年から今年まで。記録のある年は除き、編集中の年は残す', () => {
+  assert.deepEqual(recordYears([2025], 2023, 2026), [2026, 2024, 2023]);
+  assert.deepEqual(recordYears([2025, 2024], 2023, 2026, 2025), [2026, 2025, 2023]);
+  assert.deepEqual(recordYears([2026], 2026, 2026), []);
+  assert.deepEqual(recordYears([], 2030, 2026), [2026], 'これから来る記念日は今年だけ');
+  assert.deepEqual(recordYears([2010], 2020, 2021, 2010), [2021, 2020, 2010], '範囲の外の年も、編集中なら残す');
+  assert.deepEqual([recordYears([], undefined, 2026).length, recordYears([], undefined, 2026).at(-1)], [101, 1926]);
 });

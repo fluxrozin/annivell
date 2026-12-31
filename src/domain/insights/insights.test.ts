@@ -6,7 +6,7 @@ import { rulesFrom, type Anniversary } from '../anniversaries/index.ts';
 import { addDays, civilDate, diffDays, moonOf, seasonOf, type BirthDate, type CivilDate } from '../date/index.ts';
 import type { Person } from '../people/index.ts';
 import {
-  ageGap, ageOn, aroundDay, birthdaysSince, checkContacts, commonGroups, growthMilestones, lunarReturn, nextMemorialService, pairMilestones, personTimeline,
+  ageGap, gradeGap, ageOn, aroundDay, birthdaysSince, checkContacts, commonGroups, growthMilestones, lunarReturn, nextMemorialService, pairMilestones, personTimeline,
   rareOverlaps, sameThisYear, unluckyYear,
 } from './index.ts';
 
@@ -56,6 +56,16 @@ test('月齢と候が重なる次の日。19年以内に見つかり、月齢と
     assert.ok(Math.min(gap, 29.53 - gap) < 0.5);
   }
   assert.equal(lunarReturn(today, today), undefined);
+});
+
+test('学年の差は、4月2日で区切る', () => {
+  const april1 = { year: 1990, month: 4, day: 1 };
+  const april2 = { year: 1990, month: 4, day: 2 };
+  assert.equal(gradeGap(april2, april1), 1); // 1日違いでも、相手が1学年上
+  assert.equal(gradeGap(april1, april2), -1);
+  assert.equal(gradeGap(april2, { year: 1991, month: 4, day: 1 }), 0); // 約1年違っても同じ学年
+  assert.equal(gradeGap(april2, { year: 1987, month: 12, day: 1 }), 3);
+  assert.equal(gradeGap(april1, { month: 1, day: 1 }), undefined);
 });
 
 test('自分との年の差', () => {

@@ -20,7 +20,7 @@ export function DiscoverScreen() {
         contentContainerStyle={[styles.content, { gap: space(20) }]}
       >
         <Group footer={s.discoverDayNote}><NavigationRow label={s.discoverDay} onPress={() => router.push('/birthdates/discover/day')} /></Group>
-        <Group footer={s.pairNote}><NavigationRow label={s.pair} onPress={() => router.push('/birthdates/discover/pair')} /></Group>
+        <Group><NavigationRow label={s.pair} onPress={() => router.push('/birthdates/discover/pair')} /></Group>
         <Group footer={s.commonNote}><NavigationRow label={s.common} onPress={() => router.push('/birthdates/discover/common')} /></Group>
         <Group footer={s.overlapsNote}><NavigationRow label={s.overlaps} onPress={() => router.push('/birthdates/discover/overlaps')} /></Group>
       </ScrollView>

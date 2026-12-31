@@ -36,7 +36,7 @@ export function PairScreen() {
           <NavigationRow label={s.secondPerson} value={nameOf(second)} onPress={() => setChoosing(1)} />
         </Group>
         {first?.birth && second?.birth && (
-          <Group footer={s.pairNote}>
+          <Group>
             <PairRows first={{ name: nameOf(first), birth: first.birth }} second={{ name: nameOf(second), birth: second.birth }} />
           </Group>
         )}

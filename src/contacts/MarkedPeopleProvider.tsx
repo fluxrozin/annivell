@@ -17,7 +17,7 @@ type Value = Readonly<{
   setPersonGrowth: (ids: string | readonly string[], on: boolean) => void;
   /** 厄年を出す人。男女で年齢が違うので、どちらで数えるかを選ぶ */
   unluckyPeople: Readonly<Record<UnluckyKind, ReadonlySet<string>>>;
-  setPersonUnlucky: (id: string, kind: UnluckyKind | undefined) => void;
+  setPersonUnlucky: (ids: string | readonly string[], kind: UnluckyKind | undefined) => void;
   /** バックアップの内容に入れ替える。保存できなければ例外を投げる */
   replaceMarkedPeople: (people: Omit<MarkedPeople, 'muted' | 'prepared'>) => void;
   /** 自分として選んだ人の ID。空文字なら選んでいない */
@@ -41,9 +41,9 @@ export function MarkedPeopleProvider({ children }: { children: ReactNode }) {
     () => ({
       favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden, selfId, growthPeople, setPersonGrowth,
       unluckyPeople: { men: unluckyMen, women: unluckyWomen },
-      setPersonUnlucky: (id: string, kind: UnluckyKind | undefined) => {
-        markMen(id, kind === 'men');
-        markWomen(id, kind === 'women');
+      setPersonUnlucky: (ids: string | readonly string[], kind: UnluckyKind | undefined) => {
+        markMen(ids, kind === 'men');
+        markWomen(ids, kind === 'women');
       },
       setSelfId: (id: string) => {
         if (selfId !== NOBODY_ID) markSelf(selfId, false);

@@ -33,6 +33,7 @@ import { YearlyRecords } from '../ui/YearlyRecords.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
+import { useUnluckyMenu } from '../ui/useUnluckyMenu.ts';
 
 /** 4つのタブで共通の人物詳細。記念日からは、誕生日のない人も開く。 */
 export function PersonScreen() {
@@ -42,7 +43,8 @@ export function PersonScreen() {
   const { settings, i18n } = useSettings();
   const { s } = i18n;
   const { mutedPeople, setPersonMuted } = useNotifications();
-  const { favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden, selfId, growthPeople, setPersonGrowth, unluckyPeople, setPersonUnlucky } = useMarkedPeople();
+  const chooseUnlucky = useUnluckyMenu();
+  const { favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden, selfId, growthPeople, setPersonGrowth, unluckyPeople } = useMarkedPeople();
   const { anniversaries } = useAnniversaries();
   const router = useRouter();
   const showMenu = useActionMenu();
@@ -95,10 +97,6 @@ export function PersonScreen() {
   const growing = growthPeople.has(person.id);
   const unlucky = (['men', 'women'] as const).find((kind) => unluckyPeople[kind].has(person.id));
   const unluckyNext = born && unlucky && unluckyYear(born, today, unlucky);
-  const chooseUnlucky = () => showMenu(s.unlucky, [
-    ...(['men', 'women'] as const).map((kind) => ({ label: s.unluckyKinds[kind], onSelect: () => setPersonUnlucky(person.id, kind) })),
-    { label: s.unluckyNone, onSelect: () => setPersonUnlucky(person.id, undefined) },
-  ]);
   const methodRow = (method: ContactMethod) => (
     <ValueRow key={method.id} label={methodLabel(method.label, s)} value={method.value} onPress={() => showMenu(method.value, contactMenuItems(method, s))} />
   );
@@ -124,7 +122,7 @@ export function PersonScreen() {
         {birth && <BirthDetails birth={birth} />}
 
         {self?.birth && birth && self.id !== person.id && (
-          <Group title={s.withSelf} footer={s.pairNote}>
+          <Group title={s.withSelf}>
             <PairRows first={{ name: s.self, birth: self.birth }} second={{ name, birth }} />
           </Group>
         )}
@@ -138,7 +136,7 @@ export function PersonScreen() {
                 value={kind === 'elementary' || kind === 'juniorHigh' ? i18n.yearMonth(date) : i18n.fullDate(date)}
               />
             ))}
-            <NavigationRow label={s.unlucky} value={unlucky ? s.unluckyKinds[unlucky] : s.unluckyNone} onPress={chooseUnlucky} />
+            <NavigationRow label={s.unlucky} value={unlucky ? s.unluckyKinds[unlucky] : s.unluckyNone} onPress={() => chooseUnlucky([person.id])} />
             {unluckyNext && <ValueRow label={s.unlucky} value={s.unluckyMain(unluckyNext.year, unluckyNext.age)} note={s.unluckyAround(unluckyNext.year)} />}
           </Group>
         )}

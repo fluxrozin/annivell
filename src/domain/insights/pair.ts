@@ -1,6 +1,7 @@
 import {
   addDays, compareDates, currentAge, dateInYear, diffDays, splitSpan, type BirthDate, type CivilDate, type LeapDayPolicy,
 } from '../date/index.ts';
+import { birthYearOf } from '../people/index.ts';
 
 export type AgeGap = Readonly<{
   /** other が base より先に生まれたか。同じ日なら undefined */
@@ -12,6 +13,12 @@ export type AgeGap = Readonly<{
 }>;
 
 const bornOf = ({ year, month, day }: BirthDate): CivilDate | undefined => (year === undefined ? undefined : { year, month, day });
+
+/** 学年の差。other が上なら正、下なら負、同じ学年なら0。どちらかの生年がわからなければ undefined。 */
+export function gradeGap(base: BirthDate, other: BirthDate): number | undefined {
+  const [a, b] = [bornOf(base), bornOf(other)];
+  return a && b && birthYearOf(a, 'school') - birthYearOf(b, 'school');
+}
 
 /** 2人の年の差。どちらかの生年がわからなければ undefined。 */
 export function ageGap(base: BirthDate, other: BirthDate, policy: LeapDayPolicy): AgeGap | undefined {

@@ -3,7 +3,7 @@
     "name": "Annivell",
     "slug": "annivell",
     "scheme": "annivell",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "platforms": [
       "ios"
     ],
@@ -26,7 +26,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Annivell reads your contacts to show birthdays, ages, phone numbers, and email addresses on this device. They are never sent anywhere."
+          "contactsPermission": "Annivell reads your contacts to show birthdays, ages, phone numbers, and email addresses, and to link people to your anniversaries, on this device. They are never sent anywhere."
         }
       ],
       "expo-router",

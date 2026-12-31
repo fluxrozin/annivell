@@ -22,17 +22,26 @@ type Props = Readonly<{
   onMenu?: (() => void) | undefined;
   /** 左へスワイプしたときに出すボタン。VoiceOver でも使えるよう、onMenu にも同じ操作を入れる */
   swipe?: SwipeAction | undefined;
+  /** 複数選択の間だけ渡す。左端に丸を出し、長押しとスワイプを止める */
+  selected?: boolean | undefined;
 }>;
 
 /** 一覧の1行。画面の幅に対して文字が大きいときは、右側の値を下へ回す。 */
-export function ListRow({ leading, title, detail, value, note, highlighted = false, favorite = false, onPress, onMenu, swipe }: Props) {
+export function ListRow({ leading, title, detail, value, note, highlighted = false, favorite = false, onPress, onMenu: menu, swipe, selected }: Props) {
   const { s } = useSettings().i18n;
   const theme = useTheme();
   const { space, stacked } = useTextScale();
+  const selecting = selected !== undefined;
+  const onMenu = selecting ? undefined : menu;
+  const checkColors = selected ? { borderColor: theme.accent, backgroundColor: theme.accent } : { borderColor: theme.placeholder };
+  const checkMark = (fontSize: number) => (
+    <Text allowFontScaling={false} style={{ fontSize, fontWeight: '700', color: theme.accentText }}>✓</Text>
+  );
   const row = (
     <Pressable
       accessible
-      accessibilityRole="button"
+      accessibilityRole={selecting ? 'checkbox' : 'button'}
+      accessibilityState={selecting ? { checked: selected } : undefined}
       accessibilityLabel={[title, favorite && s.favorite, detail, value, note].filter(Boolean).join(', ')}
       // ほかの行のボタンが出ている間は、まずそれを閉じる。
       onPress={() => { if (!closeOpenRow()) onPress(); }}
@@ -44,7 +53,13 @@ export function ListRow({ leading, title, detail, value, note, highlighted = fal
         styles.row, { paddingVertical: space(10), backgroundColor: pressed ? theme.separator : theme.card },
       ]}
     >
-      {leading}
+      {/* 写真があれば、選択中はその場所を丸に変え、行の位置を動かさない。 */}
+      {leading ? (
+        <View>
+          <View style={selecting && styles.hidden}>{leading}</View>
+          {selecting && <View style={[StyleSheet.absoluteFill, styles.check, checkColors]}>{selected && checkMark(22)}</View>}
+        </View>
+      ) : selecting && <View style={[styles.check, styles.smallCheck, checkColors]}>{selected && checkMark(14)}</View>}
       <View style={[styles.main, stacked ? { gap: space(4) } : styles.sideBySide]}>
         <View style={[styles.titles, { gap: space(2) }]}>
           <Text numberOfLines={stacked ? undefined : 2} style={[styles.title, { color: theme.text }]}>
@@ -61,11 +76,14 @@ export function ListRow({ leading, title, detail, value, note, highlighted = fal
       </View>
     </Pressable>
   );
-  return swipe ? <SwipeRow action={swipe}>{row}</SwipeRow> : row;
+  return swipe ? <SwipeRow action={swipe} enabled={!selecting}>{row}</SwipeRow> : row;
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 64 },
+  check: { borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  smallCheck: { width: 24, height: 24 },
+  hidden: { opacity: 0 },
   main: { flex: 1 },
   sideBySide: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titles: { flexShrink: 1, flexGrow: 1 },

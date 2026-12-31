@@ -6,10 +6,10 @@ import { useStoredPeople } from './storedPeople.ts';
 
 type Value = Readonly<{
   favoritePeople: ReadonlySet<string>;
-  setPersonFavorite: (id: string, favorite: boolean) => void;
+  setPersonFavorite: (ids: string | readonly string[], favorite: boolean) => void;
   /** 誕生日と生年月日の一覧に出さず、誕生日も通知しない人 */
   hiddenPeople: ReadonlySet<string>;
-  setPersonHidden: (id: string, hidden: boolean) => void;
+  setPersonHidden: (ids: string | readonly string[], hidden: boolean) => void;
   /** バックアップの内容に入れ替える。保存できなければ例外を投げる */
   replaceMarkedPeople: (favorite: readonly string[], hidden: readonly string[]) => void;
 }>;

@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { allSelected, toggled, toggledAll } from './selection.ts';
+
+test('押すたびに選択が切り替わり、元の集まりは変えない', () => {
+  const before = new Set(['a']);
+  assert.deepEqual([...toggled(before, 'b')], ['a', 'b']);
+  assert.deepEqual([...toggled(before, 'a')], []);
+  assert.deepEqual([...before], ['a']);
+});
+
+test('すべて選択は、見えているものだけを対象にする', () => {
+  const chosen = new Set(['hidden', 'a']);
+  assert.equal(allSelected(chosen, ['a', 'b']), false);
+  const all = toggledAll(chosen, ['a', 'b']);
+  assert.deepEqual([...all], ['hidden', 'a', 'b']);
+  assert.equal(allSelected(all, ['a', 'b']), true);
+  assert.deepEqual([...toggledAll(all, ['a', 'b'])], ['hidden']);
+  assert.equal(allSelected(new Set(), []), false);
+});

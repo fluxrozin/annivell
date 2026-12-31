@@ -23,6 +23,8 @@ import { Message } from '../ui/Message.tsx';
 import { Segments } from '../ui/Rows.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
 import { SectionedList, type Section } from '../ui/SectionedList.tsx';
+import { SelectionBar, SelectionToolbars } from '../ui/SelectionBar.tsx';
+import { useSelection } from '../ui/useSelection.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
 type Item = Readonly<{ event: Anniversary; next?: NextTarget }>;
@@ -33,7 +35,7 @@ const NO_PEOPLE: readonly NamedContact[] = [];
 export function AnniversariesScreen() {
   const router = useRouter();
   const showMenu = useActionMenu();
-  const { anniversaries, retry, save, remove } = useAnniversaries();
+  const { anniversaries, retry, save, saveAll, remove } = useAnniversaries();
   const { contacts, today } = useContacts();
   const { settings, update, i18n } = useSettings();
   const { s } = i18n;
@@ -66,6 +68,11 @@ export function AnniversariesScreen() {
       .map((section) => ({ ...section, data: section.data.map((event) => ({ event })) }));
   }, [view, shown, today, elapsedOrder, upcomingRange, upcomingOrder, query, leapDayPolicy, i18n, s]);
 
+  const existing = useMemo(() => events.map((e) => e.id), [events]);
+  const visible = useMemo(() => sections.flatMap(({ data }) => data.map(({ event }) => event.id)), [sections]);
+  const selection = useSelection(existing, visible);
+  const { active: selecting, selected } = selection;
+
   // 写真を使っていない、または設定で隠していれば、題名の幅を広く取る。
   const anyPhoto = settings.showContactPhotos && events.some((event) => event.photo !== '');
   const add = () => router.push('/anniversaries/edit');
@@ -80,7 +87,15 @@ export function AnniversariesScreen() {
       ? [{ label: event.notify ? s.turnOffNotice : s.turnOnNotice, onSelect: () => change(event, { notify: !event.notify }) }] : []),
     { label: s.deleteAnniversary, destructive: true, onSelect: () => confirmDeleteAnniversary(s, () => removeEvent(event)) },
   ]);
-  const title = <Stack.Screen options={{ title: s.anniversaries }} />;
+  const changeSelected = (part: Partial<Anniversary>) => {
+    if (saveAll(events.filter((e) => selected.has(e.id)).map((e) => ({ ...e, ...part })))) selection.finish();
+    else Alert.alert(s.saveFailed);
+  };
+  const removeSelected = () => {
+    if (remove([...selected])) selection.finish();
+    else Alert.alert(s.deleteFailed);
+  };
+  const title = <Stack.Screen options={{ title: selecting ? s.anniversariesSelected(selected.size) : s.anniversaries }} />;
 
   if (anniversaries.status === 'error') {
     return <><Message title={s.anniversariesErrorTitle}><Button title={s.retry} onPress={retry} /></Message>{title}</>;
@@ -116,7 +131,8 @@ export function AnniversariesScreen() {
             value={next ? daysUntilText(next.daysUntil, s) : headline(event, today, leapDayPolicy, s)}
             note={next && occurrencesText(next.occurrences, event, s)}
             highlighted={next !== undefined && next.daysUntil <= SOON_DAYS}
-            onPress={() => router.push({ pathname: '/anniversaries/[id]', params: { id: event.id } })}
+            selected={selecting ? selected.has(event.id) : undefined}
+            onPress={() => (selecting ? selection.toggle(event.id) : router.push({ pathname: '/anniversaries/[id]', params: { id: event.id } }))}
             onMenu={() => openMenu(event)}
             swipe={{
               label: s.delete, destructive: true,
@@ -138,10 +154,11 @@ export function AnniversariesScreen() {
           ? { title: s.noUpcomingTitle, body: s.noUpcomingBody }
           : { title: s.noResultsTitle, body: s.noResultsBody }}
         footer={footer}
+        selecting={selecting}
       />
       {title}
       <SearchBar placeholder={s.searchAnniversaries} onChange={setQuery} />
-      <Stack.Toolbar placement="right">
+      <SelectionToolbars selection={selection} available={visible.length > 0}>
         <Stack.Toolbar.View>
           <MenuButton
             label={s.listOptions}
@@ -190,7 +207,21 @@ export function AnniversariesScreen() {
           />
         </Stack.Toolbar.View>
         <Stack.Toolbar.Button icon="plus" accessibilityLabel={s.add} onPress={add} />
-      </Stack.Toolbar>
+      </SelectionToolbars>
+      {selecting && (
+        <SelectionBar
+          disabled={selected.size === 0}
+          actions={[
+            {
+              label: s.delete, description: s.deleteAnniversary, destructive: true,
+              onPress: () => confirmDeleteAnniversary(s, removeSelected, undefined, selected.size),
+            },
+            { label: s.favorite, description: s.addFavorite, onPress: () => changeSelected({ favorite: true }) },
+            ...(settings.notifyAnniversaries
+              ? [{ label: s.mute, description: s.turnOffNotice, onPress: () => changeSelected({ notify: false }) }] : []),
+          ]}
+        />
+      )}
     </>
   );
 }

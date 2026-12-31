@@ -49,7 +49,7 @@ type Value = Readonly<{
   planned: readonly PlannedNotification[] | undefined;
   failed: boolean;
   mutedPeople: ReadonlySet<string>;
-  setPersonMuted: (id: string, muted: boolean) => void;
+  setPersonMuted: (ids: string | readonly string[], muted: boolean) => void;
   /** バックアップの内容に入れ替える。保存できなければ例外を投げる */
   replaceMutedPeople: (ids: readonly string[]) => void;
 }>;

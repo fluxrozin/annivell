@@ -16,6 +16,8 @@ type Props = Readonly<{
   highlighted?: boolean;
   favorite: boolean;
   showPhoto: boolean;
+  /** 複数選択の間だけ渡す */
+  selected?: boolean | undefined;
   onPress: (id: string) => void;
   onMenu: (person: Person) => void;
   onHide: (id: string) => void;

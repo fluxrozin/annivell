@@ -9,10 +9,13 @@ import { useSettings } from '../settings/SettingsProvider.tsx';
 import { daysUntilText, personName } from '../ui/format.ts';
 import { MenuButton } from '../ui/MenuButton.tsx';
 import { PeopleList } from '../ui/PeopleList.tsx';
+import { PeopleSelectionBar } from '../ui/PeopleSelectionBar.tsx';
 import { PersonRow } from '../ui/PersonRow.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
+import { SelectionToolbars } from '../ui/SelectionBar.tsx';
 import { useListTabs } from '../ui/useListTabs.tsx';
 import { usePersonMenu } from '../ui/usePersonMenu.ts';
+import { useSelection } from '../ui/useSelection.ts';
 
 export function BirthdaysScreen() {
   const router = useRouter();
@@ -36,6 +39,10 @@ export function BirthdaysScreen() {
       .map((section) => ({ key: section.key, title: i18n.yearMonth(section.month), data: section.data })),
     [shown, today, range, order, query, leapDayPolicy, i18n],
   );
+  const existing = useMemo(() => listed.map((p) => p.id), [listed]);
+  const visible = useMemo(() => sections.flatMap(({ data }) => data.map(({ person }) => person.id)), [sections]);
+  const selection = useSelection(existing, visible);
+  const { active: selecting, selected } = selection;
   const openMenu = usePersonMenu();
   const hide = useCallback((id: string) => setPersonHidden(id, true), [setPersonHidden]);
   const open = useCallback((id: string) => router.push({ pathname: '/person/[id]', params: { id } }), [router]);
@@ -45,6 +52,7 @@ export function BirthdaysScreen() {
       <PeopleList
         sections={sections}
         header={tabs}
+        selecting={selecting}
         renderItem={({ person, next }) => (
           <PersonRow
             person={person}
@@ -55,16 +63,17 @@ export function BirthdaysScreen() {
             highlighted={next.daysUntil <= SOON_DAYS}
             showPhoto={settings.showContactPhotos}
             favorite={favoritePeople.has(person.id)}
-            onPress={open}
+            selected={selecting ? selected.has(person.id) : undefined}
+            onPress={selecting ? selection.toggle : open}
             onMenu={openMenu}
             onHide={hide}
           />
         )}
       />
-      <Stack.Screen options={{ title: s.birthdays }} />
+      <Stack.Screen options={{ title: selecting ? s.peopleSelected(selected.size) : s.birthdays }} />
       {ready && <SearchBar placeholder={s.searchPlaceholder} onChange={setQuery} />}
       {ready && (
-        <Stack.Toolbar placement="right">
+        <SelectionToolbars selection={selection} available={visible.length > 0}>
           <Stack.Toolbar.View>
             <MenuButton
               label={s.listOptions}
@@ -92,8 +101,9 @@ export function BirthdaysScreen() {
               ]}
             />
           </Stack.Toolbar.View>
-        </Stack.Toolbar>
+        </SelectionToolbars>
       )}
+      {selecting && <PeopleSelectionBar selection={selection} />}
     </>
   );
 }

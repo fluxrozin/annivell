@@ -13,14 +13,16 @@ function load(key: string): ReadonlySet<string> {
 
 /** 通知しない人やお気に入りなど、印を付けた人の集まり。連絡先の ID だけをアプリ内に保存する。 */
 export function useStoredPeople(key: string): readonly [
-  people: ReadonlySet<string>, mark: (id: string, on: boolean) => void, replace: (ids: readonly string[]) => void,
+  people: ReadonlySet<string>, mark: (ids: string | readonly string[], on: boolean) => void, replace: (ids: readonly string[]) => void,
 ] {
   const [people, setPeople] = useState(() => load(key));
-  const mark = useCallback((id: string, on: boolean) => {
+  const mark = useCallback((ids: string | readonly string[], on: boolean) => {
     setPeople((current) => {
       const next = new Set(current);
-      if (on) next.add(id);
-      else next.delete(id);
+      for (const id of typeof ids === 'string' ? [ids] : ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
       // 保存できなくても、起動中の表示には反映する。
       Storage.setItemAsync(key, JSON.stringify([...next])).catch(() => {});
       return next;

@@ -11,6 +11,7 @@ import { MarkedPeopleProvider } from '../contacts/MarkedPeopleProvider.tsx';
 import { NotificationsProvider, useOpenFromNotification } from '../notifications/NotificationsProvider.tsx';
 import { SettingsProvider, useSettings } from '../settings/SettingsProvider.tsx';
 import { ActionMenuProvider } from '../ui/ActionMenu.tsx';
+import { TabBarVisibilityProvider, useTabBarHidden } from '../ui/TabBarVisibility.tsx';
 import { useTheme } from '../ui/theme.ts';
 
 export default function RootLayout() {
@@ -23,7 +24,9 @@ export default function RootLayout() {
               <StatusBar style="auto" />
               {/* 一覧の行のスワイプに要る。 */}
               <GestureHandlerRootView>
-                <ActionMenuProvider><Tabs /></ActionMenuProvider>
+                <ActionMenuProvider>
+                  <TabBarVisibilityProvider><Tabs /></TabBarVisibilityProvider>
+                </ActionMenuProvider>
               </GestureHandlerRootView>
             </NotificationsProvider>
           </MarkedPeopleProvider>
@@ -37,6 +40,7 @@ function Tabs() {
   useOpenFromNotification();
   const { s } = useSettings().i18n;
   const theme = useTheme();
+  const hidden = useTabBarHidden();
   const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
   // 見出しやタブバーなど、ナビゲーション側の色もライト/ダークに合わせる。
   const navigationTheme = useMemo(() => ({
@@ -45,7 +49,7 @@ function Tabs() {
   }), [base, theme]);
   return (
     <ThemeProvider value={navigationTheme}>
-      <NativeTabs tintColor={theme.accent}>
+      <NativeTabs tintColor={theme.accent} hidden={hidden}>
         <NativeTabs.Trigger name="(birthdays)">
           <NativeTabs.Trigger.Icon sf="gift" />
           <NativeTabs.Trigger.Label>{s.birthdays}</NativeTabs.Trigger.Label>

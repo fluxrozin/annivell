@@ -65,7 +65,8 @@ export type AnniversaryRepository = Readonly<{
   photos: () => readonly string[];
   /** id がなければ新しく作る。保存後の id を返す。 */
   save: (content: AnniversaryContent, id?: string) => string;
-  remove: (id: string) => void;
+  /** 複数なら、1件でも失敗したらすべて元のまま */
+  remove: (ids: string | readonly string[]) => void;
   /** まとめて書き込む。1件でも失敗したら、すべて元のまま。replaceAll なら、今ある記念日をすべて消してから入れる。 */
   restore: (events: readonly Anniversary[], replaceAll: boolean) => void;
 }>;
@@ -115,11 +116,13 @@ export function createRepository(db: Database, now: () => number = Date.now): An
       transaction(db, () => write(id, content, time));
       return id;
     },
-    remove(id) {
+    remove(ids) {
       transaction(db, () => {
-        db.run('DELETE FROM anniversary_contacts WHERE anniversary_id = ?', [id]);
-        db.run('DELETE FROM anniversary_tags WHERE anniversary_id = ?', [id]);
-        db.run('DELETE FROM anniversaries WHERE id = ?', [id]);
+        for (const id of typeof ids === 'string' ? [ids] : ids) {
+          db.run('DELETE FROM anniversary_contacts WHERE anniversary_id = ?', [id]);
+          db.run('DELETE FROM anniversary_tags WHERE anniversary_id = ?', [id]);
+          db.run('DELETE FROM anniversaries WHERE id = ?', [id]);
+        }
       });
     },
     restore(events, replaceAll) {

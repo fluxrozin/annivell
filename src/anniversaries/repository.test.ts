@@ -41,6 +41,9 @@ test('編集は同じ記念日を書き換え、作成日時は残す。削除�
   assert.deepEqual({ ...db.raw.prepare('SELECT created_at, updated_at FROM anniversaries WHERE id = ?').get(id) }, { created_at: 1, updated_at: 2 });
   repository.remove(id);
   assert.deepEqual(repository.load().events.map((e) => e.id), [other]);
+  const more = [repository.save(content), repository.save(content)];
+  repository.remove(more);
+  assert.deepEqual(repository.load().events.map((e) => e.id), [other], 'まとめて削除できる');
 });
 
 test('まとめて戻すと順番が残り、失敗したら元のまま。入れ替えでは今の記念日が消える', () => {

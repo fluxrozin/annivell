@@ -8,10 +8,13 @@ import { useSettings } from '../settings/SettingsProvider.tsx';
 import { personName } from '../ui/format.ts';
 import { MenuButton } from '../ui/MenuButton.tsx';
 import { PeopleList } from '../ui/PeopleList.tsx';
+import { PeopleSelectionBar } from '../ui/PeopleSelectionBar.tsx';
 import { PersonRow } from '../ui/PersonRow.tsx';
 import { SearchBar } from '../ui/SearchBar.tsx';
+import { SelectionToolbars } from '../ui/SelectionBar.tsx';
 import { useListTabs } from '../ui/useListTabs.tsx';
 import { usePersonMenu } from '../ui/usePersonMenu.ts';
+import { useSelection } from '../ui/useSelection.ts';
 
 export function BirthdatesScreen() {
   const router = useRouter();
@@ -45,6 +48,10 @@ export function BirthdatesScreen() {
     })),
     [shown, today, order, yearKind, query, decade, leapDayPolicy, i18n, s],
   );
+  const existing = useMemo(() => listed.map((p) => p.id), [listed]);
+  const visible = useMemo(() => sections.flatMap(({ data }) => data.map(({ person }) => person.id)), [sections]);
+  const selection = useSelection(existing, visible);
+  const { active: selecting, selected } = selection;
   const openMenu = usePersonMenu();
   const hide = useCallback((id: string) => setPersonHidden(id, true), [setPersonHidden]);
   const open = useCallback((id: string) => router.push({ pathname: '/birthdates/person/[id]', params: { id } }), [router]);
@@ -54,6 +61,7 @@ export function BirthdatesScreen() {
       <PeopleList
         sections={sections}
         header={tabs}
+        selecting={selecting}
         renderItem={({ person, age }) => (
           <PersonRow
             person={person}
@@ -62,16 +70,17 @@ export function BirthdatesScreen() {
             value={age === undefined ? s.ageUnknown : s.currentlyAged(age)}
             showPhoto={settings.showContactPhotos}
             favorite={favoritePeople.has(person.id)}
-            onPress={open}
+            selected={selecting ? selected.has(person.id) : undefined}
+            onPress={selecting ? selection.toggle : open}
             onMenu={openMenu}
             onHide={hide}
           />
         )}
       />
-      <Stack.Screen options={{ title: s.birthdates }} />
+      <Stack.Screen options={{ title: selecting ? s.peopleSelected(selected.size) : s.birthdates }} />
       {ready && <SearchBar placeholder={s.searchPlaceholder} onChange={setQuery} />}
       {ready && (
-        <Stack.Toolbar placement="right">
+        <SelectionToolbars selection={selection} available={visible.length > 0}>
           <Stack.Toolbar.View>
             <MenuButton
               label={s.listOptions}
@@ -109,8 +118,9 @@ export function BirthdatesScreen() {
               ]}
             />
           </Stack.Toolbar.View>
-        </Stack.Toolbar>
+        </SelectionToolbars>
       )}
+      {selecting && <PeopleSelectionBar selection={selection} />}
     </>
   );
 }

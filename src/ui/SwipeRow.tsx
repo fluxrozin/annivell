@@ -40,7 +40,7 @@ const COLLAPSE_MS = 200;
 const RESTORE_MS = 400;
 
 /** 左へスワイプすると、右端にボタンを1つ出す行。「メール」と同じく、大きく払って離すとそのまま実行する。 */
-export function SwipeRow({ action, children }: { action: SwipeAction; children: ReactNode }) {
+export function SwipeRow({ action, enabled = true, children }: { action: SwipeAction; enabled?: boolean; children: ReactNode }) {
   const theme = useTheme();
   /** 行のずれ。左へ動くほど小さい負の値 */
   const x = useSharedValue(0);
@@ -104,7 +104,7 @@ export function SwipeRow({ action, children }: { action: SwipeAction; children: 
   };
 
   const pan = usePanGesture({
-    enabled: !busy,
+    enabled: enabled && !busy,
     activeOffsetX: [-10, 10],
     failOffsetY: [-10, 10],
     onActivate: ({ translationX }) => {

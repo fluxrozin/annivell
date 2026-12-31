@@ -15,10 +15,12 @@ type Props<Item> = Readonly<{
   /** 1件もないときの説明。note は補足 */
   empty: Readonly<{ title: string; body: string; note?: string | undefined }>;
   footer?: string | undefined;
+  /** 選択中。下に出る一括操作に、最後の行が隠れないようにする */
+  selecting?: boolean;
 }>;
 
 /** 見出しでまとめた一覧。見出しが空文字のまとまりは、見出しを出さない。 */
-export function SectionedList<Item>({ sections, keyOf, renderItem, header, empty, footer }: Props<Item>) {
+export function SectionedList<Item>({ sections, keyOf, renderItem, header, empty, footer, selecting = false }: Props<Item>) {
   const theme = useTheme();
   const { space } = useTextScale();
   return (
@@ -55,12 +57,14 @@ export function SectionedList<Item>({ sections, keyOf, renderItem, header, empty
       keyboardShouldPersistTaps="handled"
       stickySectionHeadersEnabled={false}
       initialNumToRender={16}
+      contentContainerStyle={selecting && styles.selecting}
       style={{ backgroundColor: theme.background }}
     />
   );
 }
 
 const styles = StyleSheet.create({
+  selecting: { paddingBottom: 96 },
   header: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   empty: { alignItems: 'center', padding: 32 },

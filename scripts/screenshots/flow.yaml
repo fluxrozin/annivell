@@ -17,13 +17,6 @@ appId: com.annivell.app
 - waitForAnimationToEnd
 - takeScreenshot: anniversaries
 
-- tapOn: '出会った日.*'
-- extendedWaitUntil:
-    visible: 詳細
-    timeout: 20000
-- waitForAnimationToEnd
-- takeScreenshot: anniversary
-
 - tapOn: 誕生日
 - tapOn: '佐藤 ?花.*'
 - extendedWaitUntil:
@@ -31,3 +24,15 @@ appId: com.annivell.app
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: person
+
+# 暗い写真の全画面を開くと、次の画面のタブバーが暗く写ることがあるので、最後に撮る
+- launchApp:
+    permissions:
+      contacts: allow
+- tapOn: 記念日
+- tapOn: '出会った日.*'
+- extendedWaitUntil:
+    visible: 詳細
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: anniversary

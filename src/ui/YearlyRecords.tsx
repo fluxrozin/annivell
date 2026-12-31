@@ -6,7 +6,7 @@ import { recordsOf, type RecordOwner } from '../domain/anniversaries/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { FramedPhoto } from './FramedPhoto.tsx';
 import { ListRow } from './ListRow.tsx';
-import { Group, LinkRow } from './Rows.tsx';
+import { Group, LinkRow, NavigationRow } from './Rows.tsx';
 import { useRecordYears } from './useRecordYears.ts';
 import { useTabPaths } from './useTabPaths.ts';
 import { useTextScale } from './useTextScale.ts';
@@ -14,7 +14,7 @@ import { useTextScale } from './useTextScale.ts';
 /** 1人または1件の、年ごとの記録。押すと編集する。 */
 export function YearlyRecords({ owner }: { owner: RecordOwner }) {
   const router = useRouter();
-  const { record: pathname } = useTabPaths();
+  const { record: pathname, photos } = useTabPaths();
   const { anniversaries } = useAnniversaries();
   const { i18n } = useSettings();
   const { s } = i18n;
@@ -23,9 +23,10 @@ export function YearlyRecords({ owner }: { owner: RecordOwner }) {
   if (anniversaries.status !== 'ready') return null;
   const params = { kind: owner.kind, ownerId: owner.id };
   const size = avatar(44);
+  const records = recordsOf(anniversaries.records, owner);
   return (
     <Group title={s.yearlyRecords} footer={owner.kind === 'person' ? s.recordPersonNote : s.recordAnniversaryNote}>
-      {recordsOf(anniversaries.records, owner).map(({ year, note, photo, takenOn }) => {
+      {records.map(({ year, note, photo, takenOn }) => {
         const uri = photoUri(photo, 'thumbnail') ?? photoUri(photo, 'full');
         return (
           <ListRow
@@ -37,6 +38,8 @@ export function YearlyRecords({ owner }: { owner: RecordOwner }) {
           />
         );
       })}
+      {owner.kind === 'anniversary' && records.some(({ photo }) => photo !== '') &&
+        <NavigationRow label={s.yearPhotos} onPress={() => router.push({ pathname: photos, params: { id: owner.id } })} />}
       {years.length > 0 && <LinkRow label={s.addRecord} onPress={() => router.push({ pathname, params })} />}
     </Group>
   );

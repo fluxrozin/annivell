@@ -1,0 +1,114 @@
+import { File, Paths } from 'expo-file-system';
+import { printAsync, printToFileAsync } from 'expo-print';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Alert, ScrollView, StyleSheet } from 'react-native';
+
+import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
+import { useContacts } from '../contacts/ContactsProvider.tsx';
+import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
+import { usePeople } from '../contacts/PeopleProvider.tsx';
+import { anniversariesOf } from '../domain/anniversaries/index.ts';
+import { japaneseYear } from '../domain/date/index.ts';
+import { personTimeline, type TimelineItem } from '../domain/insights/index.ts';
+import { useSettings } from '../settings/SettingsProvider.tsx';
+import { PAPERS, timelineHtml, type Paper, type PrintedRow } from '../share/timelineHtml.ts';
+import { personName } from '../ui/format.ts';
+import { Message } from '../ui/Message.tsx';
+import { Group, LinkRow, Segments, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { shareFile } from '../ui/shareFile.ts';
+import { useTheme } from '../ui/theme.ts';
+import { timelineTitle } from '../ui/timelineText.ts';
+import { useTextScale } from '../ui/useTextScale.ts';
+
+/** 1人の年表を、はがきか A4 に印刷するか、PDF にして共有する。 */
+export function PrintTimelineScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { today } = useContacts();
+  const { everyone } = usePeople();
+  const { growthPeople } = useMarkedPeople();
+  const { anniversaries } = useAnniversaries();
+  const { settings: { leapDayPolicy: policy, showLongevity, preferNickname }, i18n } = useSettings();
+  const { s, japaneseCustoms } = i18n;
+  const theme = useTheme();
+  const { space } = useTextScale();
+  const [paper, setPaper] = useState<Paper>('postcard');
+  const [withName, setWithName] = useState(true);
+  const [withAge, setWithAge] = useState(true);
+  const [withFuture, setWithFuture] = useState(true);
+  const [withJapaneseYear, setWithJapaneseYear] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const person = everyone.find((p) => p.id === id);
+  if (!person) return <Message title={s.personMissing} body={s.personMissingBody} />;
+
+  const events = anniversaries.status === 'ready' ? anniversariesOf(anniversaries.events, id) : [];
+  const items = personTimeline(person.birth, events, today, {
+    policy, longevity: japaneseCustoms && showLongevity, growth: japaneseCustoms && growthPeople.has(id),
+  });
+  const row = (item: TimelineItem): PrintedRow => ({
+    date: [i18n.fullDate(item.date), withJapaneseYear && japaneseYear(item.date)].filter(Boolean).join(' · '),
+    title: timelineTitle(item, s),
+    note: withAge && item.kind !== 'born' && item.age !== undefined ? s.turnedAge(item.age) : '',
+  });
+  const past = items.filter(({ daysUntil }) => daysUntil < 0).map(row);
+  const future = withFuture ? items.filter(({ daysUntil }) => daysUntil >= 0).map(row) : [];
+  const rows = past.length + future.length;
+
+  const run = async (action: (options: { html: string; width: number; height: number; margins: { top: number; right: number; bottom: number; left: number } }) => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    const { width, height, margin } = PAPERS[paper];
+    const html = timelineHtml(paper, withName ? personName(person, preferNickname, s) : '', past, future, i18n.locale);
+    try {
+      await action({ html, width, height, margins: { top: margin, right: margin, bottom: margin, left: margin } });
+    } catch {
+      Alert.alert(s.printFailed);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const onPrint = () => run(async (options) => {
+    try {
+      await printAsync(options);
+    } catch (error) {
+      // 印刷の画面を閉じただけなら、知らせない。
+      if ((error as { code?: string }).code !== 'ERR_PRINT_INCOMPLETE') throw error;
+    }
+  });
+  const onShare = () => run(async (options) => {
+    const { uri } = await printToFileAsync(options);
+    const file = new File(uri);
+    const named = new File(Paths.cache, 'Annivell-timeline.pdf');
+    if (named.exists) named.delete();
+    await file.move(named);
+    await shareFile(named.uri);
+  });
+
+  return (
+    <>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={[styles.content, { gap: space(24) }]}
+      >
+        <Segments options={[['postcard', s.postcard], ['a4', 'A4']]} value={paper} onChange={setPaper} />
+        <Group title={s.printContents} footer={paper === 'postcard' ? s.postcardNote : undefined}>
+          <SwitchRow label={s.personNames} value={withName} onChange={setWithName} />
+          {person.birth?.year !== undefined && <SwitchRow label={s.age} value={withAge} onChange={setWithAge} />}
+          {japaneseCustoms && <SwitchRow label={s.japaneseYear} value={withJapaneseYear} onChange={setWithJapaneseYear} />}
+          <SwitchRow label={s.futureDates} value={withFuture} onChange={setWithFuture} />
+          <ValueRow label={s.printedRows} value={s.itemCount(rows)} />
+        </Group>
+        {rows > 0 && (
+          <Group footer={s.printNote}>
+            {busy ? <ValueRow label={s.preparing} value="" /> : <LinkRow label={s.print} onPress={() => void onPrint()} />}
+            {!busy && <LinkRow label={s.sharePdf} onPress={() => void onShare()} />}
+          </Group>
+        )}
+      </ScrollView>
+      <Stack.Screen options={{ title: s.printTimeline }} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({ content: { padding: 16 } });

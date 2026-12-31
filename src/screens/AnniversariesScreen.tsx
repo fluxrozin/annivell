@@ -89,11 +89,13 @@ export function AnniversariesScreen() {
     if (!save({ ...event, ...part }, event.id)) Alert.alert(s.saveFailed);
   };
   const removeEvent = (event: Anniversary) => { if (!remove(event.id)) Alert.alert(s.deleteFailed); };
+  const handOver = (ids: readonly string[]) => router.push({ pathname: '/anniversaries/export', params: { ids: ids.join(',') } });
   const openMenu = (event: Anniversary) => showMenu(event.title, [
     { label: event.favorite ? s.removeFavorite : s.addFavorite, onSelect: () => change(event, { favorite: !event.favorite }) },
     { label: s.edit, onSelect: () => router.push({ pathname: '/anniversaries/edit', params: { id: event.id } }) },
     ...(notifiesEvents(settings)
       ? [{ label: event.notify ? s.turnOffNotice : s.turnOnNotice, onSelect: () => change(event, { notify: !event.notify }) }] : []),
+    { label: s.handOver, onSelect: () => handOver([event.id]) },
     { label: s.deleteAnniversary, destructive: true, onSelect: () => confirmDeleteAnniversary(s, () => removeEvent(event)) },
   ]);
   const changeSelected = (part: Partial<Anniversary>) => {
@@ -230,6 +232,7 @@ export function AnniversariesScreen() {
             { label: s.favorite, description: s.addFavorite, onPress: () => changeSelected({ favorite: true }) },
             ...(notifiesEvents(settings)
               ? [{ label: s.mute, description: s.turnOffNotice, onPress: () => changeSelected({ notify: false }) }] : []),
+            { label: s.handOver, description: s.handOverTitle, onPress: () => handOver([...selected]) },
           ]}
         />
       )}

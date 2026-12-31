@@ -1,14 +1,16 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useIsFocused, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { discardBackups } from '../backup/files.ts';
+import { lastBackupAt } from '../backup/lastBackup.ts';
 import { EMPTY_CONTENT, useReplaceData } from '../backup/useReplaceData.ts';
 import { useContacts, type ContactsState } from '../contacts/ContactsProvider.tsx';
 import { useListedPeople, useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { useLinkedPeople } from '../contacts/useLinkedPeople.ts';
 import { useMissingPeople } from '../contacts/useMissingPeople.ts';
+import { diffDays, localToday } from '../domain/date/index.ts';
 import type { Strings } from '../i18n/strings.ts';
 import { anyNotice, type Appearance } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
@@ -25,7 +27,9 @@ export function SettingsScreen() {
   const { space } = useTextScale();
   const { settings, update, i18n } = useSettings();
   const { s } = i18n;
-  const { contacts, requestAccess } = useContacts();
+  const { contacts, requestAccess, today } = useContacts();
+  useIsFocused(); // バックアップの画面から戻ったときに、経過日数を読み直す
+  const last = lastBackupAt();
   const { hidden } = useListedPeople();
   const { selfId, setSelfId } = useMarkedPeople();
   const [self] = useLinkedPeople(selfId === '' ? [] : [selfId]);
@@ -127,7 +131,7 @@ export function SettingsScreen() {
         </Group>
 
         <Group title={s.data} footer={s.eraseNote}>
-          <NavigationRow label={s.backup} onPress={() => router.push('/settings/backup')} />
+          <NavigationRow label={s.backup} value={last ? s.sinceBackup(Math.max(0, diffDays(localToday(() => last), today))) : s.neverBackedUp} onPress={() => router.push('/settings/backup')} />
           <LinkRow destructive label={s.eraseAll} onPress={onErase} />
         </Group>
 

@@ -7,6 +7,7 @@ const defaults = {
   showJapaneseYear: true, showTraditionalAge: true, showNextMilestone: true, showLongevity: true, showBirthstone: true, showSeason: true, showMoon: true,
   showZodiac: true, showChineseZodiac: true, showDaysSinceBirth: true, showContactMethods: true, showMemorialServices: true,
   notifyMilestones: false, prepareFrom: 30, hideNamesInNotices: false,
+  cardTitle: true, cardNames: true, cardCount: true, cardDate: true, cardJapaneseYear: false, cardAgeThen: false, cardAgeNow: false, cardSeason: false, cardMoon: false,
   birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc', birthdateYearKind: 'calendar',
   anniversaryView: 'elapsed', elapsedOrder: 'desc', upcomingRange: 'year', upcomingOrder: 'asc',
   notifyBirthdays: false, birthdayLeadDays: '1,0', notifyAnniversaries: false, anniversaryLeadDays: '1,0', notifyMinutes: 540,

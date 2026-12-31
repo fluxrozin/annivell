@@ -1,20 +1,27 @@
 import type { File } from 'expo-file-system';
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Share, StyleSheet } from 'react-native';
+import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
-import { createBackup, discardOpened, openBackup, pickBackup, type OpenedBackup } from '../backup/files.ts';
+import { createBackup, discardOpened, discardPicked, openBackup, pickBackup, type OpenedBackup } from '../backup/files.ts';
 import { BackupError } from '../backup/format.ts';
+import { lastBackupAt, recordBackup } from '../backup/lastBackup.ts';
+import { MIN_PASSPHRASE } from '../backup/sealed.ts';
 import { useReplaceData } from '../backup/useReplaceData.ts';
+import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
-import { localToday } from '../domain/date/index.ts';
+import { diffDays, localToday } from '../domain/date/index.ts';
 import { sameRecord } from '../domain/anniversaries/index.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { Group, LinkRow, ValueRow } from '../ui/Rows.tsx';
+import { Group, InputRow, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { shareFile } from '../ui/shareFile.ts';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
+
+/** 自動の修正や大文字を止め、入力を隠す */
+const SECRET = { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false, autoComplete: 'off', textContentType: 'none' } as const;
 
 type Busy = Readonly<{ task: 'create' | 'open'; done: number; total: number }>;
 
@@ -30,12 +37,28 @@ export function BackupScreen() {
   const replaceData = useReplaceData();
   const [busy, setBusy] = useState<Busy>();
   const [opened, setOpened] = useState<OpenedBackup>();
+  const [encrypts, setEncrypts] = useState(false);
+  const [passphrase, setPassphrase] = useState('');
+  const [repeated, setRepeated] = useState('');
+  /** 選んだが、まだパスフレーズを入れていないファイル */
+  const [locked, setLocked] = useState<File>();
+  const [answer, setAnswer] = useState('');
+  const [last, setLast] = useState(lastBackupAt);
   const shown = useRef(true);
+  const picked = useRef<File>(undefined);
+  /** 選んだファイルの写しを替える。前の写しは消す */
+  const keepPicked = (file: File | undefined) => {
+    if (picked.current && picked.current !== file) discardPicked(picked.current);
+    picked.current = file;
+    setLocked(file);
+    setAnswer('');
+  };
   useEffect(() => {
     shown.current = true;
     return () => {
       shown.current = false;
       discardOpened();
+      if (picked.current) discardPicked(picked.current);
     };
   }, []);
 
@@ -58,33 +81,57 @@ export function BackupScreen() {
     }
   };
 
+  const tooShort = passphrase.length < MIN_PASSPHRASE;
+  const canCreate = !encrypts || (!tooShort && passphrase === repeated);
   const onCreate = async () => {
     let file: File;
     try {
       if (anniversaries.status !== 'ready') throw new Error('Anniversaries are not available');
       file = await run('create', (onProgress) => createBackup({
-        anniversaries: events, localPeople: stored.people, records: stored.records, settings,
+        selection: false, anniversaries: events, localPeople: stored.people, records: stored.records, settings,
         people: { favorite: [...favoritePeople], hidden: [...hiddenPeople], muted: [...mutedPeople],
           growth: [...growthPeople], unluckyMen: [...unluckyPeople.men], unluckyWomen: [...unluckyPeople.women], prepared: [...preparedMilestones], self: selfId },
-      }, onProgress));
+      }, encrypts ? passphrase : undefined, onProgress));
     } catch {
       if (shown.current) Alert.alert(s.backupFailed, s.backupFailedBody);
       return;
     }
     // 保存先での失敗は、iOS が知らせる。
-    if (shown.current) await Share.share({ url: file.uri }).catch(() => {});
+    if (!shown.current || !await shareFile(file.uri)) return;
+    recordBackup();
+    if (!shown.current) return;
+    setLast(lastBackupAt());
+    setPassphrase('');
+    setRepeated('');
   };
 
   const onOpen = async () => {
     setOpened(undefined);
     try {
       const file = await pickBackup();
-      if (!file || !shown.current) return;
-      const next = await run('open', (onProgress) => openBackup(file, onProgress));
-      if (shown.current) setOpened(next);
-      else discardOpened();
+      if (file && shown.current) await open(file, undefined);
+      else if (file) discardPicked(file);
+    } catch {
+      if (shown.current) Alert.alert(s.openBackupFailed, s.backupFailedBody);
+    }
+  };
+  const open = async (file: File, key: string | undefined) => {
+    try {
+      const next = await run('open', (onProgress) => openBackup(file, key, onProgress));
+      if (shown.current) {
+        keepPicked(undefined);
+        setOpened(next);
+      } else discardOpened();
     } catch (error) {
-      if (shown.current) Alert.alert(s.openBackupFailed, error instanceof BackupError ? s.backupProblems[error.problem] : s.backupFailedBody);
+      const problem = error instanceof BackupError ? error.problem : undefined;
+      const retry = problem === 'locked' || problem === 'passphrase';
+      if (!shown.current) {
+        if (retry) discardPicked(file);
+        return;
+      }
+      keepPicked(retry ? file : undefined);
+      // 初めて選んだときは、入力欄を出すだけにする。
+      if (problem !== 'locked') Alert.alert(s.openBackupFailed, error instanceof BackupError ? s.backupProblems[error.problem] : s.backupFailedBody);
     }
   };
 
@@ -122,26 +169,53 @@ export function BackupScreen() {
 
   const progress = busy && busy.total > 0 ? `${busy.done} / ${busy.total}` : '';
   const createdAt = opened?.backup.createdAt;
+  const { today } = useContacts();
   return (
     <>
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
-        <Group title={s.createBackupTitle} footer={[s.backupNote, unreadable.length > 0 && s.backupUnreadable(unreadable.length)].filter(Boolean).join('\n')}>
+        <Group title={s.createBackupTitle} footer={[encrypts ? s.encryptedNote : s.backupNote, unreadable.length > 0 && s.backupUnreadable(unreadable.length)].filter(Boolean).join('\n')}>
+          <ValueRow
+            label={s.lastBackup}
+            value={last ? s.sinceBackup(Math.max(0, diffDays(localToday(() => last), today))) : s.neverBackedUp}
+            note={last && i18n.fullDate(localToday(() => last))}
+          />
+          <SwitchRow label={s.encryptBackup} value={encrypts} onChange={setEncrypts} />
+          {encrypts && (
+            <InputRow
+              {...SECRET} name={s.passphrase} placeholder={s.passphrase} value={passphrase} onChangeText={setPassphrase}
+              note={passphrase !== '' && tooShort ? s.passphraseTooShort(MIN_PASSPHRASE) : undefined}
+            />
+          )}
+          {encrypts && (
+            <InputRow
+              {...SECRET} name={s.repeatPassphrase} placeholder={s.repeatPassphrase} value={repeated} onChangeText={setRepeated}
+              error={repeated !== '' && repeated !== passphrase ? s.passphrasesDiffer : undefined}
+            />
+          )}
           {busy?.task === 'create'
             ? <ValueRow label={s.creatingBackup} value={progress} />
-            : <LinkRow label={s.createBackup} onPress={() => { if (!busy) void onCreate(); }} />}
+            : <LinkRow label={s.createBackup} onPress={() => { if (busy) return; if (canCreate) void onCreate(); else Alert.alert(s.passphraseNeeded, tooShort ? s.passphraseTooShort(MIN_PASSPHRASE) : s.passphrasesDiffer); }} />}
         </Group>
         <Group title={s.restoreTitle} footer={opened ? undefined : s.restoreNote}>
           {busy?.task === 'open'
             ? <ValueRow label={s.checkingBackup} value={progress} />
             : <LinkRow label={s.openBackup} onPress={() => { if (!busy) void onOpen(); }} />}
         </Group>
+        {locked && busy?.task !== 'open' && (
+          <Group title={s.encryptedBackup} footer={s.enterPassphraseNote}>
+            <InputRow {...SECRET} name={s.passphrase} placeholder={s.passphrase} value={answer} onChangeText={setAnswer} />
+            {answer !== '' && <LinkRow label={s.unlockBackup} onPress={() => { if (!busy) void open(locked, answer); }} />}
+          </Group>
+        )}
         {opened && createdAt && (
           <>
-            <Group title={s.backupContents}>
+            <Group title={opened.backup.selection ? s.selectionContents : s.backupContents} footer={s.backupIsReadable}>
               <ValueRow label={s.createdOn} value={i18n.fullDate(localToday(() => createdAt))} />
               <ValueRow label={s.anniversaries} value={s.itemCount(opened.backup.anniversaries.length)} />
               <ValueRow label={s.photos} value={s.photoCount(opened.photoCount)} />
@@ -155,9 +229,11 @@ export function BackupScreen() {
                 <LinkRow label={s.addFromBackup} onPress={() => onAdd(opened)} />
               </Group>
             )}
-            <Group footer={s.replaceNote}>
-              <LinkRow destructive label={s.replaceAll} onPress={() => onReplace(opened)} />
-            </Group>
+            {!opened.backup.selection && (
+              <Group footer={s.replaceNote}>
+                <LinkRow destructive label={s.replaceAll} onPress={() => onReplace(opened)} />
+              </Group>
+            )}
           </>
         )}
       </ScrollView>

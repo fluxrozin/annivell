@@ -180,6 +180,7 @@ export function PersonScreen() {
       <Stack.Screen options={{ title: '' }} />
       {birth && (
         <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel={s.makeImage} onPress={() => router.push({ pathname: paths.personShare, params: { id: person.id } })} />
           <Stack.Toolbar.Button
             icon={favorite ? 'star.fill' : 'star'}
             accessibilityLabel={favorite ? s.removeFavorite : s.addFavorite}

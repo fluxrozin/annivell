@@ -9,7 +9,7 @@ import type { Backup } from './format.ts';
 
 /** done: すべて入れ替えた、failed: 記念日を書けず何も変えていない、partial: 記念日だけを入れ替えた */
 export type ReplaceResult = 'done' | 'failed' | 'partial';
-type Content = Omit<Backup, 'createdAt'>;
+type Content = Omit<Backup, 'createdAt' | 'selection'>;
 
 export const EMPTY_CONTENT: Content = {
   anniversaries: [], localPeople: [], records: [], settings: parseSettings(null), people: { favorite: [], hidden: [], muted: [], growth: [], unluckyMen: [], unluckyWomen: [], prepared: [], self: '' },

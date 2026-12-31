@@ -67,3 +67,17 @@ const SYMBOLS: Record<MoonPhase, string> = {
 
 /** 北半球から見た月の形 */
 export const moonSymbol = (phase: MoonPhase): string => SYMBOLS[phase];
+
+export type MoonRow = Readonly<{ left: number; width: number }>;
+
+/** 月の光っている部分を、上から順に rows 本の横線で表す。位置と幅は、直径を1とする割合。北半球の見え方で、満ちる間は右が光る。 */
+export function moonShape(age: number, rows: number): readonly MoonRow[] {
+  const phase = (((age / LUNAR_MONTH) % 1) + 1) % 1;
+  const edge = Math.cos(phase * 2 * Math.PI);
+  return Array.from({ length: rows }, (_, i) => {
+    const y = ((i + 0.5) / rows) * 2 - 1;
+    const half = Math.sqrt(1 - y * y);
+    const [from, to] = phase < 0.5 ? [half * edge, half] : [-half, -half * edge];
+    return { left: (from + 1) / 2, width: (to - from) / 2 };
+  });
+}

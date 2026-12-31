@@ -54,6 +54,7 @@ const event: Anniversary = {
 };
 const backup: Backup = {
   createdAt: new Date('2026-12-31T00:00:00Z'),
+  selection: false,
   anniversaries: [event, { ...event, id: 'f'.repeat(32), photo: '', photoFraming: null, background: null, personIds: [], endDate: null, tags: [] }],
   localPeople: [{ id: 'local:a', familyName: '架空', givenName: '花', phoneticFamilyName: '', phoneticGivenName: '', nickname: 'はなちゃん', birth: { month: 2, day: 29 } }, { id: 'local:b', familyName: '', givenName: 'B', phoneticFamilyName: '', phoneticGivenName: 'びー', nickname: '', birth: { year: 2000, month: 1, day: 1 } }],
   records: [

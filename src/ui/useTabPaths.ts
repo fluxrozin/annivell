@@ -16,6 +16,9 @@ export function useTabPaths() {
     share: `${anniversary}/share`,
     /** 1年ごとの記録の編集 */
     record: `${anniversary}/record`,
+    photos: `${anniversary}/photos`,
+    personShare: `${base}/person/share`,
+    print: `${base}/person/print`,
     timeline: `${base}/person/timeline`,
     personEdit: `${base}/person/edit`,
     /** 記念日の一覧があるタブか */

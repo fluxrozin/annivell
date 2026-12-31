@@ -66,6 +66,16 @@ export type Settings = Readonly<{
   prepareFrom: PrepareFrom;
   /** 通知に、名前、題名、年齢を書かない */
   hideNamesInNotices: boolean;
+  /** ここから9個は、記念画像に載せる項目。和暦と季節は日本語で表示しているときだけ */
+  cardTitle: boolean;
+  cardNames: boolean;
+  cardCount: boolean;
+  cardDate: boolean;
+  cardJapaneseYear: boolean;
+  cardAgeThen: boolean;
+  cardAgeNow: boolean;
+  cardSeason: boolean;
+  cardMoon: boolean;
   /** 知らせる時刻。0時からの分 */
   notifyMinutes: number;
 }>;
@@ -108,6 +118,15 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   notifyMilestones: [false, true],
   prepareFrom: PREPARE_FROM,
   hideNamesInNotices: [false, true],
+  cardTitle: [true, false],
+  cardNames: [true, false],
+  cardCount: [true, false],
+  cardDate: [true, false],
+  cardJapaneseYear: [false, true],
+  cardAgeThen: [false, true],
+  cardAgeNow: [false, true],
+  cardSeason: [false, true],
+  cardMoon: [false, true],
   notifyMinutes: [9 * 60, ...Array.from({ length: 24 * 60 }, (_, minutes) => minutes)],
 };
 

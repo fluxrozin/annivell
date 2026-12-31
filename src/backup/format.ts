@@ -27,6 +27,8 @@ export type MarkedPeople = Readonly<{
 
 export type Backup = Readonly<{
   createdAt: Date;
+  /** 選んだ記念日だけを渡すためのもの。設定などは入っていないので、置き換えには使えない */
+  selection: boolean;
   anniversaries: readonly Anniversary[];
   /** アプリで追加した、連絡先にない人。名前と誕生日も入る */
   localPeople: readonly LocalPerson[];
@@ -36,8 +38,11 @@ export type Backup = Readonly<{
   people: MarkedPeople;
 }>;
 
-/** notBackup: ほかのファイル、newer: 新しいアプリで作ったもの、broken: 壊れている */
-export type BackupProblem = 'notBackup' | 'newer' | 'broken';
+/**
+ * notBackup: ほかのファイル、newer: 新しいアプリで作ったもの、broken: 壊れている、
+ * locked: パスフレーズが要る、passphrase: パスフレーズが違うか、壊れている
+ */
+export type BackupProblem = 'notBackup' | 'newer' | 'broken' | 'locked' | 'passphrase';
 
 export class BackupError extends Error {
   readonly problem: BackupProblem;
@@ -47,9 +52,9 @@ export class BackupError extends Error {
   }
 }
 
-export function formatBackup({ createdAt, anniversaries, localPeople, records, settings, people }: Backup): string {
+export function formatBackup({ createdAt, selection, anniversaries, localPeople, records, settings, people }: Backup): string {
   return JSON.stringify({
-    app: 'annivell', version: FORMAT_VERSION, createdAt: createdAt.toISOString(),
+    app: 'annivell', version: FORMAT_VERSION, createdAt: createdAt.toISOString(), selection,
     anniversaries: anniversaries.map((event) => ({ ...event, date: formatDate(event.date), endDate: event.endDate && formatDate(event.endDate) })),
     localPeople,
     records: records.map((record) => ({ ...record, takenOn: record.takenOn && formatDate(record.takenOn) })),
@@ -79,7 +84,7 @@ export function parseBackup(json: string): Backup {
   if (records.some((record, i) => records.findIndex((r) => sameRecord(r, record)) !== i)) throw new BackupError('broken');
   const people = isRecord(value['people']) ? value['people'] : {};
   return {
-    createdAt, anniversaries, localPeople, records,
+    createdAt, selection: value['selection'] === true, anniversaries, localPeople, records,
     settings: parseSettings(JSON.stringify(value['settings'])),
     people: {
       favorite: strings(people['favorite']), hidden: strings(people['hidden']), muted: strings(people['muted']),

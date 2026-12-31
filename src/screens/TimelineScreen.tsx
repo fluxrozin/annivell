@@ -8,13 +8,12 @@ import { usePeople } from '../contacts/PeopleProvider.tsx';
 import { anniversariesOf } from '../domain/anniversaries/index.ts';
 import { personTimeline, type TimelineItem } from '../domain/insights/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
-import type { Strings } from '../i18n/strings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { occurrencesText } from '../ui/anniversaryText.ts';
 import { daysUntilText } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
-import { Group, ValueRow } from '../ui/Rows.tsx';
+import { Group, NavigationRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
+import { timelineTitle } from '../ui/timelineText.ts';
 import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
@@ -22,7 +21,7 @@ import { useTextScale } from '../ui/useTextScale.ts';
 export function TimelineScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { anniversary: pathname } = useTabPaths();
+  const { anniversary: pathname, print } = useTabPaths();
   const { today } = useContacts();
   const { everyone } = usePeople();
   const { growthPeople } = useMarkedPeople();
@@ -44,7 +43,7 @@ export function TimelineScreen() {
     return (
       <ValueRow
         key={key}
-        label={titleOf(item, s)}
+        label={timelineTitle(item, s)}
         value={i18n.fullDate(date)}
         note={[daysUntil >= 0 && daysUntilText(daysUntil, s), item.kind !== 'born' && age !== undefined && s.turnedAge(age)].filter(Boolean).join(' · ') || undefined}
         highlighted={!event?.memorial && daysUntil >= 0 && daysUntil <= SOON_DAYS}
@@ -61,26 +60,11 @@ export function TimelineScreen() {
       >
         <Group title={s.past}>{items.filter(({ daysUntil }) => daysUntil < 0).map(row)}</Group>
         <Group title={s.futureDates}>{items.filter(({ daysUntil }) => daysUntil >= 0).map(row)}</Group>
+        {items.length > 0 && <Group><NavigationRow label={s.printTimeline} onPress={() => router.push({ pathname: print, params: { id } })} /></Group>}
       </ScrollView>
       <Stack.Screen options={{ title: s.timeline }} />
     </>
   );
-}
-
-function titleOf(item: TimelineItem, s: Strings): string {
-  switch (item.kind) {
-    case 'born': return s.born;
-    case 'birthday': return s.nextBirthday;
-    case 'days': return s.daysFromBirth(item.days);
-    case 'longevity': return item.name;
-    case 'growth': {
-      const { kind, age } = item.milestone;
-      return kind === 'shichigosan' && age !== undefined ? s.growthAge(s.growthNames[kind], age) : s.growthNames[kind];
-    }
-    case 'eventStart': return item.event.title;
-    case 'eventEnd': return s.eventEnded(item.event.title);
-    case 'eventTarget': return [item.event.title, occurrencesText(item.occurrences, item.event, s)].filter(Boolean).join(' · ');
-  }
 }
 
 const styles = StyleSheet.create({ content: { padding: 16 } });

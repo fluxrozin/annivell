@@ -64,6 +64,8 @@ export function SelectionBar({ disabled, actions }: { disabled: boolean; actions
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}
         >
           <Text
+            adjustsFontSizeToFit
+            numberOfLines={1}
             maxFontSizeMultiplier={1.5}
             style={[styles.label, { color: disabled ? theme.placeholder : destructive ? theme.destructive : theme.accent }]}
           >
@@ -77,7 +79,7 @@ export function SelectionBar({ disabled, actions }: { disabled: boolean; actions
 
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', paddingTop: 4, borderTopWidth: StyleSheet.hairlineWidth },
-  button: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  button: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   pressed: { opacity: 0.5 },
   label: { fontSize: 17, textAlign: 'center' },
 });

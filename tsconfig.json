@@ -1,7 +1,9 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "customConditions": [],
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -10,5 +12,7 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": [
+    "src"
+  ]
 }

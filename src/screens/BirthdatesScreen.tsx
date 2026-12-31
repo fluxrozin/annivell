@@ -23,7 +23,7 @@ export function BirthdatesScreen() {
   const yearKind = i18n.japaneseCustoms ? settings.birthdateYearKind : 'calendar';
   const [query, setQuery] = useState('');
   const [selectedDecade, setDecade] = useState<number>();
-  const { favoritePeople } = useMarkedPeople();
+  const { favoritePeople, setPersonHidden } = useMarkedPeople();
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { listed } = useListedPeople();
   const { inList, tabs } = useListTabs(listed);
@@ -46,6 +46,7 @@ export function BirthdatesScreen() {
     [shown, today, order, yearKind, query, decade, leapDayPolicy, i18n, s],
   );
   const openMenu = usePersonMenu();
+  const hide = useCallback((id: string) => setPersonHidden(id, true), [setPersonHidden]);
   const open = useCallback((id: string) => router.push({ pathname: '/birthdates/person/[id]', params: { id } }), [router]);
 
   return (
@@ -63,6 +64,7 @@ export function BirthdatesScreen() {
             favorite={favoritePeople.has(person.id)}
             onPress={open}
             onMenu={openMenu}
+            onHide={hide}
           />
         )}
       />

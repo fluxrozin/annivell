@@ -3,6 +3,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AnniversariesProvider } from '../anniversaries/AnniversariesProvider.tsx';
 import { ContactsProvider } from '../contacts/ContactsProvider.tsx';
@@ -20,7 +21,10 @@ export default function RootLayout() {
           <MarkedPeopleProvider>
             <NotificationsProvider>
               <StatusBar style="auto" />
-              <ActionMenuProvider><Tabs /></ActionMenuProvider>
+              {/* 一覧の行のスワイプに要る。 */}
+              <GestureHandlerRootView>
+                <ActionMenuProvider><Tabs /></ActionMenuProvider>
+              </GestureHandlerRootView>
             </NotificationsProvider>
           </MarkedPeopleProvider>
         </AnniversariesProvider>

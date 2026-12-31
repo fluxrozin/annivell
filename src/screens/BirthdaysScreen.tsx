@@ -21,7 +21,7 @@ export function BirthdaysScreen() {
   const { s } = i18n;
   const { birthdayRange: range, birthdayOrder: order, leapDayPolicy } = settings;
   const [query, setQuery] = useState('');
-  const { favoritePeople } = useMarkedPeople();
+  const { favoritePeople, setPersonHidden } = useMarkedPeople();
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { listed } = useListedPeople();
   const { inList, tabs } = useListTabs(listed);
@@ -37,6 +37,7 @@ export function BirthdaysScreen() {
     [shown, today, range, order, query, leapDayPolicy, i18n],
   );
   const openMenu = usePersonMenu();
+  const hide = useCallback((id: string) => setPersonHidden(id, true), [setPersonHidden]);
   const open = useCallback((id: string) => router.push({ pathname: '/person/[id]', params: { id } }), [router]);
 
   return (
@@ -56,6 +57,7 @@ export function BirthdaysScreen() {
             favorite={favoritePeople.has(person.id)}
             onPress={open}
             onMenu={openMenu}
+            onHide={hide}
           />
         )}
       />

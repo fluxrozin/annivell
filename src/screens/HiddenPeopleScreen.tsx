@@ -15,7 +15,7 @@ import { useTheme } from '../ui/theme.ts';
 import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
-/** 一覧に出さない人を確かめる。✕ を押すと一覧に戻し、名前を押すと人物の画面を開く。 */
+/** 非表示の人を確かめる。✕ を押すと一覧に戻し、名前を押すと人物の画面を開く。 */
 export function HiddenPeopleScreen() {
   const router = useRouter();
   const paths = useTabPaths();

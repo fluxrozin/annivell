@@ -1,6 +1,7 @@
 import { memo } from 'react';
 
 import type { Person } from '../domain/people/index.ts';
+import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Avatar } from './Avatar.tsx';
 import { ListRow } from './ListRow.tsx';
 import { useTextScale } from './useTextScale.ts';
@@ -17,9 +18,11 @@ type Props = Readonly<{
   showPhoto: boolean;
   onPress: (id: string) => void;
   onMenu: (person: Person) => void;
+  onHide: (id: string) => void;
 }>;
 
-export const PersonRow = memo(function PersonRow({ person, name, showPhoto, onPress, onMenu, ...row }: Props) {
+export const PersonRow = memo(function PersonRow({ person, name, showPhoto, onPress, onMenu, onHide, ...row }: Props) {
+  const { s } = useSettings().i18n;
   const { avatar } = useTextScale();
   return (
     <ListRow
@@ -28,6 +31,7 @@ export const PersonRow = memo(function PersonRow({ person, name, showPhoto, onPr
       title={name}
       onPress={() => onPress(person.id)}
       onMenu={() => onMenu(person)}
+      swipe={{ label: s.hide, onPress: () => onHide(person.id) }}
     />
   );
 });

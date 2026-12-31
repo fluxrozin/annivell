@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 
+import { closeOpenRow } from './SwipeRow.tsx';
 import { useTheme } from './theme.ts';
 import { useTextScale } from './useTextScale.ts';
 
@@ -49,6 +50,7 @@ export function SectionedList<Item>({ sections, keyOf, renderItem, header, empty
         ? undefined
         : <Text style={[styles.footer, { color: theme.secondary }]}>{footer}</Text>}
       contentInsetAdjustmentBehavior="automatic"
+      onScrollBeginDrag={closeOpenRow}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       stickySectionHeadersEnabled={false}

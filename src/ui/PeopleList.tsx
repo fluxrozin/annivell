@@ -33,7 +33,7 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
       keyOf={(item) => item.person.id}
       renderItem={renderItem}
       header={header}
-      // 探している人がいない理由が、許可の範囲や一覧に出さない設定かもしれないときだけ知らせる。
+      // 探している人がいない理由が、許可の範囲や非表示の設定かもしれないときだけ知らせる。
       empty={{ ...empty, note: [limited && s.limitedNote, hidden.length > 0 && s.hiddenNote(hidden.length)].filter(Boolean).join('\n\n') || undefined }}
       footer={unsupportedCount > 0 ? s.unsupported(unsupportedCount) : undefined}
     />

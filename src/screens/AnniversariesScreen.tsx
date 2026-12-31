@@ -72,15 +72,13 @@ export function AnniversariesScreen() {
   const change = (event: Anniversary, part: Partial<Anniversary>) => {
     if (!save({ ...event, ...part }, event.id)) Alert.alert(s.saveFailed);
   };
+  const removeEvent = (event: Anniversary) => { if (!remove(event.id)) Alert.alert(s.deleteFailed); };
   const openMenu = (event: Anniversary) => showMenu(event.title, [
     { label: event.favorite ? s.removeFavorite : s.addFavorite, onSelect: () => change(event, { favorite: !event.favorite }) },
     { label: s.edit, onSelect: () => router.push({ pathname: '/anniversaries/edit', params: { id: event.id } }) },
     ...(settings.notifyAnniversaries
       ? [{ label: event.notify ? s.turnOffNotice : s.turnOnNotice, onSelect: () => change(event, { notify: !event.notify }) }] : []),
-    {
-      label: s.deleteAnniversary, destructive: true,
-      onSelect: () => confirmDeleteAnniversary(s, () => { if (!remove(event.id)) Alert.alert(s.deleteFailed); }),
-    },
+    { label: s.deleteAnniversary, destructive: true, onSelect: () => confirmDeleteAnniversary(s, () => removeEvent(event)) },
   ]);
   const title = <Stack.Screen options={{ title: s.anniversaries }} />;
 
@@ -120,6 +118,11 @@ export function AnniversariesScreen() {
             highlighted={next !== undefined && next.daysUntil <= SOON_DAYS}
             onPress={() => router.push({ pathname: '/anniversaries/[id]', params: { id: event.id } })}
             onMenu={() => openMenu(event)}
+            swipe={{
+              label: s.delete, destructive: true,
+              confirm: (answer) => confirmDeleteAnniversary(s, () => answer(true), () => answer(false)),
+              onPress: () => removeEvent(event),
+            }}
           />
         )}
         header={(

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { closeOpenRow, SwipeRow, type SwipeAction } from './SwipeRow.tsx';
 import { useTheme } from './theme.ts';
 import { useTextScale } from './useTextScale.ts';
 
@@ -19,19 +20,22 @@ type Props = Readonly<{
   onPress: () => void;
   /** 長押ししたときのメニュー */
   onMenu?: (() => void) | undefined;
+  /** 左へスワイプしたときに出すボタン。VoiceOver でも使えるよう、onMenu にも同じ操作を入れる */
+  swipe?: SwipeAction | undefined;
 }>;
 
 /** 一覧の1行。画面の幅に対して文字が大きいときは、右側の値を下へ回す。 */
-export function ListRow({ leading, title, detail, value, note, highlighted = false, favorite = false, onPress, onMenu }: Props) {
+export function ListRow({ leading, title, detail, value, note, highlighted = false, favorite = false, onPress, onMenu, swipe }: Props) {
   const { s } = useSettings().i18n;
   const theme = useTheme();
   const { space, stacked } = useTextScale();
-  return (
+  const row = (
     <Pressable
       accessible
       accessibilityRole="button"
       accessibilityLabel={[title, favorite && s.favorite, detail, value, note].filter(Boolean).join(', ')}
-      onPress={onPress}
+      // ほかの行のボタンが出ている間は、まずそれを閉じる。
+      onPress={() => { if (!closeOpenRow()) onPress(); }}
       onLongPress={onMenu}
       // VoiceOver では長押しに気づきにくいので、操作の一覧からも開けるようにする。
       accessibilityActions={onMenu ? [{ name: 'menu', label: s.showMenu }] : undefined}
@@ -57,6 +61,7 @@ export function ListRow({ leading, title, detail, value, note, highlighted = fal
       </View>
     </Pressable>
   );
+  return swipe ? <SwipeRow action={swipe}>{row}</SwipeRow> : row;
 }
 
 const styles = StyleSheet.create({

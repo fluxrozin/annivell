@@ -99,7 +99,7 @@ export function PersonScreen() {
 
         {birth && (
           <Group footer={hidden ? s.hiddenPersonNote : undefined}>
-            <SwitchRow label={s.showInLists} value={!hidden} onChange={(on) => setPersonHidden(person.id, !on)} />
+            <SwitchRow label={s.hideFromLists} value={hidden} onChange={(on) => setPersonHidden(person.id, on)} />
             {settings.notifyBirthdays && !hidden &&
               <SwitchRow label={s.notify} value={!mutedPeople.has(person.id)} onChange={(on) => setPersonMuted(person.id, !on)} />}
           </Group>

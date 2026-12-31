@@ -42,9 +42,14 @@ test -s "$ids"
 echo '== Annivell を入れ、架空の記念日を加える'
 xcrun simctl install "$device" "$app"
 xcrun simctl privacy "$device" grant contacts "$app_id"
-database="$(xcrun simctl get_app_container "$device" "$app_id" data)/Documents/SQLite"
-mkdir -p "$database"
-node "$here/demo.ts" anniversaries "$ids" "$database/annivell.db"
+documents="$(xcrun simctl get_app_container "$device" "$app_id" data)/Documents"
+mkdir -p "$documents/SQLite" "$documents/anniversary-photos"
+node "$here/demo.ts" anniversaries "$ids" "$documents/SQLite/annivell.db"
+# アプリと同じく、全画面用と、短辺320ピクセルの一覧用（small-）を置く。絵はすべて縦長
+for photo in "$here"/photos/*.jpg; do
+  cp "$photo" "$documents/anniversary-photos/"
+  sips --resampleWidth 320 "$photo" --out "$documents/anniversary-photos/small-$(basename "$photo")" > /dev/null
+done
 
 echo '== 撮影'
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularBars 4

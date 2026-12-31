@@ -33,13 +33,14 @@ const contacts = PEOPLE.map(([familyName, givenName, phoneticFamilyName, phoneti
 
 type Demo = Pick<AnniversaryContent, 'title' | 'background' | 'tags'> & Partial<AnniversaryContent> & { daysAgo: number; person?: string };
 
+/** photo は photos/ の風景イラスト。写真のない記念日も混ぜる。 */
 const ANNIVERSARIES: readonly Demo[] = [
-  { title: '出会った日', daysAgo: 1234, background: 'sky', tags: ['家族'], person: '佐藤 花', favorite: true },
+  { title: '出会った日', daysAgo: 1234, background: 'sky', photo: 'sea.jpg', tags: ['家族'], person: '佐藤 花', favorite: true },
   { title: '結婚した日', daysAgo: 800, background: 'coral', tags: ['家族'], person: '佐藤 花', units: { years: true, months: true, weeks: false } },
-  { title: '猫を迎えた日', daysAgo: 462, background: 'mint', tags: ['家族'] },
+  { title: '猫を迎えた日', daysAgo: 462, background: 'mint', photo: 'cat.jpg', tags: ['家族'] },
   { title: '今の会社に入った日', daysAgo: 2010, background: 'periwinkle', tags: ['仕事'], units: { years: true, months: false, weeks: false } },
   { title: 'ランニングを始めた日', daysAgo: 95, background: 'lime', tags: ['趣味'] },
-  { title: '北海道旅行', daysAgo: -24, background: 'aqua', tags: ['旅行'] },
+  { title: '北海道旅行', daysAgo: -24, background: 'aqua', photo: 'lavender.jpg', tags: ['旅行'] },
   { title: 'ピアノの発表会', daysAgo: -45, background: 'lilac', tags: ['趣味'] },
 ];
 

@@ -1,6 +1,6 @@
 import type { LeapDayPolicy } from '../domain/date/index.ts';
 import { LEAD_DAYS, type LeadDays } from '../domain/notifications/index.ts';
-import type { SortOrder } from '../domain/people/index.ts';
+import { YEAR_KINDS, type SortOrder, type YearKind } from '../domain/people/index.ts';
 import { DATE_RANGES, type DateRange } from '../domain/range.ts';
 import { LANGUAGE_MODES, type LanguageMode } from '../i18n/i18n.ts';
 
@@ -45,6 +45,8 @@ export type Settings = Readonly<{
   birthdayRange: DateRange;
   birthdayOrder: SortOrder;
   birthdateOrder: SortOrder;
+  /** 生年月日の一覧を年と年度のどちらでまとめるか。年度は日本語で表示しているときだけ */
+  birthdateYearKind: YearKind;
   anniversaryView: AnniversaryView;
   /** asc は経過日数の少ない順 (日付の新しい順) */
   elapsedOrder: SortOrder;
@@ -82,6 +84,7 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   birthdayRange: ['year', ...DATE_RANGES],
   birthdayOrder: ORDERS,
   birthdateOrder: ORDERS,
+  birthdateYearKind: YEAR_KINDS,
   anniversaryView: ANNIVERSARY_VIEWS,
   elapsedOrder: ['desc', 'asc'],
   upcomingRange: ['year', ...DATE_RANGES],

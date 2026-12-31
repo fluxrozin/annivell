@@ -6,7 +6,7 @@ const defaults = {
   languageMode: 'system', appearance: 'system', showContactPhotos: true, preferNickname: false, leapDayPolicy: 'feb28',
   showJapaneseYear: true, showTraditionalAge: true, showNextMilestone: true, showLongevity: true, showBirthstone: true, showSeason: true, showMoon: true,
   showZodiac: true, showChineseZodiac: true, showDaysSinceBirth: true, showContactMethods: true,
-  birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc',
+  birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc', birthdateYearKind: 'calendar',
   anniversaryView: 'elapsed', elapsedOrder: 'desc', upcomingRange: 'year', upcomingOrder: 'asc',
   notifyBirthdays: false, birthdayLeadDays: '1,0', notifyAnniversaries: false, anniversaryLeadDays: '1,0', notifyMinutes: 540,
 };

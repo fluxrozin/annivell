@@ -15,7 +15,7 @@ const person = (id: string, birth: BirthDate, rest: Partial<Person> = {}): Perso
 const ids = (sections: readonly { data: readonly { person: Person }[] }[]) =>
   sections.map((s) => s.data.map((i) => i.person.id));
 const birthdays = { range: 'year', order: 'asc', query: '', leapDayPolicy: 'feb28' } as const;
-const birthdates = { order: 'asc', query: '', decade: undefined, leapDayPolicy: 'feb28' } as const;
+const birthdates = { order: 'asc', yearKind: 'calendar', query: '', decade: undefined, leapDayPolicy: 'feb28' } as const;
 
 test('誕生日：次回の年月でまとめ、昇順・降順を切り替える', () => {
   const people = [
@@ -70,7 +70,7 @@ test('同じ日は、ふりがな・氏名・IDの順で、並び順や入力順
   assert.deepEqual(ids(birthdateSections(people, today, { ...birthdates, order: 'desc' })), expected);
 });
 
-test('生年月日：年でまとめ、同じ年齢でも生年月日順。生年不明は常に最後', () => {
+test('生年月日：年でまとめ、同じ年の中は並び順によらず月日順。生年不明は常に最後', () => {
   const people = [
     person('unknownMay', { month: 5, day: 1 }), person('unknownJan', { month: 1, day: 1 }),
     person('nov90', { year: 1990, month: 11, day: 2 }), person('feb90', { year: 1990, month: 2, day: 3 }),
@@ -81,7 +81,7 @@ test('生年月日：年でまとめ、同じ年齢でも生年月日順。生�
   assert.deepEqual(asc.map((s) => s.year), [1985, 1990, undefined]);
   assert.deepEqual(asc[0]!.data[0]!.age, 40);
   assert.equal(asc[2]!.data[0]!.age, undefined);
-  assert.deepEqual(ids(birthdateSections(people, today, { ...birthdates, order: 'desc' })), [['nov90', 'feb90'], ['y85'], ['unknownJan', 'unknownMay']]);
+  assert.deepEqual(ids(birthdateSections(people, today, { ...birthdates, order: 'desc' })), [['feb90', 'nov90'], ['y85'], ['unknownJan', 'unknownMay']]);
 });
 
 test('生年月日：年代で絞り込む', () => {
@@ -89,8 +89,26 @@ test('生年月日：年代で絞り込む', () => {
     person('a', { year: 1989, month: 1, day: 1 }), person('b', { year: 1990, month: 1, day: 1 }),
     person('c', { year: 1999, month: 1, day: 1 }), person('d', { month: 1, day: 1 }),
   ];
-  assert.deepEqual(birthDecades(people), [1980, 1990]);
+  assert.deepEqual(birthDecades(people, 'calendar'), [1980, 1990]);
   assert.deepEqual(ids(birthdateSections(people, today, { ...birthdates, decade: 1990 })), [['b'], ['c']]);
+});
+
+test('生年月日：年度は4月2日から翌年4月1日まで。年代も年度で数える', () => {
+  const people = [
+    person('apr1', { year: 1990, month: 4, day: 1 }), person('apr2', { year: 1990, month: 4, day: 2 }),
+    person('dec', { year: 1990, month: 12, day: 31 }), person('jan', { year: 1991, month: 1, day: 1 }),
+    person('nextApr1', { year: 1991, month: 4, day: 1 }), person('nextApr2', { year: 1991, month: 4, day: 2 }),
+    person('unknown', { month: 1, day: 1 }),
+  ];
+  const school = { ...birthdates, yearKind: 'school' } as const;
+  const asc = birthdateSections(people, today, school);
+  assert.deepEqual(ids(asc), [['apr1'], ['apr2', 'dec', 'jan', 'nextApr1'], ['nextApr2'], ['unknown']]);
+  assert.deepEqual(asc.map((s) => s.year), [1989, 1990, 1991, undefined]);
+  assert.deepEqual(ids(birthdateSections(people, today, { ...school, order: 'desc' })),
+    [['nextApr2'], ['apr2', 'dec', 'jan', 'nextApr1'], ['apr1'], ['unknown']]);
+  assert.deepEqual(birthDecades(people, 'school'), [1980, 1990]);
+  assert.deepEqual(birthDecades(people, 'calendar'), [1990]);
+  assert.deepEqual(ids(birthdateSections(people, today, { ...school, decade: 1980 })), [['apr1']]);
 });
 
 test('検索：かな・全半角・大小文字・アクセント・空白の違いを吸収する', () => {

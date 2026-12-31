@@ -15,20 +15,23 @@ export function BirthdatesScreen() {
   const { settings, update, i18n } = useSettings();
   const { s } = i18n;
   const { birthdateOrder: order, leapDayPolicy } = settings;
+  // 年度は日本の区切りなので、ほかの言語では選択を残したまま暦の年でまとめる。
+  const yearKind = i18n.japaneseCustoms ? settings.birthdateYearKind : 'calendar';
   const [query, setQuery] = useState('');
   const [selectedDecade, setDecade] = useState<number>();
   const people = contacts.status === 'ready' ? contacts.people : undefined;
 
-  const decades = useMemo(() => birthDecades(people ?? []), [people]);
+  const decades = useMemo(() => birthDecades(people ?? [], yearKind), [people, yearKind]);
   // 選んでいた年代の人がいなくなったら、全期間に戻す。
   const decade = selectedDecade !== undefined && decades.includes(selectedDecade) ? selectedDecade : undefined;
   const sections = useMemo(
-    () => birthdateSections(people ?? [], today, { order, query, decade, leapDayPolicy }).map((section) => ({
+    () => birthdateSections(people ?? [], today, { order, yearKind, query, decade, leapDayPolicy }).map((section) => ({
       key: section.key,
-      title: section.year === undefined ? s.birthYearUnknown : i18n.year(section.year),
+      title: section.year === undefined ? s.birthYearUnknown
+        : yearKind === 'school' ? s.schoolYearTitle(section.year) : i18n.year(section.year),
       data: section.data,
     })),
-    [people, today, order, query, decade, leapDayPolicy, i18n],
+    [people, today, order, yearKind, query, decade, leapDayPolicy, i18n, s],
   );
   const open = useCallback((id: string) => router.push({ pathname: '/birthdates/person/[id]', params: { id } }), [router]);
 
@@ -62,6 +65,16 @@ export function BirthdatesScreen() {
                 </Stack.Toolbar.MenuAction>
               ))}
             </Stack.Toolbar.Menu>
+            {i18n.japaneseCustoms && (
+              <Stack.Toolbar.Menu inline title={s.yearGrouping}>
+                <Stack.Toolbar.MenuAction isOn={yearKind === 'calendar'} onPress={() => update({ birthdateYearKind: 'calendar' })}>
+                  {s.calendarYear}
+                </Stack.Toolbar.MenuAction>
+                <Stack.Toolbar.MenuAction isOn={yearKind === 'school'} onPress={() => update({ birthdateYearKind: 'school' })}>
+                  {s.schoolYear}
+                </Stack.Toolbar.MenuAction>
+              </Stack.Toolbar.Menu>
+            )}
             <Stack.Toolbar.Menu inline title={s.sortOrder}>
               <Stack.Toolbar.MenuAction isOn={order === 'asc'} onPress={() => update({ birthdateOrder: 'asc' })}>
                 {s.oldestFirst}

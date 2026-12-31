@@ -4,21 +4,18 @@ import {
   SchedulableTriggerInputTypes, scheduleNotificationAsync, setNotificationHandler, type NotificationResponse,
 } from 'expo-notifications';
 import { useRouter } from 'expo-router';
-import Storage from 'expo-sqlite/kv-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
+import { useStoredPeople } from '../contacts/storedPeople.ts';
 import { addDays, localToday } from '../domain/date/index.ts';
 import { planNotices } from '../domain/notifications/index.ts';
 import { leadDaysOf } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { toNotification, type PlannedNotification } from './content.ts';
-import { parseMutedPeople } from './mutedPeople.ts';
 import { createSync } from './sync.ts';
-
-const MUTED_KEY = 'mutedPeople';
 
 // アプリを開いているときも、同じように知らせる。
 setNotificationHandler({
@@ -56,21 +53,13 @@ type Value = Readonly<{
 
 const NotificationsContext = createContext<Value | undefined>(undefined);
 
-function loadMutedPeople(): ReadonlySet<string> {
-  try {
-    return parseMutedPeople(Storage.getItemSync(MUTED_KEY));
-  } catch {
-    return new Set();
-  }
-}
-
 /** 連絡先・記念日・設定が変わるたびに、端末の予約を計算し直す。通知は端末内だけで完結する。 */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { contacts, today } = useContacts();
   const { anniversaries } = useAnniversaries();
   const { settings, i18n: { s } } = useSettings();
   const [permission, setPermission] = useState<Permission>('unknown');
-  const [mutedPeople, setMutedPeople] = useState(loadMutedPeople);
+  const [mutedPeople, setPersonMuted] = useStoredPeople('mutedPeople');
   const [failed, setFailed] = useState(false);
 
   const refreshPermission = useCallback(async () => {
@@ -129,16 +118,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (!planned) return;
     sync(planned).then(() => setFailed(false), () => setFailed(true));
   }, [planned]);
-
-  const setPersonMuted = useCallback((id: string, muted: boolean) => {
-    setMutedPeople((current) => {
-      const next = new Set(current);
-      if (muted) next.add(id);
-      else next.delete(id);
-      Storage.setItemAsync(MUTED_KEY, JSON.stringify([...next])).catch(() => {});
-      return next;
-    });
-  }, []);
 
   const value = useMemo(
     () => ({ permission, requestPermission, planned, failed, mutedPeople, setPersonMuted }),

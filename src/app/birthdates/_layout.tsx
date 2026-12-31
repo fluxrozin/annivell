@@ -1,1 +1,5 @@
-export { TabStack as default } from '../../ui/TabStack.tsx';
+import { TabStack } from '../../ui/TabStack.tsx';
+
+export default function BirthdatesLayout() {
+  return <TabStack modals={['anniversary/edit', 'anniversary/share']} />;
+}

@@ -6,6 +6,7 @@ import type { SortOrder } from '../people/index.ts';
 import { rangeDays, type DateRange } from '../range.ts';
 import { searchBy } from '../search.ts';
 import type { Anniversary } from './anniversary.ts';
+import { hasTag } from './tags.ts';
 
 const collator = new Intl.Collator('ja', { sensitivity: 'base', numeric: true });
 
@@ -13,7 +14,21 @@ function compareByTitle(a: Anniversary, b: Anniversary): number {
   return collator.compare(a.title, b.title) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
-const search = (events: readonly Anniversary[], query: string) => searchBy(events, query, (e) => [e.title, e.note]);
+const search = (events: readonly Anniversary[], query: string) => searchBy(events, query, (e) => [e.title, e.note, ...e.tags]);
+
+/** 1人の人物に関連付けた記念日。日付の古い順。 */
+export function anniversariesOf(events: readonly Anniversary[], personId: string): readonly Anniversary[] {
+  return events.filter((e) => e.personId !== '' && e.personId === personId)
+    .sort((a, b) => compareDates(a.date, b.date) || compareByTitle(a, b));
+}
+
+/** 省いた条件では絞り込まない。複数あれば、すべてに合うものだけを残す。 */
+export type AnniversaryFilter = Readonly<{ favorite?: boolean; tag?: string | undefined; personId?: string | undefined }>;
+
+export function filterAnniversaries(events: readonly Anniversary[], { favorite = false, tag, personId }: AnniversaryFilter): readonly Anniversary[] {
+  return events.filter((e) =>
+    (!favorite || e.favorite) && (tag === undefined || hasTag(e.tags, tag)) && (personId === undefined || e.personId === personId));
+}
 
 export type ElapsedSections = Readonly<{ elapsed: readonly Anniversary[]; future: readonly Anniversary[] }>;
 

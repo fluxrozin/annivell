@@ -10,7 +10,7 @@ import { conversions, headline, occurrencesText, periodText, splitNumbers } from
 const today = civilDate(2026, 12, 30);
 const event: Anniversary = {
   id: 'x', title: 'x', note: '', date: civilDate(2015, 11, 20), countStartMode: 'zeroBased',
-  units: { years: false, months: false, weeks: false }, notify: true, photo: '', photoFraming: null, background: null, ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
+  units: { years: false, months: false, weeks: false }, notify: true, photo: '', photoFraming: null, background: null, personId: '', favorite: false, tags: [], ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [] }),
 };
 const units = (names: string) =>
   ({ years: names.includes('y'), months: names.includes('m'), weeks: names.includes('w') });

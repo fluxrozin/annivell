@@ -1,4 +1,4 @@
-import { COUNT_START_MODES, type Anniversary, type AnniversaryContent } from '../domain/anniversaries/index.ts';
+import { COUNT_START_MODES, normalizeTags, type Anniversary, type AnniversaryContent } from '../domain/anniversaries/index.ts';
 import { isValidCivilDate, type CivilDate, type MilestoneRule, type RecurrenceRule } from '../domain/date/index.ts';
 import { parseBackground } from '../domain/photo/background.ts';
 import { parseFraming } from '../domain/photo/framing.ts';
@@ -39,6 +39,18 @@ const MIGRATIONS = [
    ALTER TABLE anniversaries ADD COLUMN photo TEXT NOT NULL DEFAULT ''`,
   "ALTER TABLE anniversaries ADD COLUMN photo_framing TEXT NOT NULL DEFAULT ''",
   "ALTER TABLE anniversaries ADD COLUMN background TEXT NOT NULL DEFAULT ''",
+  // 記念日と人物の関連付け。今は1件に1人まで。連絡先の名前などは写さず、ID だけを持つ
+  `CREATE TABLE anniversary_contacts (
+     anniversary_id TEXT NOT NULL,
+     contact_id TEXT NOT NULL,
+     PRIMARY KEY (anniversary_id, contact_id)
+   )`,
+  `ALTER TABLE anniversaries ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE anniversary_tags (
+     anniversary_id TEXT NOT NULL,
+     name TEXT NOT NULL,
+     PRIMARY KEY (anniversary_id, name)
+   )`,
 ];
 
 export type Loaded = Readonly<{
@@ -60,37 +72,52 @@ export function createRepository(db: Database, now: () => number = Date.now): An
   migrate(db);
   return {
     load() {
-      const rows = db.all('SELECT * FROM anniversaries ORDER BY created_at, id');
-      const events = rows.map(toAnniversary).filter((e) => e !== undefined);
+      const rows = db.all(`SELECT *, (SELECT contact_id FROM anniversary_contacts WHERE anniversary_id = anniversaries.id LIMIT 1) AS contact_id
+        FROM anniversaries ORDER BY created_at, id`);
+      const tags = new Map<unknown, string[]>();
+      for (const { anniversary_id: id, name } of db.all('SELECT anniversary_id, name FROM anniversary_tags')) {
+        tags.set(id, [...(tags.get(id) ?? []), String(name)]);
+      }
+      const events = rows.map((row) => toAnniversary(row, normalizeTags(tags.get(row['id']) ?? []))).filter((e) => e !== undefined);
       return { events, unreadableCount: rows.length - events.length };
     },
     photos: () => db.all("SELECT photo FROM anniversaries WHERE photo <> ''").map((row) => String(row['photo'])),
     save(content, id = newId(db)) {
       const time = now();
-      db.run(
-        `INSERT INTO anniversaries (id, title, note, date, count_start_mode, show_years, show_months, show_weeks,
-           recurrence_rules, milestone_rules, notify, photo, photo_framing, background, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (id) DO UPDATE SET
-           title = excluded.title, note = excluded.note, date = excluded.date,
-           count_start_mode = excluded.count_start_mode,
-           show_years = excluded.show_years, show_months = excluded.show_months, show_weeks = excluded.show_weeks,
-           recurrence_rules = excluded.recurrence_rules, milestone_rules = excluded.milestone_rules,
-           notify = excluded.notify, photo = excluded.photo, photo_framing = excluded.photo_framing,
-           background = excluded.background,
-           updated_at = excluded.updated_at`,
-        [
-          id, content.title, content.note, formatDate(content.date), content.countStartMode,
-          Number(content.units.years), Number(content.units.months), Number(content.units.weeks),
-          JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules),
-          Number(content.notify), content.photo, content.photoFraming ? JSON.stringify(content.photoFraming) : '',
-          content.background ?? '', time, time,
-        ],
-      );
+      transaction(db, () => {
+        db.run(
+          `INSERT INTO anniversaries (id, title, note, date, count_start_mode, show_years, show_months, show_weeks,
+             recurrence_rules, milestone_rules, notify, photo, photo_framing, background, favorite, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO UPDATE SET
+             title = excluded.title, note = excluded.note, date = excluded.date,
+             count_start_mode = excluded.count_start_mode,
+             show_years = excluded.show_years, show_months = excluded.show_months, show_weeks = excluded.show_weeks,
+             recurrence_rules = excluded.recurrence_rules, milestone_rules = excluded.milestone_rules,
+             notify = excluded.notify, photo = excluded.photo, photo_framing = excluded.photo_framing,
+             background = excluded.background, favorite = excluded.favorite,
+             updated_at = excluded.updated_at`,
+          [
+            id, content.title, content.note, formatDate(content.date), content.countStartMode,
+            Number(content.units.years), Number(content.units.months), Number(content.units.weeks),
+            JSON.stringify(content.recurrenceRules), JSON.stringify(content.milestoneRules),
+            Number(content.notify), content.photo, content.photoFraming ? JSON.stringify(content.photoFraming) : '',
+            content.background ?? '', Number(content.favorite), time, time,
+          ],
+        );
+        db.run('DELETE FROM anniversary_contacts WHERE anniversary_id = ?', [id]);
+        if (content.personId !== '') db.run('INSERT INTO anniversary_contacts (anniversary_id, contact_id) VALUES (?, ?)', [id, content.personId]);
+        db.run('DELETE FROM anniversary_tags WHERE anniversary_id = ?', [id]);
+        for (const tag of content.tags) db.run('INSERT INTO anniversary_tags (anniversary_id, name) VALUES (?, ?)', [id, tag]);
+      });
       return id;
     },
     remove(id) {
-      db.run('DELETE FROM anniversaries WHERE id = ?', [id]);
+      transaction(db, () => {
+        db.run('DELETE FROM anniversary_contacts WHERE anniversary_id = ?', [id]);
+        db.run('DELETE FROM anniversary_tags WHERE anniversary_id = ?', [id]);
+        db.run('DELETE FROM anniversaries WHERE id = ?', [id]);
+      });
     },
   };
 }
@@ -99,16 +126,23 @@ function migrate(db: Database): void {
   const version = Number(db.all('PRAGMA user_version')[0]?.['user_version']);
   if (version > MIGRATIONS.length) throw new Error(`Database version ${version} is newer than this app supports`);
   MIGRATIONS.slice(version).forEach((sql, i) => {
-    db.exec('BEGIN');
-    try {
+    transaction(db, () => {
       db.exec(sql);
       db.exec(`PRAGMA user_version = ${version + i + 1}`);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
+    });
   });
+}
+
+/** 途中で失敗したら、すべて元に戻す。 */
+function transaction(db: Database, action: () => void): void {
+  db.exec('BEGIN');
+  try {
+    action();
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 function newId(db: Database): string {
@@ -127,7 +161,7 @@ function parseDate(text: unknown): CivilDate | undefined {
   return isValidCivilDate(date) ? date : undefined;
 }
 
-function toAnniversary(row: Record<string, unknown>): Anniversary | undefined {
+function toAnniversary(row: Record<string, unknown>, tags: readonly string[]): Anniversary | undefined {
   const { id, title, note, photo } = row;
   const date = parseDate(row['date']);
   const countStartMode = COUNT_START_MODES.find((v) => v === row['count_start_mode']);
@@ -143,6 +177,9 @@ function toAnniversary(row: Record<string, unknown>): Anniversary | undefined {
     photoFraming: parseFraming(row['photo_framing']),
     background: parseBackground(row['background']),
     notify: row['notify'] !== 0,
+    personId: typeof row['contact_id'] === 'string' ? row['contact_id'] : '',
+    favorite: row['favorite'] !== 0,
+    tags,
   };
 }
 

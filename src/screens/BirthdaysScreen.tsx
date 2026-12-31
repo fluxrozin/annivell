@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
+import { useFavoritePeople } from '../contacts/FavoritePeopleProvider.tsx';
 import { birthdaySections } from '../domain/people/index.ts';
 import { DATE_RANGES, SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
@@ -18,12 +19,18 @@ export function BirthdaysScreen() {
   const { s } = i18n;
   const { birthdayRange: range, birthdayOrder: order, leapDayPolicy } = settings;
   const [query, setQuery] = useState('');
+  const { favoritePeople } = useFavoritePeople();
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const people = contacts.status === 'ready' ? contacts.people : undefined;
+  const shown = useMemo(
+    () => (favoritesOnly ? people?.filter((p) => favoritePeople.has(p.id)) : people) ?? [],
+    [people, favoritesOnly, favoritePeople],
+  );
 
   const sections = useMemo(
-    () => birthdaySections(people ?? [], today, { range, order, query, leapDayPolicy })
+    () => birthdaySections(shown, today, { range, order, query, leapDayPolicy })
       .map((section) => ({ key: section.key, title: i18n.yearMonth(section.month), data: section.data })),
-    [people, today, range, order, query, leapDayPolicy, i18n],
+    [shown, today, range, order, query, leapDayPolicy, i18n],
   );
   const open = useCallback((id: string) => router.push({ pathname: '/person/[id]', params: { id } }), [router]);
 
@@ -40,6 +47,7 @@ export function BirthdaysScreen() {
             note={next.turningAge === undefined ? undefined : s.turning(next.turningAge)}
             highlighted={next.daysUntil <= SOON_DAYS}
             showPhoto={settings.showContactPhotos}
+            favorite={favoritePeople.has(person.id)}
             onPress={open}
           />
         )}
@@ -51,7 +59,15 @@ export function BirthdaysScreen() {
           <Stack.Toolbar.View>
             <MenuButton
               label={s.listOptions}
+              filtering={favoritesOnly}
               sections={[
+                {
+                  title: s.filter,
+                  options: [
+                    { key: 'all', label: s.showAll, selected: !favoritesOnly, onSelect: () => setFavoritesOnly(false) },
+                    { key: 'favorite', label: s.favorite, selected: favoritesOnly, onSelect: () => setFavoritesOnly(true) },
+                  ],
+                },
                 {
                   title: s.period,
                   options: DATE_RANGES.map((r) => (

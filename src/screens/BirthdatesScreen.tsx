@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
+import { useFavoritePeople } from '../contacts/FavoritePeopleProvider.tsx';
 import { birthdateSections, birthDecades } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { personName } from '../ui/format.ts';
@@ -20,19 +21,25 @@ export function BirthdatesScreen() {
   const yearKind = i18n.japaneseCustoms ? settings.birthdateYearKind : 'calendar';
   const [query, setQuery] = useState('');
   const [selectedDecade, setDecade] = useState<number>();
+  const { favoritePeople } = useFavoritePeople();
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const people = contacts.status === 'ready' ? contacts.people : undefined;
+  const shown = useMemo(
+    () => (favoritesOnly ? people?.filter((p) => favoritePeople.has(p.id)) : people) ?? [],
+    [people, favoritesOnly, favoritePeople],
+  );
 
   const decades = useMemo(() => birthDecades(people ?? [], yearKind), [people, yearKind]);
   // 選んでいた年代の人がいなくなったら、全期間に戻す。
   const decade = selectedDecade !== undefined && decades.includes(selectedDecade) ? selectedDecade : undefined;
   const sections = useMemo(
-    () => birthdateSections(people ?? [], today, { order, yearKind, query, decade, leapDayPolicy }).map((section) => ({
+    () => birthdateSections(shown, today, { order, yearKind, query, decade, leapDayPolicy }).map((section) => ({
       key: section.key,
       title: section.year === undefined ? s.birthYearUnknown
         : yearKind === 'school' ? s.schoolYearTitle(section.year) : i18n.year(section.year),
       data: section.data,
     })),
-    [people, today, order, yearKind, query, decade, leapDayPolicy, i18n, s],
+    [shown, today, order, yearKind, query, decade, leapDayPolicy, i18n, s],
   );
   const open = useCallback((id: string) => router.push({ pathname: '/birthdates/person/[id]', params: { id } }), [router]);
 
@@ -47,6 +54,7 @@ export function BirthdatesScreen() {
             detail={i18n.monthDay(person.birth)}
             value={age === undefined ? s.ageUnknown : s.currentlyAged(age)}
             showPhoto={settings.showContactPhotos}
+            favorite={favoritePeople.has(person.id)}
             onPress={open}
           />
         )}
@@ -58,7 +66,15 @@ export function BirthdatesScreen() {
           <Stack.Toolbar.View>
             <MenuButton
               label={s.listOptions}
+              filtering={favoritesOnly || decade !== undefined}
               sections={[
+                {
+                  title: s.filter,
+                  options: [
+                    { key: 'all', label: s.showAll, selected: !favoritesOnly, onSelect: () => setFavoritesOnly(false) },
+                    { key: 'favorite', label: s.favorite, selected: favoritesOnly, onSelect: () => setFavoritesOnly(true) },
+                  ],
+                },
                 {
                   title: s.birthDecade,
                   options: [

@@ -13,6 +13,7 @@ type Props = Readonly<{
   value: string;
   note?: string | undefined;
   highlighted?: boolean;
+  favorite: boolean;
   showPhoto: boolean;
   onPress: (id: string) => void;
 }>;

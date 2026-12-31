@@ -1,5 +1,6 @@
 import { isValidCivilDate, type CivilDate } from '../date/index.ts';
 import { defaultTargets, rulesFrom, targetsOf, type AnniversaryContent, type TargetChoice } from './anniversary.ts';
+import { normalizeTags, parseTags } from './tags.ts';
 
 /** 編集中の内容。数値の欄は、入力途中も含めて文字のまま持つ。 */
 export type Draft = Readonly<{
@@ -17,6 +18,12 @@ export type Draft = Readonly<{
   photo: string;
   photoFraming: AnniversaryContent['photoFraming'];
   background: AnniversaryContent['background'];
+  personId: string;
+  favorite: boolean;
+  /** 足した順。保存するときに名前順へ直す */
+  tags: readonly string[];
+  /** 入力途中の新しいタグ。足す操作をせずに保存しても、タグとして残す */
+  newTag: string;
 }>;
 
 const targetFields = ({ yearly, dayInterval, exactDays }: TargetChoice) =>
@@ -24,16 +31,17 @@ const targetFields = ({ yearly, dayInterval, exactDays }: TargetChoice) =>
 
 export function newDraft(today: CivilDate): Draft {
   return {
-    title: '', note: '', date: today, countStartMode: 'zeroBased', notify: true, photo: '', photoFraming: null, background: null,
+    title: '', note: '', date: today, countStartMode: 'zeroBased', notify: true, photo: '', photoFraming: null, background: null, personId: '',
+    favorite: false, tags: [], newTag: '',
     years: false, months: false, weeks: false,
     ...targetFields(defaultTargets(today, today)),
   };
 }
 
 export function draftOf(event: AnniversaryContent): Draft {
-  const { title, note, date, countStartMode, units, notify, photo, photoFraming, background } = event;
+  const { title, note, date, countStartMode, units, notify, photo, photoFraming, background, personId, favorite, tags } = event;
   return {
-    title, note, date, countStartMode, ...units, notify, photo, photoFraming, background,
+    title, note, date, countStartMode, ...units, notify, photo, photoFraming, background, personId, favorite, tags, newTag: '',
     ...targetFields(targetsOf(event)),
   };
 }
@@ -71,10 +79,11 @@ export function parseDraft(draft: Draft): { content: AnniversaryContent } | { er
   if (exactDays.length !== exact.length) errors.push('exactDays');
 
   if (errors.length > 0) return { errors };
-  const { date, countStartMode, years, months, weeks, notify, photo, photoFraming, background, yearly } = draft;
+  const { date, countStartMode, years, months, weeks, notify, photo, photoFraming, background, personId, favorite, tags, yearly } = draft;
   return {
     content: {
-      title, note: draft.note.trim(), date, countStartMode, units: { years, months, weeks }, notify, photo, photoFraming, background,
+      title, note: draft.note.trim(), date, countStartMode, units: { years, months, weeks }, notify, photo, photoFraming, background, personId,
+      favorite, tags: normalizeTags([...tags, ...parseTags(draft.newTag, tags)]),
       ...rulesFrom({ yearly, dayInterval, exactDays }),
     },
   };

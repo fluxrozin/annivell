@@ -1,11 +1,11 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useContactPhoto } from '../contacts/photos.ts';
-import { displayName, type Person } from '../domain/people/index.ts';
+import { displayName, type NamedContact } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { useTheme } from './theme.ts';
 
-export function Avatar({ person, size, showPhoto }: { person: Person; size: number; showPhoto: boolean }) {
+export function Avatar({ person, size, showPhoto }: { person: NamedContact; size: number; showPhoto: boolean }) {
   const theme = useTheme();
   const { preferNickname } = useSettings().settings;
   const photo = useContactPhoto(person.id, showPhoto);

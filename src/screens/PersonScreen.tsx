@@ -1,42 +1,130 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
+import { useFavoritePeople } from '../contacts/FavoritePeopleProvider.tsx';
 import { methodLabel, type ContactMethod } from '../contacts/methods.ts';
 import { openContact, useContactMethods } from '../contacts/useContactMethods.ts';
-import { currentAge, diffDays, knownBirthDate, moonOf, moonSymbol, nextBirthday, seasonOf } from '../domain/date/index.ts';
+import { anniversariesOf } from '../domain/anniversaries/index.ts';
+import {
+  currentAge, diffDays, knownBirthDate, moonOf, moonSymbol, nextBirthday, seasonOf, type BirthDate,
+} from '../domain/date/index.ts';
 import {
   longevityCelebration, nextDayMilestone, sexagenaryYear, traditionalAge, zodiacSign, zodiacSymbol,
 } from '../domain/people/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { headline } from '../ui/anniversaryText.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { showContactMenu } from '../ui/contactMenu.ts';
 import { CountText } from '../ui/CountText.tsx';
 import { daysUntilText, exactAgeText, joinNames, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
-import { Group, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
+import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
-/** 誕生日タブと生年月日タブで共通の人物詳細。 */
+/** 3つのタブで共通の人物詳細。記念日からは、誕生日のない人も開く。 */
 export function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { contacts, today } = useContacts();
   const { settings, i18n } = useSettings();
   const { s } = i18n;
   const { mutedPeople, setPersonMuted } = useNotifications();
+  const { favoritePeople, setPersonFavorite } = useFavoritePeople();
+  const { anniversaries } = useAnniversaries();
+  const router = useRouter();
+  const paths = useTabPaths();
   const theme = useTheme();
   const { space, avatar } = useTextScale();
   const { phones, emails } = useContactMethods(id, settings.showContactMethods);
 
   if (contacts.status === 'loading') return <Message title={s.loading} />;
-  const person = contacts.status === 'ready' ? contacts.people.find((p) => p.id === id) : undefined;
+  const person = contacts.status === 'ready' ? contacts.everyone.find((p) => p.id === id) : undefined;
   if (!person) return <Message title={s.personMissing} body={s.personMissingBody} />;
 
   const name = personName(person, settings.preferNickname, s);
   const { birth } = person;
+  const favorite = favoritePeople.has(person.id);
+  const events = anniversaries.status === 'ready' ? anniversariesOf(anniversaries.events, person.id) : undefined;
+  const methodRow = (method: ContactMethod) => (
+    <ValueRow key={method.id} label={methodLabel(method.label, s)} value={method.value} onPress={() => showContactMenu(method, s)} />
+  );
+
+  return (
+    <>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={[styles.content, { gap: space(24) }]}
+      >
+        <View style={[styles.header, { gap: space(8) }]}>
+          <Avatar person={person} size={avatar(96)} showPhoto />
+          <Text accessibilityRole="header" style={[styles.name, { color: theme.text }]}>{name}</Text>
+          {person.name !== undefined && person.name !== name &&
+            <Text style={[styles.sub, { color: theme.secondary }]}>{person.name}</Text>}
+          {person.phoneticName !== undefined &&
+            <Text style={[styles.sub, { color: theme.secondary }]}>{person.phoneticName}</Text>}
+        </View>
+
+        {birth && <BirthDetails birth={birth} />}
+
+        {events && (
+          <Group title={s.anniversaries}>
+            {events.map((event) => (
+              <NavigationRow
+                key={event.id}
+                label={event.title}
+                value={headline(event, today, settings.leapDayPolicy, s)}
+                onPress={() => router.push({ pathname: paths.anniversary, params: { id: event.id } })}
+              />
+            ))}
+            <LinkRow label={s.add} onPress={() => router.push({ pathname: paths.edit, params: { personId: person.id } })} />
+          </Group>
+        )}
+
+        <Group>
+          {person.nickname !== undefined && person.nickname !== name && <ValueRow label={s.nickname} value={person.nickname} />}
+          {person.organization !== undefined && <ValueRow label={s.organization} value={person.organization} />}
+        </Group>
+
+        <Group title={s.phone}>{phones.map(methodRow)}</Group>
+        <Group title={s.email}>{emails.map(methodRow)}</Group>
+
+        {birth && settings.notifyBirthdays && (
+          <Group>
+            <SwitchRow label={s.notify} value={!mutedPeople.has(person.id)} onChange={(on) => setPersonMuted(person.id, !on)} />
+          </Group>
+        )}
+
+        <Group>
+          <LinkRow label={s.editContact} onPress={() => void openContact(person.id, s.close).catch(() => Alert.alert(s.openFailed))} />
+        </Group>
+      </ScrollView>
+      <Stack.Screen options={{ title: '' }} />
+      {birth && (
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button
+            icon={favorite ? 'star.fill' : 'star'}
+            accessibilityLabel={favorite ? s.removeFavorite : s.addFavorite}
+            onPress={() => setPersonFavorite(person.id, !favorite)}
+          />
+        </Stack.Toolbar>
+      )}
+    </>
+  );
+}
+
+/** 次の誕生日と、生年月日からわかること。 */
+function BirthDetails({ birth }: { birth: BirthDate }) {
+  const { today } = useContacts();
+  const { settings, i18n } = useSettings();
+  const { s } = i18n;
+  const theme = useTheme();
+  const { space } = useTextScale();
   const next = nextBirthday(birth, today, settings.leapDayPolicy);
   const age = currentAge(birth, today, settings.leapDayPolicy);
   const born = knownBirthDate(birth, today);
@@ -47,26 +135,9 @@ export function PersonScreen() {
     ? longevityCelebration(born, today, settings.leapDayPolicy) : undefined;
   const moon = born && settings.showMoon ? moonOf(born) : undefined;
   const season = born && i18n.japaneseCustoms && settings.showSeason ? seasonOf(born) : undefined;
-  const methodRow = (method: ContactMethod) => (
-    <ValueRow key={method.id} label={methodLabel(method.label, s)} value={method.value} onPress={() => showContactMenu(method, s)} />
-  );
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[styles.content, { gap: space(24) }]}
-    >
-      <Stack.Screen options={{ title: '' }} />
-      <View style={[styles.header, { gap: space(8) }]}>
-        <Avatar person={person} size={avatar(96)} showPhoto />
-        <Text accessibilityRole="header" style={[styles.name, { color: theme.text }]}>{name}</Text>
-        {person.name !== undefined && person.name !== name &&
-          <Text style={[styles.sub, { color: theme.secondary }]}>{person.name}</Text>}
-        {person.phoneticName !== undefined &&
-          <Text style={[styles.sub, { color: theme.secondary }]}>{person.phoneticName}</Text>}
-      </View>
-
+    <>
       <View accessible style={[styles.next, { gap: space(4) }]}>
         <Text style={[styles.sub, { color: theme.secondary }]}>{s.nextBirthday}</Text>
         <CountText
@@ -115,25 +186,7 @@ export function PersonScreen() {
         {season && <ValueRow label={s.season} value={season.term} note={season.phase} />}
         {moon && <ValueRow label={s.moon} value={s.moonPhases[moon.phase]} symbol={moonSymbol(moon.phase)} note={s.moonAge(moon.age)} />}
       </Group>
-
-      <Group>
-        {person.nickname !== undefined && person.nickname !== name && <ValueRow label={s.nickname} value={person.nickname} />}
-        {person.organization !== undefined && <ValueRow label={s.organization} value={person.organization} />}
-      </Group>
-
-      <Group title={s.phone}>{phones.map(methodRow)}</Group>
-      <Group title={s.email}>{emails.map(methodRow)}</Group>
-
-      {settings.notifyBirthdays && (
-        <Group>
-          <SwitchRow label={s.notify} value={!mutedPeople.has(person.id)} onChange={(on) => setPersonMuted(person.id, !on)} />
-        </Group>
-      )}
-
-      <Group>
-        <LinkRow label={s.editContact} onPress={() => void openContact(person.id, s.close).catch(() => Alert.alert(s.openFailed))} />
-      </Group>
-    </ScrollView>
+    </>
   );
 }
 

@@ -1,24 +1,28 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { Stack, useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { photoUri } from '../anniversaries/photos.ts';
 import { usePhotoPicker } from '../anniversaries/usePhotoPicker.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { draftOf, newDraft, parseDraft, withNewDate, type Draft } from '../domain/anniversaries/index.ts';
+import { useLinkedPerson } from '../contacts/useLinkedPerson.ts';
+import { draftOf, newDraft, normalizeTags, parseDraft, tagsOf, withNewDate, type Draft } from '../domain/anniversaries/index.ts';
 import { civilDate, diffDays, nextOccurrences, type CivilDate } from '../domain/date/index.ts';
 import { defaultBackground, randomBackground } from '../domain/photo/background.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AnniversaryBackdrop } from '../ui/AnniversaryBackdrop.tsx';
 import { captionOf, headline, occurrencesText } from '../ui/anniversaryText.ts';
 import { BackgroundPicker } from '../ui/BackgroundPicker.tsx';
-import { daysUntilText } from '../ui/format.ts';
+import { daysUntilText, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
+import { PersonPicker } from '../ui/PersonPicker.tsx';
 import { PhotoAdjuster } from '../ui/PhotoAdjuster.tsx';
-import { ControlRow, Group, InputRow, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { ControlRow, Group, InputRow, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { TagPicker } from '../ui/TagPicker.tsx';
 import { useTheme } from '../ui/theme.ts';
+import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
 // 標準の日付選択は古い日付をユリウス暦で扱うため、グレゴリオ暦だけの範囲に絞る。
@@ -33,15 +37,15 @@ function toLocalNoon({ year, month, day }: CivilDate): Date {
   return new Date(year, month - 1, day, 12);
 }
 
-/** 新規登録と編集で共通。id があれば編集。 */
+/** 新規登録と編集で共通。id があれば編集。新規登録では、personId の人物を関連付けた状態で始められる。 */
 export function AnniversaryEditScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, personId = '' } = useLocalSearchParams<{ id?: string; personId?: string }>();
   const { anniversaries } = useAnniversaries();
   const { today } = useContacts();
   const { s } = useSettings().i18n;
   // 編集中に一覧が変わっても、入力を保つ。
   const [initial] = useState((): Draft | undefined => {
-    if (id === undefined) return { ...newDraft(today), background: randomBackground() };
+    if (id === undefined) return { ...newDraft(today), background: randomBackground(), personId };
     const event = anniversaries.status === 'ready' ? anniversaries.events.find((e) => e.id === id) : undefined;
     return event && draftOf(event);
   });
@@ -51,8 +55,10 @@ export function AnniversaryEditScreen() {
 
 function Editor({ id, initial, today }: { id: string | undefined; initial: Draft; today: CivilDate }) {
   const router = useRouter();
-  const { save, remove } = useAnniversaries();
-  const { settings: { leapDayPolicy }, i18n } = useSettings();
+  const navigation = useNavigation();
+  const { hasAnniversaryList } = useTabPaths();
+  const { anniversaries, save, remove } = useAnniversaries();
+  const { settings: { leapDayPolicy, preferNickname }, i18n } = useSettings();
   const { s } = i18n;
   const theme = useTheme();
   const { space } = useTextScale();
@@ -63,7 +69,8 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
 
   const parsed = parseDraft(draft);
   const errors = 'errors' in parsed ? parsed.errors : [];
-  const dirty = (Object.keys(initial) as (keyof Draft)[]).some((key) => draft[key] !== initial[key]);
+  const dirty = (Object.keys(initial) as (keyof Draft)[]).some((key) =>
+    (key === 'tags' ? normalizeTags(draft.tags).join('\n') !== initial.tags.join('\n') : draft[key] !== initial[key]));
 
   const allowLeaving = usePreventRemove(dirty && !leaving, ({ repeat }) => {
     Alert.alert(s.discardTitle, undefined, [
@@ -86,6 +93,9 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
   const [adjusting, setAdjusting] = useState<Pick<Draft, 'photo' | 'photoFraming'>>();
   const adjustingUri = adjusting && photoUri(adjusting.photo, 'full');
   const onPickPhoto = usePhotoPicker((picked) => setAdjusting({ photo: picked, photoFraming: null }));
+  const person = useLinkedPerson(draft.personId);
+  const usedTags = useMemo(() => (anniversaries.status === 'ready' ? tagsOf(anniversaries.events) : []), [anniversaries]);
+  const [choosingPerson, setChoosingPerson] = useState(false);
   const onSave = () => {
     if (!('content' in parsed)) return;
     if (!save(parsed.content, id)) {
@@ -94,12 +104,22 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
     }
     leave(() => router.back());
   };
+  /** 消した記念日の画面を残さず、記念日の一覧か、開いた元の人物の画面まで戻る。 */
+  const closeDeleted = () => {
+    if (hasAnniversaryList) {
+      router.dismissTo('/anniversaries');
+      return;
+    }
+    const routes = navigation.getState()?.routes ?? [];
+    const origin = Math.max(0, routes.findIndex((route) => route.name === 'person/[id]'));
+    router.dismiss(Math.max(1, routes.length - 1 - origin));
+  };
   const onDelete = (target: string) => Alert.alert(s.deleteTitle, s.deleteBody, [
     { text: s.cancel, style: 'cancel' },
     {
       text: s.delete, style: 'destructive',
       onPress: () => {
-        if (remove(target)) leave(() => router.dismissTo('/anniversaries'));
+        if (remove(target)) leave(closeDeleted);
         else Alert.alert(s.deleteFailed);
       },
     },
@@ -141,6 +161,25 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
               onValueChange={(_, date) => changeDate(civilDate(date.getFullYear(), date.getMonth() + 1, date.getDate()))}
             />
           </ControlRow>
+        </Group>
+
+        <Group footer={s.linkPersonNote}>
+          {person === undefined
+            ? <LinkRow label={s.choosePerson} onPress={() => setChoosingPerson(true)} />
+            : (
+              <NavigationRow
+                label={s.person}
+                value={person === 'loading' ? s.loading : person === 'missing' ? s.personUnavailable : personName(person, preferNickname, s)}
+                onPress={() => setChoosingPerson(true)}
+              />
+            )}
+          {person !== undefined && <LinkRow destructive label={s.removePerson} onPress={() => change({ personId: '' })} />}
+        </Group>
+
+        <TagPicker known={usedTags} tags={draft.tags} newTag={draft.newTag} onChange={change} />
+
+        <Group>
+          <SwitchRow label={s.favorite} value={draft.favorite} onChange={(favorite) => change({ favorite })} />
         </Group>
 
         <Group title={s.displayFormat} footer={s.includeStartNote}>
@@ -199,6 +238,15 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
           onDone={(photoFraming) => {
             change({ photo: adjusting.photo, photoFraming });
             setAdjusting(undefined);
+          }}
+        />
+      )}
+      {choosingPerson && (
+        <PersonPicker
+          onCancel={() => setChoosingPerson(false)}
+          onPick={(picked) => {
+            change({ personId: picked });
+            setChoosingPerson(false);
           }}
         />
       )}

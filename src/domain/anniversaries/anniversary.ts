@@ -21,6 +21,11 @@ export type AnniversaryContent = EventSchedule & Readonly<{
   photoFraming: PhotoFraming | null;
   /** 写真がないときの背景色。null なら id から決める */
   background: BackgroundName | null;
+  /** 関連付けた連絡先の ID。空文字ならなし。連絡先が消えても残る */
+  personId: string;
+  favorite: boolean;
+  /** 重複のない、名前順のタグ */
+  tags: readonly string[];
 }>;
 
 export type Anniversary = AnniversaryContent & Readonly<{ id: string }>;

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useSettings } from '../settings/SettingsProvider.tsx';
 import { useTheme } from './theme.ts';
 import { useTextScale } from './useTextScale.ts';
 
@@ -8,23 +9,26 @@ type Props = Readonly<{
   /** 左端に出す写真など */
   leading?: ReactNode;
   title: string;
-  detail: string;
+  detail?: string | undefined;
   /** 右側の主な値と補足 */
-  value: string;
+  value?: string | undefined;
   note?: string | undefined;
   highlighted?: boolean;
+  /** 名前の後に星を付ける */
+  favorite?: boolean;
   onPress: () => void;
 }>;
 
 /** 一覧の1行。画面の幅に対して文字が大きいときは、右側の値を下へ回す。 */
-export function ListRow({ leading, title, detail, value, note, highlighted = false, onPress }: Props) {
+export function ListRow({ leading, title, detail, value, note, highlighted = false, favorite = false, onPress }: Props) {
+  const { s } = useSettings().i18n;
   const theme = useTheme();
   const { space, stacked } = useTextScale();
   return (
     <Pressable
       accessible
       accessibilityRole="button"
-      accessibilityLabel={[title, detail, value, note].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, favorite && s.favorite, detail, value, note].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row, { paddingVertical: space(10), backgroundColor: pressed ? theme.separator : theme.card },
@@ -33,11 +37,14 @@ export function ListRow({ leading, title, detail, value, note, highlighted = fal
       {leading}
       <View style={[styles.main, stacked ? { gap: space(4) } : styles.sideBySide]}>
         <View style={[styles.titles, { gap: space(2) }]}>
-          <Text numberOfLines={stacked ? undefined : 2} style={[styles.title, { color: theme.text }]}>{title}</Text>
-          <Text style={[styles.sub, { color: theme.secondary }]}>{detail}</Text>
+          <Text numberOfLines={stacked ? undefined : 2} style={[styles.title, { color: theme.text }]}>
+            {title}{favorite && <Text style={{ color: theme.accent }}>{'\u00a0★'}</Text>}
+          </Text>
+          {detail !== undefined && <Text style={[styles.sub, { color: theme.secondary }]}>{detail}</Text>}
         </View>
         <View style={[stacked ? styles.stackedValues : styles.values, { rowGap: space(2) }]}>
-          <Text style={[styles.value, !stacked && styles.right, { color: highlighted ? theme.soon : theme.text }]}>{value}</Text>
+          {value !== undefined &&
+            <Text style={[styles.value, !stacked && styles.right, { color: highlighted ? theme.soon : theme.text }]}>{value}</Text>}
           {note !== undefined &&
             <Text style={[styles.sub, !stacked && styles.right, { color: theme.secondary }]}>{note}</Text>}
         </View>

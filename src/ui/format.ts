@@ -1,8 +1,8 @@
 import { splitSpan, type CivilDate, type LeapDayPolicy } from '../domain/date/index.ts';
-import { displayName, type Person } from '../domain/people/index.ts';
+import { displayName, type NamedContact } from '../domain/people/index.ts';
 import type { Strings } from '../i18n/strings.ts';
 
-export function personName(person: Person, preferNickname: boolean, s: Strings): string {
+export function personName(person: NamedContact, preferNickname: boolean, s: Strings): string {
   return displayName(person, preferNickname) ?? s.noName;
 }
 

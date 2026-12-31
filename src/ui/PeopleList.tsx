@@ -1,11 +1,9 @@
 import type { ReactElement } from 'react';
-import { Linking } from 'react-native';
 
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import type { Person } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { Button } from './Button.tsx';
-import { Message } from './Message.tsx';
+import { ContactsMessage } from './ContactsMessage.tsx';
 import { SectionedList, type Section } from './SectionedList.tsx';
 
 type Props<Item> = Readonly<{
@@ -15,31 +13,10 @@ type Props<Item> = Readonly<{
 
 /** 権限がない・誕生日がない・検索結果がない、を区別して表示する人物一覧。 */
 export function PeopleList<Item extends { person: Person }>({ sections, renderItem }: Props<Item>) {
-  const { contacts, reload, requestAccess } = useContacts();
+  const { contacts } = useContacts();
   const { s } = useSettings().i18n;
-  const openSettings = () => void Linking.openSettings();
-
-  switch (contacts.status) {
-    case 'loading':
-      return <Message title={s.loading} />;
-    case 'undetermined':
-      return (
-        <Message title={s.permissionTitle} body={s.permissionBody}>
-          <Button title={s.allowContacts} onPress={() => void requestAccess()} />
-        </Message>
-      );
-    case 'denied':
-      return (
-        <Message title={s.deniedTitle} body={s.deniedBody}>
-          <Button title={s.openSettings} onPress={openSettings} />
-        </Message>
-      );
-    case 'error':
-      return (
-        <Message title={s.errorTitle}>
-          <Button title={s.retry} onPress={() => void reload()} />
-        </Message>
-      );
+  if (contacts.status !== 'ready') {
+    return <ContactsMessage status={contacts.status} permissionTitle={s.permissionTitle} deniedBody={s.deniedBody} />;
   }
 
   const { limited, people, unsupportedCount } = contacts;

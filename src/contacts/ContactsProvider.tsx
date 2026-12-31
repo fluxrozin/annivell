@@ -5,9 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 
 import { compareDates, localToday, type CivilDate } from '../domain/date/index.ts';
-import type { Person } from '../domain/people/index.ts';
 import { clearPhotoCache } from './photos.ts';
-import { toPeople } from './toPeople.ts';
+import { toPeople, type LoadedPeople } from './toPeople.ts';
 
 const FIELDS = [
   ContactField.FULL_NAME, ContactField.COMPANY, ContactField.PHONETIC_FAMILY_NAME, ContactField.PHONETIC_GIVEN_NAME,
@@ -16,7 +15,7 @@ const FIELDS = [
 
 export type ContactsState =
   | Readonly<{ status: 'loading' | 'undetermined' | 'denied' | 'error' }>
-  | Readonly<{ status: 'ready'; limited: boolean; people: readonly Person[]; unsupportedCount: number }>;
+  | Readonly<{ status: 'ready'; limited: boolean }> & LoadedPeople;
 
 type Value = Readonly<{
   contacts: ContactsState;

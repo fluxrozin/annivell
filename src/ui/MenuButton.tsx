@@ -23,13 +23,18 @@ const NativeMenuButton = requireNativeView<NativeProps>('MenuButton');
  * 一覧の右上に置くメニュー。Stack.Toolbar.View の中で使う。
  * Stack.Toolbar.Menu は、メニューの外をタップすると下の行まで反応するため使わない。
  */
-export function MenuButton({ label, sections }: Readonly<{ label: string; sections: readonly MenuSection[] }>) {
+export function MenuButton({ label, filtering = false, sections }: Readonly<{
+  label: string;
+  /** 絞り込んでいる間は、一部だけが見えていることをボタンの形で示す */
+  filtering?: boolean;
+  sections: readonly MenuSection[];
+}>) {
   const { accent } = useTheme();
   const options = sections.flatMap((section, index) =>
     section.options.map((option) => ({ ...option, id: `${index}:${option.key}` })));
   return (
     <NativeMenuButton
-      symbol="line.3.horizontal.decrease"
+      symbol={filtering ? 'line.3.horizontal.decrease.circle.fill' : 'line.3.horizontal.decrease'}
       label={label}
       color={accent}
       sections={sections.map((section, index) => ({

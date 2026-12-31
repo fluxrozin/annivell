@@ -1,5 +1,5 @@
 import { isValidBirthDate, type BirthDate } from '../domain/date/index.ts';
-import type { Person } from '../domain/people/index.ts';
+import type { NamedContact, Person } from '../domain/people/index.ts';
 
 type RawDate = { year?: number | null; month: number; day: number };
 
@@ -26,29 +26,37 @@ export function toBirthDate({ year, month, day }: RawDate): BirthDate | undefine
 
 export type LoadedPeople = Readonly<{
   people: readonly Person[];
+  /** 誕生日のない人も含む全員。記念日との関連付けに使う。 */
+  everyone: readonly NamedContact[];
   /** 誕生日はあるが表示できない件数（グレゴリオ暦以外だけ、または不正な日付）。推測で変換しない。 */
   unsupportedCount: number;
 }>;
 
 export function toPeople(contacts: readonly RawContact[]): LoadedPeople {
   const people: Person[] = [];
+  const everyone: NamedContact[] = [];
   let unsupportedCount = 0;
   for (const c of contacts) {
     const birth = c.birthday ? toBirthDate(c.birthday) : undefined;
+    const contact = {
+      id: c.id,
+      name: text(c.fullName),
+      organization: text(c.company),
+      phoneticName: text([c.phoneticFamilyName, c.phoneticGivenName].filter(Boolean).join(' ')),
+      nickname: text(c.nickname),
+    };
     if (birth) {
-      people.push({
-        id: c.id,
-        name: text(c.fullName),
-        organization: text(c.company),
-        phoneticName: text([c.phoneticFamilyName, c.phoneticGivenName].filter(Boolean).join(' ')),
-        nickname: text(c.nickname),
-        birth,
-      });
-    } else if (c.birthday || c.nonGregorianBirthday) {
+      const person = { ...contact, birth };
+      people.push(person);
+      everyone.push(person);
+      continue;
+    }
+    everyone.push(contact);
+    if (c.birthday || c.nonGregorianBirthday) {
       unsupportedCount++;
     }
   }
-  return { people, unsupportedCount };
+  return { people, everyone, unsupportedCount };
 }
 
 const text = (value: string | null | undefined): string | undefined => value?.trim() || undefined;

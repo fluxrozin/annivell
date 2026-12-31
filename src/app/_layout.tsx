@@ -6,6 +6,7 @@ import { useColorScheme } from 'react-native';
 
 import { AnniversariesProvider } from '../anniversaries/AnniversariesProvider.tsx';
 import { ContactsProvider } from '../contacts/ContactsProvider.tsx';
+import { FavoritePeopleProvider } from '../contacts/FavoritePeopleProvider.tsx';
 import { NotificationsProvider, useOpenFromNotification } from '../notifications/NotificationsProvider.tsx';
 import { SettingsProvider, useSettings } from '../settings/SettingsProvider.tsx';
 import { useTheme } from '../ui/theme.ts';
@@ -16,8 +17,10 @@ export default function RootLayout() {
       <ContactsProvider>
         <AnniversariesProvider>
           <NotificationsProvider>
-            <StatusBar style="auto" />
-            <Tabs />
+            <FavoritePeopleProvider>
+              <StatusBar style="auto" />
+              <Tabs />
+            </FavoritePeopleProvider>
           </NotificationsProvider>
         </AnniversariesProvider>
       </ContactsProvider>

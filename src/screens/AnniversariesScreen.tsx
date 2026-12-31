@@ -4,15 +4,17 @@ import { StyleSheet, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { elapsedSections, upcomingSections, type Anniversary } from '../domain/anniversaries/index.ts';
+import {
+  elapsedSections, filterAnniversaries, tagsOf, upcomingSections, type Anniversary, type AnniversaryFilter,
+} from '../domain/anniversaries/index.ts';
 import type { NextTarget } from '../domain/date/index.ts';
-import type { SortOrder } from '../domain/people/index.ts';
+import { compareByName, type NamedContact, type SortOrder } from '../domain/people/index.ts';
 import { DATE_RANGES, SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { headline, occurrencesText } from '../ui/anniversaryText.ts';
 import { AnniversaryThumbnail } from '../ui/AnniversaryThumbnail.tsx';
 import { Button } from '../ui/Button.tsx';
-import { daysUntilText } from '../ui/format.ts';
+import { daysUntilText, personName } from '../ui/format.ts';
 import { ListRow } from '../ui/ListRow.tsx';
 import { MenuButton } from '../ui/MenuButton.tsx';
 import { Message } from '../ui/Message.tsx';
@@ -24,28 +26,42 @@ import { useTextScale } from '../ui/useTextScale.ts';
 type Item = Readonly<{ event: Anniversary; next?: NextTarget }>;
 
 const NO_EVENTS: readonly Anniversary[] = [];
+const NO_PEOPLE: readonly NamedContact[] = [];
 
 export function AnniversariesScreen() {
   const router = useRouter();
   const { anniversaries, retry } = useAnniversaries();
-  const { today } = useContacts();
+  const { contacts, today } = useContacts();
   const { settings, update, i18n } = useSettings();
   const { s } = i18n;
   const { anniversaryView: view, elapsedOrder, upcomingOrder, upcomingRange, leapDayPolicy } = settings;
   const [query, setQuery] = useState('');
   const { avatar } = useTextScale();
   const events = anniversaries.status === 'ready' ? anniversaries.events : NO_EVENTS;
+  const [chosen, setFilter] = useState<AnniversaryFilter>({});
+  const tags = useMemo(() => tagsOf(events), [events]);
+  const everyone = contacts.status === 'ready' ? contacts.everyone : NO_PEOPLE;
+  const people = useMemo(() => {
+    const linked = new Set(events.map((e) => e.personId));
+    return everyone.filter((p) => linked.has(p.id)).sort(compareByName);
+  }, [events, everyone]);
+  // 選んでいたタグや人物がなくなったら、その条件だけを外す。
+  const favorite = chosen.favorite === true;
+  const tag = tags.find((t) => t === chosen.tag);
+  const personId = people.find((p) => p.id === chosen.personId)?.id;
+  const filtering = favorite || tag !== undefined || personId !== undefined;
+  const shown = useMemo(() => filterAnniversaries(events, { favorite, tag, personId }), [events, favorite, tag, personId]);
 
   const sections = useMemo((): Section<Item>[] => {
     if (view === 'upcoming') {
-      return upcomingSections(events, today, { range: upcomingRange, order: upcomingOrder, query, leapDayPolicy })
+      return upcomingSections(shown, today, { range: upcomingRange, order: upcomingOrder, query, leapDayPolicy })
         .map(({ key, month, data }) => ({ key, title: i18n.yearMonth(month), data }));
     }
-    const { elapsed, future } = elapsedSections(events, today, { order: elapsedOrder, query });
+    const { elapsed, future } = elapsedSections(shown, today, { order: elapsedOrder, query });
     return [{ key: 'elapsed', title: '', data: elapsed }, { key: 'future', title: s.futureDates, data: future }]
       .filter((section) => section.data.length > 0)
       .map((section) => ({ ...section, data: section.data.map((event) => ({ event })) }));
-  }, [view, events, today, elapsedOrder, upcomingRange, upcomingOrder, query, leapDayPolicy, i18n, s]);
+  }, [view, shown, today, elapsedOrder, upcomingRange, upcomingOrder, query, leapDayPolicy, i18n, s]);
 
   // 写真を使っていない、または設定で隠していれば、題名の幅を広く取る。
   const anyPhoto = settings.showContactPhotos && events.some((event) => event.photo !== '');
@@ -81,6 +97,7 @@ export function AnniversariesScreen() {
           <ListRow
             leading={anyPhoto && <AnniversaryThumbnail event={event} size={avatar(44)} />}
             title={event.title}
+            favorite={event.favorite}
             detail={next ? i18n.monthDayWeekday(next.date) : i18n.fullDate(event.date)}
             value={next ? daysUntilText(next.daysUntil, s) : headline(event, today, leapDayPolicy, s)}
             note={next && occurrencesText(next.occurrences, event, s)}
@@ -97,7 +114,7 @@ export function AnniversariesScreen() {
             />
           </View>
         )}
-        empty={query.trim() === '' && view === 'upcoming'
+        empty={query.trim() === '' && !filtering && view === 'upcoming'
           ? { title: s.noUpcomingTitle, body: s.noUpcomingBody }
           : { title: s.noResultsTitle, body: s.noResultsBody }}
         footer={footer}
@@ -108,7 +125,29 @@ export function AnniversariesScreen() {
         <Stack.Toolbar.View>
           <MenuButton
             label={s.listOptions}
+            filtering={filtering}
             sections={[
+              {
+                title: s.filter,
+                options: [
+                  { key: 'all', label: s.showAll, selected: !filtering, onSelect: () => setFilter({}) },
+                  { key: 'favorite', label: s.favorite, selected: favorite, onSelect: () => setFilter({ favorite: !favorite, tag, personId }) },
+                ],
+              },
+              // タグと人物は1つずつ選べ、もう一度選ぶと外れる。
+              ...(tags.length > 0 ? [{
+                title: s.tags,
+                options: tags.map((t) => ({
+                  key: t, label: t, selected: t === tag, onSelect: () => setFilter({ favorite, tag: t === tag ? undefined : t, personId }),
+                })),
+              }] : []),
+              ...(people.length > 0 ? [{
+                title: s.person,
+                options: people.map((p) => ({
+                  key: p.id, label: personName(p, settings.preferNickname, s), selected: p.id === personId,
+                  onSelect: () => setFilter({ favorite, tag, personId: p.id === personId ? undefined : p.id }),
+                })),
+              }] : []),
               ...(view === 'upcoming' ? [{
                 title: s.period,
                 options: DATE_RANGES.map((range) => ({

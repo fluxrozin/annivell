@@ -3,14 +3,14 @@ import { test } from 'node:test';
 
 import { civilDate, nextTarget, type CivilDate } from '../date/index.ts';
 import {
-  countOf, draftOf, elapsedSections, newDraft, parseDraft, rulesFrom, targetsOf, upcomingSections, withNewDate,
-  type Anniversary, type Draft, type TargetChoice,
+  anniversariesOf, countOf, draftOf, elapsedSections, filterAnniversaries, newDraft, parseDraft, rulesFrom, targetsOf, upcomingSections, withNewDate,
+  type Anniversary, type AnniversaryFilter, type Draft, type TargetChoice,
 } from './index.ts';
 
 const today = civilDate(2026, 12, 30);
 
 const event = (id: string, date: CivilDate, extra: Partial<Anniversary> = {}, targets: Partial<TargetChoice> = {}): Anniversary => ({
-  id, title: id, note: '', date, countStartMode: 'zeroBased', notify: true, photo: '', photoFraming: null, background: null,
+  id, title: id, note: '', date, countStartMode: 'zeroBased', notify: true, photo: '', photoFraming: null, background: null, personId: '', favorite: false, tags: [],
   units: { years: false, months: false, weeks: false },
   ...rulesFrom({ yearly: false, dayInterval: undefined, exactDays: [], ...targets }), ...extra,
 });
@@ -60,6 +60,32 @@ test('検索：題名とメモを対象に、かなや全半角の違いを吸�
   assert.deepEqual(find('ハジメテ'), ['a']);
   assert.deepEqual(find('かふぇ'), ['b']);
   assert.deepEqual(find('なし'), []);
+});
+
+test('人物の記念日：その人の分だけを、日付の古い順に出す', () => {
+  const events = [
+    event('new', today, { personId: 'p' }), event('other', today, { personId: 'q' }),
+    event('none', today), event('old', civilDate(2010, 1, 1), { personId: 'p' }),
+  ];
+  assert.deepEqual(ids(anniversariesOf(events, 'p')), ['old', 'new']);
+  assert.deepEqual(anniversariesOf(events, ''), []);
+});
+
+test('絞り込み：選んだ条件すべてに合うものだけを残す', () => {
+  const events = [
+    event('a', today, { favorite: true, tags: ['旅行'], personId: 'p' }), event('b', today, { tags: ['旅行'] }), event('c', today, { favorite: true }),
+  ];
+  const filtered = (filter: AnniversaryFilter) => ids(filterAnniversaries(events, filter));
+  assert.deepEqual(filtered({}), ['a', 'b', 'c']);
+  assert.deepEqual(filtered({ favorite: true }), ['a', 'c']);
+  assert.deepEqual(filtered({ tag: '旅行' }), ['a', 'b']);
+  assert.deepEqual(filtered({ favorite: true, tag: '旅行', personId: 'p' }), ['a']);
+});
+
+test('下書き：入力途中のタグも保存する', () => {
+  const parsed = parseDraft({ ...draft, tags: ['Trip'], newTag: 'trip、家族' });
+  assert.ok('content' in parsed);
+  assert.deepEqual([...parsed.content.tags].sort(), ['Trip', '家族']);
 });
 
 const upcoming = { range: 'year', order: 'asc', query: '', leapDayPolicy: 'feb28' } as const;
@@ -114,6 +140,6 @@ test('下書き：未来の日付にすると節目を外し、戻すと付け�
 });
 
 test('下書き：保存した内容を開いて、そのまま保存しても変わらない', () => {
-  const { id: _, ...content } = event('x', civilDate(2020, 2, 29), { note: 'メモ', countStartMode: 'oneBased', units: units('years', 'weeks'), photo: 'x.jpg', photoFraming: { aspect: 1, x: 0.5, y: 0.5, zoom: 2, rotation: 90 }, background: 'mint' }, { yearly: true, exactDays: [777] });
+  const { id: _, ...content } = event('x', civilDate(2020, 2, 29), { note: 'メモ', countStartMode: 'oneBased', units: units('years', 'weeks'), photo: 'x.jpg', photoFraming: { aspect: 1, x: 0.5, y: 0.5, zoom: 2, rotation: 90 }, background: 'mint', personId: 'p', favorite: true, tags: ['a', 'b'] }, { yearly: true, exactDays: [777] });
   assert.deepEqual(parseDraft(draftOf(content)), { content });
 });

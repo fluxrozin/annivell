@@ -1,10 +1,9 @@
 import { Stack } from 'expo-router';
-import type { ReactNode } from 'react';
 
 import { useTheme } from './theme.ts';
 
-/** 各タブの中の画面遷移。開き方を変える画面だけ children に書く。 */
-export function TabStack({ children }: { children?: ReactNode }) {
+/** 各タブの中の画面遷移。modals の画面は、下から重ねて開く。 */
+export function TabStack({ modals = [] }: { modals?: readonly string[] }) {
   const theme = useTheme();
   return (
     <Stack
@@ -16,7 +15,7 @@ export function TabStack({ children }: { children?: ReactNode }) {
         contentStyle: { backgroundColor: theme.background },
       }}
     >
-      {children}
+      {modals.map((name) => <Stack.Screen key={name} name={name} options={{ presentation: 'modal' }} />)}
     </Stack>
   );
 }

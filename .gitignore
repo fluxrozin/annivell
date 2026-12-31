@@ -1,5 +1,12 @@
-# ローカルだけで管理する文書
-/Annivell_Claude_Code_Handoff*.md
+# ローカルだけで管理する文書と、アイコンの案
+/Annivell_Claude_Code_Handoff*
+/design/
+
+# アプリのバックアップ（記念日と写真が入る）と、CI の成果物。展開したものも含む
+*.zip
+/Annivell-*
+annivell.json
+/screenshots/
 
 # 依存関係
 node_modules/
@@ -54,6 +61,7 @@ coverage/
 .idea/
 .claude/settings.local.json
 .claude/worktrees/
+CLAUDE.local.md
 
 # OS
 .DS_Store

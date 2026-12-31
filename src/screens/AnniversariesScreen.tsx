@@ -130,7 +130,7 @@ export function AnniversariesScreen() {
             detail={next ? i18n.monthDayWeekday(next.date) : i18n.fullDate(event.date)}
             value={next ? daysUntilText(next.daysUntil, s) : headline(event, today, leapDayPolicy, s)}
             note={next && occurrencesText(next.occurrences, event, s)}
-            highlighted={next !== undefined && next.daysUntil <= SOON_DAYS}
+            highlighted={!event.memorial && next !== undefined && next.daysUntil <= SOON_DAYS}
             selected={selecting ? selected.has(event.id) : undefined}
             onPress={() => (selecting ? selection.toggle(event.id) : router.push({ pathname: '/anniversaries/[id]', params: { id: event.id } }))}
             onMenu={() => openMenu(event)}

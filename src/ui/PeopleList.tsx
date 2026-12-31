@@ -26,7 +26,8 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
     return <ContactsMessage status={contacts.status} permissionTitle={s.permissionTitle} deniedBody={s.deniedBody} />;
   }
 
-  const { limited, unsupportedCount } = ready ? contacts : { limited: false, unsupportedCount: 0 };
+  const limited = ready && contacts.limited;
+  const unsupportedCount = ready ? contacts.unsupported.length : 0;
   const empty = people.length === 0
     ? { title: s.emptyTitle, body: s.emptyBody }
     : { title: s.noResultsTitle, body: s.noResultsBody };

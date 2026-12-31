@@ -61,7 +61,7 @@ const backup: Backup = {
     { owner: { kind: 'anniversary', id: event.id }, year: 2025, note: '', photo: 'b.jpg', photoFraming: event.photoFraming, takenOn: civilDate(2025, 11, 20) },
   ],
   settings: { ...parseSettings(null), accentColor: 'blue', notifyMinutes: 450 },
-  people: { favorite: ['A'], hidden: ['B'], muted: [], self: 'local:a' },
+  people: { favorite: ['A'], hidden: ['B'], muted: [], growth: ['C'], unluckyMen: ['D'], unluckyWomen: ['E'], self: 'local:a' },
 };
 
 test('バックアップの内容を、同じ形で読み戻せる', () => {
@@ -110,6 +110,6 @@ test('版1のバックアップも読める。1人だけの関連付けを引き
   });
   const read = parseBackup(json('ABC'));
   assert.deepEqual(read.anniversaries, [{ ...event, personIds: ['ABC'], endDate: null, countLabel: '', memorial: false }]);
-  assert.deepEqual([read.localPeople, read.records, read.people], [[], [], { favorite: ['A'], hidden: [], muted: [], self: '' }]);
+  assert.deepEqual([read.localPeople, read.records, read.people], [[], [], { favorite: ['A'], hidden: [], muted: [], growth: [], unluckyMen: [], unluckyWomen: [], self: '' }]);
   assert.deepEqual(parseBackup(json('')).anniversaries[0]!.personIds, []);
 });

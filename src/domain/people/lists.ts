@@ -29,7 +29,7 @@ export const YEAR_KINDS = ['calendar', 'school'] as const;
 export type YearKind = (typeof YEAR_KINDS)[number];
 
 /** 生まれた年、または年度。4月1日生まれは前の年度（早生まれ）に入る。 */
-function birthYearOf({ year, month, day }: CivilDate, kind: YearKind): number {
+export function birthYearOf({ year, month, day }: CivilDate, kind: YearKind): number {
   return kind === 'school' && (month < 4 || (month === 4 && day === 1)) ? year - 1 : year;
 }
 

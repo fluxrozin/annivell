@@ -124,6 +124,7 @@ export function BirthdatesScreen() {
               ]}
             />
           </Stack.Toolbar.View>
+          <Stack.Toolbar.Button icon="sparkles" accessibilityLabel={s.discover} onPress={() => router.push('/birthdates/discover')} />
           {addButton}
         </SelectionToolbars>
       )}

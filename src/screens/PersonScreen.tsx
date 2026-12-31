@@ -8,8 +8,9 @@ import { usePeople } from '../contacts/PeopleProvider.tsx';
 import { methodLabel, type ContactMethod } from '../contacts/methods.ts';
 import { openContact, useContactMethods } from '../contacts/useContactMethods.ts';
 import { anniversariesOf } from '../domain/anniversaries/index.ts';
+import { growthMilestones, unluckyYear } from '../domain/insights/index.ts';
 import {
-  currentAge, diffDays, knownBirthDate, moonOf, moonSymbol, nextBirthday, seasonOf, type BirthDate,
+  compareDates, currentAge, diffDays, knownBirthDate, moonOf, moonSymbol, nextBirthday, seasonOf, type BirthDate,
 } from '../domain/date/index.ts';
 import {
   isLocalPerson, longevityCelebration, nextDayMilestone, sexagenaryYear, traditionalAge, zodiacSign, zodiacSymbol,
@@ -25,6 +26,7 @@ import { CountText } from '../ui/CountText.tsx';
 import { daysUntilText, exactAgeText, joinNames, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { PairRows } from '../ui/PairRows.tsx';
 import { RelinkPerson } from '../ui/RelinkPerson.tsx';
 import { YearlyRecords } from '../ui/YearlyRecords.tsx';
 import { useTheme } from '../ui/theme.ts';
@@ -39,7 +41,7 @@ export function PersonScreen() {
   const { settings, i18n } = useSettings();
   const { s } = i18n;
   const { mutedPeople, setPersonMuted } = useNotifications();
-  const { favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden, selfId } = useMarkedPeople();
+  const { favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden, selfId, growthPeople, setPersonGrowth, unluckyPeople, setPersonUnlucky } = useMarkedPeople();
   const { anniversaries } = useAnniversaries();
   const router = useRouter();
   const showMenu = useActionMenu();
@@ -87,6 +89,15 @@ export function PersonScreen() {
   const local = isLocalPerson(person.id);
   const favorite = favoritePeople.has(person.id);
   const hidden = hiddenPeople.has(person.id);
+  const born = birth && knownBirthDate(birth, today);
+  const self = everyone.find((p) => p.id === selfId);
+  const growing = growthPeople.has(person.id);
+  const unlucky = (['men', 'women'] as const).find((kind) => unluckyPeople[kind].has(person.id));
+  const unluckyNext = born && unlucky && unluckyYear(born, today, unlucky);
+  const chooseUnlucky = () => showMenu(s.unlucky, [
+    ...(['men', 'women'] as const).map((kind) => ({ label: s.unluckyKinds[kind], onSelect: () => setPersonUnlucky(person.id, kind) })),
+    { label: s.unluckyNone, onSelect: () => setPersonUnlucky(person.id, undefined) },
+  ]);
   const methodRow = (method: ContactMethod) => (
     <ValueRow key={method.id} label={methodLabel(method.label, s)} value={method.value} onPress={() => showMenu(method.value, contactMenuItems(method, s))} />
   );
@@ -111,10 +122,31 @@ export function PersonScreen() {
 
         {birth && <BirthDetails birth={birth} />}
 
+        {self?.birth && birth && self.id !== person.id && (
+          <Group title={s.withSelf} footer={s.pairNote}>
+            <PairRows first={{ name: s.self, birth: self.birth }} second={{ name, birth }} />
+          </Group>
+        )}
+
+        {born && i18n.japaneseCustoms && (
+          <Group title={s.growth} footer={growing || unlucky ? s.growthNote : undefined}>
+            <SwitchRow label={s.showGrowth} value={growing} onChange={(on) => setPersonGrowth(person.id, on)} />
+            {growing && growthMilestones(born, settings.leapDayPolicy).filter(({ date }) => compareDates(date, today) >= 0).map(({ kind, age, date }) => (
+              <ValueRow
+                key={`${kind}-${age}`} label={age === undefined ? s.growthNames[kind] : s.growthAge(s.growthNames[kind], age)}
+                value={kind === 'elementary' || kind === 'juniorHigh' ? i18n.yearMonth(date) : i18n.fullDate(date)}
+              />
+            ))}
+            <NavigationRow label={s.unlucky} value={unlucky ? s.unluckyKinds[unlucky] : s.unluckyNone} onPress={chooseUnlucky} />
+            {unluckyNext && <ValueRow label={s.unlucky} value={s.unluckyMain(unluckyNext.year, unluckyNext.age)} note={s.unluckyAround(unluckyNext.year)} />}
+          </Group>
+        )}
+
         {events && (
           <Group title={s.anniversaries}>
             {eventRows}
             <LinkRow label={s.add} onPress={() => router.push({ pathname: paths.edit, params: { personId: person.id } })} />
+            <NavigationRow label={s.timeline} onPress={() => router.push({ pathname: paths.timeline, params: { id: person.id } })} />
           </Group>
         )}
 

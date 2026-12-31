@@ -11,7 +11,7 @@ test('生年なしと仮の年1604は、生年不明として扱う', () => {
 });
 
 test('誕生日のある人だけを残し、表示できない誕生日は件数で知らせる', () => {
-  const { people, everyone, unsupportedCount } = toPeople([
+  const { people, everyone, unsupported } = toPeople([
     { id: '1', fullName: ' 架空 太郎 ', phoneticFamilyName: 'かくう', phoneticGivenName: 'たろう', birthday: { month: 1, day: 5 } },
     { id: '2', fullName: '', company: 'サンプル商店', birthday: { year: 1990, month: 1, day: 5 } },
     { id: '3', fullName: '誕生日なし' },
@@ -26,5 +26,5 @@ test('誕生日のある人だけを残し、表示できない誕生日は件�
   assert.equal(people[0]!.phoneticName, 'かくう たろう');
   assert.equal(people[1]!.name, undefined);
   assert.equal(people[1]!.organization, 'サンプル商店');
-  assert.equal(unsupportedCount, 2);
+  assert.equal(unsupported.length, 2);
 });

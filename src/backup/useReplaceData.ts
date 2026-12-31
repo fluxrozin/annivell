@@ -12,7 +12,7 @@ export type ReplaceResult = 'done' | 'failed' | 'partial';
 type Content = Omit<Backup, 'createdAt'>;
 
 export const EMPTY_CONTENT: Content = {
-  anniversaries: [], localPeople: [], records: [], settings: parseSettings(null), people: { favorite: [], hidden: [], muted: [], self: '' },
+  anniversaries: [], localPeople: [], records: [], settings: parseSettings(null), people: { favorite: [], hidden: [], muted: [], growth: [], unluckyMen: [], unluckyWomen: [], self: '' },
 };
 
 /** アプリ内のデータを、すべて入れ替える関数を返す。photos は、新しい写真のあるフォルダー。 */

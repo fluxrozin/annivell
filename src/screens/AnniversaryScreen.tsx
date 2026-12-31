@@ -6,6 +6,7 @@ import { useSelectedAnniversary } from '../anniversaries/useSelectedAnniversary.
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useLinkedPeople } from '../contacts/useLinkedPeople.ts';
 import type { Anniversary } from '../domain/anniversaries/index.ts';
+import { nextMemorialService } from '../domain/insights/index.ts';
 import { nextOccurrences } from '../domain/date/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
@@ -15,6 +16,7 @@ import { daysUntilText, joinNames, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { PhotoAnniversary } from '../ui/PhotoAnniversary.tsx';
 import { Group, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { ThatDay } from '../ui/ThatDay.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { YearlyRecords } from '../ui/YearlyRecords.tsx';
 import { useTabPaths } from '../ui/useTabPaths.ts';
@@ -54,7 +56,7 @@ export function AnniversaryDetailsScreen() {
   const people = useLinkedPeople(event?.personIds ?? []);
   const { save } = useAnniversaries();
   const { today } = useContacts();
-  const { settings: { leapDayPolicy, notifyAnniversaries, preferNickname }, i18n } = useSettings();
+  const { settings: { leapDayPolicy, notifyAnniversaries, preferNickname, showMemorialServices }, i18n } = useSettings();
   const { s } = i18n;
   const theme = useTheme();
   const { space } = useTextScale();
@@ -63,6 +65,8 @@ export function AnniversaryDetailsScreen() {
 
   const change = (part: Partial<Anniversary>) => { if (!save({ ...event, ...part }, event.id)) Alert.alert(s.saveFailed); };
   const targets = nextOccurrences(event, today, leapDayPolicy).filter((o) => o.kind !== 'eventDate');
+
+  const service = event.memorial && i18n.japaneseCustoms && showMemorialServices ? nextMemorialService(event.date, today, leapDayPolicy) : undefined;
 
   return (
     <>
@@ -102,10 +106,13 @@ export function AnniversaryDetailsScreen() {
               label={occurrenceText(target, event, s) ?? ''}
               value={daysUntilText(target.daysUntil, s)}
               note={i18n.fullDate(target.date)}
-              highlighted={target.daysUntil <= SOON_DAYS}
+              highlighted={!event.memorial && target.daysUntil <= SOON_DAYS}
             />
           ))}
+          {service && <ValueRow label={s.nextMemorialService} value={service.name} note={`${i18n.fullDate(service.date)} · ${daysUntilText(service.daysUntil, s)}`} />}
         </Group>
+
+        <ThatDay event={event} />
 
         {notifyAnniversaries && (
           <Group>

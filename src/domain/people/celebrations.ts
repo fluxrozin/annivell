@@ -26,6 +26,10 @@ const LONGEVITY: ReadonlyMap<number, string> = new Map([
 
 export type Longevity = Readonly<{ name: string; age: number; date: CivilDate; daysUntil: number }>;
 
+/** 長寿のお祝いを迎える日のすべて。早い順。 */
+export const longevityDates = (born: CivilDate, policy: LeapDayPolicy): readonly Omit<Longevity, 'daysUntil'>[] =>
+  [...LONGEVITY].map(([age, name]) => ({ name, age, date: dateInYear(born.year + age, born.month, born.day, policy) }));
+
 /** 次の誕生日か、今の年齢が長寿のお祝いに当たるときだけ返す。両方なら次の誕生日を優先する。過ぎた日の daysUntil は負。 */
 export function longevityCelebration(born: CivilDate, today: CivilDate, policy: LeapDayPolicy): Longevity | undefined {
   for (const age of [nextBirthday(born, today, policy).turningAge, currentAge(born, today, policy)]) {

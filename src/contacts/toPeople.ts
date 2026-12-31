@@ -28,14 +28,14 @@ export type LoadedPeople = Readonly<{
   people: readonly Person[];
   /** 誕生日のない人も含む全員。記念日との関連付けに使う。 */
   everyone: readonly NamedContact[];
-  /** 誕生日はあるが表示できない件数（グレゴリオ暦以外だけ、または不正な日付）。推測で変換しない。 */
-  unsupportedCount: number;
+  /** 誕生日はあるが表示できない人（グレゴリオ暦以外だけ、または不正な日付）。推測で変換しない。 */
+  unsupported: readonly NamedContact[];
 }>;
 
 export function toPeople(contacts: readonly RawContact[]): LoadedPeople {
   const people: Person[] = [];
   const everyone: NamedContact[] = [];
-  let unsupportedCount = 0;
+  const unsupported: NamedContact[] = [];
   for (const c of contacts) {
     const birth = c.birthday ? toBirthDate(c.birthday) : undefined;
     const contact = {
@@ -53,10 +53,10 @@ export function toPeople(contacts: readonly RawContact[]): LoadedPeople {
     }
     everyone.push(contact);
     if (c.birthday || c.nonGregorianBirthday) {
-      unsupportedCount++;
+      unsupported.push(contact);
     }
   }
-  return { people, everyone, unsupportedCount };
+  return { people, everyone, unsupported };
 }
 
 const text = (value: string | null | undefined): string | undefined => value?.trim() || undefined;

@@ -85,9 +85,12 @@ export function solarLongitude(date: CivilDate, hours: number): number {
   return ((degrees % 360) + 360) % 360;
 }
 
+/** 七十二候の番号。立春の初候が0。 */
+export const seasonIndex = (date: CivilDate): number => Math.floor(((solarLongitude(date, 24) - 315 + 360) % 360) / 5);
+
 /** その日の二十四節気と七十二候。太陽が黄経を5度進むごとに次の候へ移り、移る時刻を含む日（日本時間）をその初日とする。 */
 export function seasonOf(date: CivilDate): Readonly<{ term: string; phase: string }> {
-  const index = Math.floor(((solarLongitude(date, 24) - 315 + 360) % 360) / 5);
+  const index = seasonIndex(date);
   const [term, phases] = SEASONS[Math.floor(index / 3)]!;
   return { term, phase: phases[index % 3]! };
 }

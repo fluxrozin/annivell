@@ -43,6 +43,8 @@ export type Settings = Readonly<{
   showChineseZodiac: boolean;
   showDaysSinceBirth: boolean;
   showContactMethods: boolean;
+  /** 命日にした記念日に、次の年回忌を出す。日本語で表示しているときだけ */
+  showMemorialServices: boolean;
   leapDayPolicy: LeapDayPolicy;
   birthdayRange: DateRange;
   birthdayOrder: SortOrder;
@@ -83,6 +85,7 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   showChineseZodiac: [true, false],
   showDaysSinceBirth: [true, false],
   showContactMethods: [true, false],
+  showMemorialServices: [true, false],
   leapDayPolicy: ['feb28', 'mar1'],
   birthdayRange: ['year', ...DATE_RANGES],
   birthdayOrder: ORDERS,

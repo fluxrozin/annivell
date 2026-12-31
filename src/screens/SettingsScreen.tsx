@@ -23,7 +23,8 @@ export function SettingsScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { space } = useTextScale();
-  const { settings, update, i18n: { s } } = useSettings();
+  const { settings, update, i18n } = useSettings();
+  const { s } = i18n;
   const { contacts, requestAccess } = useContacts();
   const { hidden } = useListedPeople();
   const { selfId, setSelfId } = useMarkedPeople();
@@ -86,6 +87,7 @@ export function SettingsScreen() {
           <SwitchRow label={s.showPhotos} value={settings.showContactPhotos} onChange={(showContactPhotos) => update({ showContactPhotos })} />
           <SwitchRow label={s.preferNickname} value={settings.preferNickname} onChange={(preferNickname) => update({ preferNickname })} />
           <SwitchRow label={s.showContactLists} value={settings.showContactLists} onChange={(showContactLists) => update({ showContactLists })} />
+          <NavigationRow label={s.contactCheck} onPress={() => router.push('/settings/check')} />
           <NavigationRow label={s.personItems} onPress={() => router.push('/settings/person')} />
           <NavigationRow
             label={s.hiddenPeople}
@@ -108,6 +110,12 @@ export function SettingsScreen() {
           <ChoiceRow label={s.leapDayFeb28} selected={settings.leapDayPolicy === 'feb28'} onPress={() => update({ leapDayPolicy: 'feb28' })} />
           <ChoiceRow label={s.leapDayMar1} selected={settings.leapDayPolicy === 'mar1'} onPress={() => update({ leapDayPolicy: 'mar1' })} />
         </Group>
+
+        {i18n.japaneseCustoms && (
+          <Group title={s.anniversaries} footer={s.memorialServicesNote}>
+            <SwitchRow label={s.showMemorialServices} value={settings.showMemorialServices} onChange={(showMemorialServices) => update({ showMemorialServices })} />
+          </Group>
+        )}
 
         <Group title={s.contactsAccess} footer={contacts.status === 'ready' && contacts.limited ? s.limitedNote : undefined}>
           <ValueRow label={s.accessStatus} value={accessText(contacts, s)} />

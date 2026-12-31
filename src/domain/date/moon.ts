@@ -40,8 +40,10 @@ function elongation(date: CivilDate, hours: number): number {
   return wrap(mean + periodic + nutation(t) - solarLongitude(date, hours));
 }
 
+/** 新月から次の新月までの平均の日数 */
+export const LUNAR_MONTH = 29.530589;
 /** 1時間に開く角度の平均 */
-const DEGREES_PER_HOUR = 360 / (29.530589 * 24);
+const DEGREES_PER_HOUR = 360 / (LUNAR_MONTH * 24);
 
 /** 直前の新月から正午までの日数 */
 function ageAtNoon(date: CivilDate): number {

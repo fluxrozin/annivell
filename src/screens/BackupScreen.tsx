@@ -25,7 +25,7 @@ export function BackupScreen() {
   const { settings, i18n } = useSettings();
   const { s } = i18n;
   const { anniversaries, restore } = useAnniversaries();
-  const { favoritePeople, hiddenPeople, selfId } = useMarkedPeople();
+  const { favoritePeople, hiddenPeople, selfId, growthPeople, unluckyPeople } = useMarkedPeople();
   const { mutedPeople } = useNotifications();
   const replaceData = useReplaceData();
   const [busy, setBusy] = useState<Busy>();
@@ -64,7 +64,8 @@ export function BackupScreen() {
       if (anniversaries.status !== 'ready') throw new Error('Anniversaries are not available');
       file = await run('create', (onProgress) => createBackup({
         anniversaries: events, localPeople: stored.people, records: stored.records, settings,
-        people: { favorite: [...favoritePeople], hidden: [...hiddenPeople], muted: [...mutedPeople], self: selfId },
+        people: { favorite: [...favoritePeople], hidden: [...hiddenPeople], muted: [...mutedPeople],
+          growth: [...growthPeople], unluckyMen: [...unluckyPeople.men], unluckyWomen: [...unluckyPeople.women], self: selfId },
       }, onProgress));
     } catch {
       if (shown.current) Alert.alert(s.backupFailed, s.backupFailedBody);

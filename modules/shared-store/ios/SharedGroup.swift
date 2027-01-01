@@ -5,8 +5,8 @@ import Security
 /// Sideloadly は署名のときに名前を書き換えるので、付いてきた署名の情報から実際の名前を読む。
 /// targets/widget と modules/shared-store/ios に同じ内容を置く。直すときは両方を変える。
 enum SharedGroup {
-  private static let service = "annivell"
-  private static let keychainName = "com.annivell.shared"
+  private static let service = "hitokoyomi"
+  private static let keychainName = "com.hitokoyomi.shared"
 
   /// 署名の情報。拡張機能に付いていなければ、アプリ本体のもの (PlugIns の2つ上) を読む。
   private static let entitlements: [String: Any]? = {
@@ -22,7 +22,7 @@ enum SharedGroup {
 
   /// 名前を指定せずに書いたときに使われる名前
   private static let defaultGroup: String? = {
-    let probe: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "annivell-probe", kSecAttrAccount: "probe"]
+    let probe: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "hitokoyomi-probe", kSecAttrAccount: "probe"]
     SecItemDelete(probe as CFDictionary)
     var item = probe
     item[kSecValueData] = Data("probe".utf8)

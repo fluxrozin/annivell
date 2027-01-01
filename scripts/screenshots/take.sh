@@ -1,6 +1,6 @@
 #!/bin/bash
 # 新しいシミュレータに架空のデータを入れて撮影する。macOS 専用。
-#   take.sh <Annivell.app> <出力先>
+#   take.sh <Hitokoyomi.app> <出力先>
 set -euo pipefail
 
 app=$1
@@ -8,8 +8,8 @@ mkdir -p "$2"
 output=$(cd "$2" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
-app_id=com.annivell.app
-demo_id=com.annivell.democontacts
+app_id=com.hitokoyomi.app
+demo_id=com.hitokoyomi.democontacts
 
 echo '== シミュレータを用意'
 device=$(xcrun simctl create Screenshots "${DEVICE:-iPhone 17}")
@@ -40,12 +40,12 @@ xcrun simctl launch --console-pty "$device" "$demo_id"
 ids="$(xcrun simctl get_app_container "$device" "$demo_id" data)/Documents/ids.json"
 test -s "$ids"
 
-echo '== Annivell を入れ、架空の記念日を加える'
+echo '== ひとこよみを入れ、架空の記念日を加える'
 xcrun simctl install "$device" "$app"
 xcrun simctl privacy "$device" grant contacts "$app_id"
 documents="$(xcrun simctl get_app_container "$device" "$app_id" data)/Documents"
 mkdir -p "$documents/SQLite" "$documents/anniversary-photos"
-node "$here/demo.ts" anniversaries "$ids" "$documents/SQLite/annivell.db"
+node "$here/demo.ts" anniversaries "$ids" "$documents/SQLite/hitokoyomi.db"
 # アプリと同じく、全画面用と、短辺320ピクセルの一覧用（small-）を置く。絵はすべて縦長
 for photo in "$here"/photos/*.jpg; do
   cp "$photo" "$documents/anniversary-photos/"

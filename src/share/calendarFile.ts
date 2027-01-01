@@ -10,14 +10,14 @@ export function toCalendarFile(
 ): string {
   const stamp = now.toISOString().replace(/[-:]|\.\d+/g, '');
   const lines = events.flatMap((event) => [
-    'BEGIN:VEVENT', `UID:${event.id}@annivell`, `DTSTAMP:${stamp}`,
+    'BEGIN:VEVENT', `UID:${event.id}@hitokoyomi`, `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${dateText(event.date)}`, `DTEND;VALUE=DATE:${dateText(addDays(event.date, 1))}`,
     ...(targetsOf(event).yearly ? [`RRULE:${yearlyRule(event, policy)}`] : []),
     `SUMMARY:${escaped(event.title)}`,
     ...(notes && event.note !== '' ? [`DESCRIPTION:${escaped(event.note)}`] : []),
     'TRANSP:TRANSPARENT', 'END:VEVENT',
   ]);
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Annivell//Anniversaries//EN', 'CALSCALE:GREGORIAN', ...lines, 'END:VCALENDAR']
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hitokoyomi//Anniversaries//EN', 'CALSCALE:GREGORIAN', ...lines, 'END:VCALENDAR']
     .map((line) => `${folded(line)}\r\n`).join('');
 }
 

@@ -9,7 +9,7 @@ struct TodayMilestonesIntent: AppIntent {
   static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
   func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-    let text = answer() ?? String(localized: "Open Annivell once, then try again.")
+    let text = answer() ?? String(localized: "Open Hitokoyomi once, then try again.")
     return .result(value: text, dialog: "\(text)")
   }
 
@@ -28,7 +28,7 @@ struct TodayMilestonesIntent: AppIntent {
 }
 
 /// 日本語の言い方は plugins/withShortcuts.js
-struct AnnivellShortcuts: AppShortcutsProvider {
+struct HitokoyomiShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
       intent: TodayMilestonesIntent(),

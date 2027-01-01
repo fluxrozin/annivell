@@ -15,7 +15,7 @@ import { shareFile } from '../ui/shareFile.ts';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
-/** 選んだ記念日だけを、カレンダーか Annivell で読み込めるファイルにして渡す。経路の ids は、コンマで区切った記念日の ID。 */
+/** 選んだ記念日だけを、カレンダーか「ひとこよみ」で読み込めるファイルにして渡す。経路の ids は、コンマで区切った記念日の ID。 */
 export function AnniversaryExportScreen() {
   const { ids = '' } = useLocalSearchParams<{ ids?: string }>();
   const router = useRouter();
@@ -47,7 +47,7 @@ export function AnniversaryExportScreen() {
     }
   };
   const onCalendar = () => run(async () => createExportFile('ics', toCalendarFile(events, { notes, policy, now: new Date() })));
-  const onAnnivell = () => {
+  const onThisApp = () => {
     const content = selectionContent(events, stored.records, { labels, notes, photos, records });
     const create = () => void run(() => createBackup({ ...EMPTY_CONTENT, selection: true, ...content }, undefined, () => {}));
     const missing = countMissingPhotos([...content.anniversaries, ...content.records]);
@@ -76,11 +76,11 @@ export function AnniversaryExportScreen() {
         {busy ? <Group><ValueRow label={s.preparing} value="" /></Group> : (
           <>
             <Group title={s.forCalendars} footer={s.calendarFileNote}><LinkRow label={s.shareCalendarFile} onPress={() => void onCalendar()} /></Group>
-            <Group title={s.forAnnivell} footer={s.annivellFileNote}>
+            <Group title={s.forThisApp} footer={s.appFileNote}>
               {events.some(({ countLabel }) => countLabel !== '') && <SwitchRow label={s.countLabel} value={labels} onChange={setLabels} />}
               <SwitchRow label={s.photo} value={photos} onChange={setPhotos} />
               <SwitchRow label={s.yearlyRecords} value={records} onChange={setRecords} />
-              <LinkRow label={s.shareAnnivellFile} onPress={onAnnivell} />
+              <LinkRow label={s.shareAppFile} onPress={onThisApp} />
             </Group>
           </>
         )}

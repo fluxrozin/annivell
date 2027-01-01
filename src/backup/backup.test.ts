@@ -22,7 +22,7 @@ const reader = (bytes: Uint8Array): ZipReader => ({
 });
 
 test('ZIP でないファイルと、途中で切れた ZIP を見分ける', async () => {
-  const bytes = await zip({ 'annivell.json': text('{}') });
+  const bytes = await zip({ 'hitokoyomi.json': text('{}') });
   assert.equal(await startsAsZip(reader(bytes)), true);
   assert.equal(await startsAsZip(reader(bytes.slice(0, 20))), true);
   assert.equal(await startsAsZip(reader(text('%PDF-1.7'))), false);
@@ -36,7 +36,7 @@ test('検査値は、長さや位置によらず ZIP の規格どおりになる
 });
 
 test('ZIP に入れたファイルを、そのまま取り出せる', async () => {
-  const files = { 'annivell.json': text('{"題名":"架空"}'), 'photos/a.jpg': Uint8Array.from({ length: 1001 }, (_, i) => i), empty: new Uint8Array() };
+  const files = { 'hitokoyomi.json': text('{"題名":"架空"}'), 'photos/a.jpg': Uint8Array.from({ length: 1001 }, (_, i) => i), empty: new Uint8Array() };
   const file = reader(await zip(files));
   const entries = await readZip(file);
   assert.deepEqual([...entries.keys()], Object.keys(files));
@@ -97,7 +97,7 @@ test('読めないバックアップは、理由を分けて断る', () => {
   assert.equal(changed({ anniversaries: undefined }), 'broken');
   assert.equal(withEvent({}), undefined);
   for (const broken of [
-    { date: '2026-02-30' }, { id: '../x' }, { photo: '../annivell.db' }, { photo: 'small-a.jpg' }, { milestoneRules: [{}] }, { title: 1 }, { endDate: 'x' }, { endDate: '2015-11-19' },
+    { date: '2026-02-30' }, { id: '../x' }, { photo: '../hitokoyomi.db' }, { photo: 'small-a.jpg' }, { milestoneRules: [{}] }, { title: 1 }, { endDate: 'x' }, { endDate: '2015-11-19' },
   ]) assert.equal(withEvent(broken), 'broken', JSON.stringify(broken));
   assert.equal(changed({ anniversaries: [saved['anniversaries'], saved['anniversaries']].flatMap((a) => a as object[]) }), 'broken');
 });
@@ -122,6 +122,12 @@ test('版1のバックアップも読める。1人だけの関連付けを引き
   assert.deepEqual(read.anniversaries, [{ ...event, personIds: ['ABC'], endDate: null, countLabel: '', memorial: false }]);
   assert.deepEqual([read.localPeople, read.records, read.people], [[], [], { favorite: ['A'], hidden: [], muted: [], growth: [], unluckyMen: [], unluckyWomen: [], self: '' }]);
   assert.deepEqual(parseBackup(json('')).anniversaries[0]!.personIds, []);
+});
+
+test('改名する前の Annivell で作ったバックアップも読める', () => {
+  const saved = JSON.parse(formatBackup(backup)) as Record<string, unknown>;
+  assert.equal(saved['app'], 'hitokoyomi');
+  assert.deepEqual(parseBackup(JSON.stringify({ ...saved, app: 'annivell' })), backup);
 });
 
 test('足す人の印だけを選び、「自分」は含めない', () => {

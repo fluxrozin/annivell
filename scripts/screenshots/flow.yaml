@@ -1,5 +1,5 @@
 # 画面を順に開いて撮る。文字は正規表現で、読み上げ用のラベル（「名前, 日付, …」）全体と比べる。
-appId: com.annivell.app
+appId: com.hitokoyomi.app
 ---
 - launchApp:
     permissions:

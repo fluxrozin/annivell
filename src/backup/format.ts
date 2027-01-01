@@ -9,7 +9,11 @@ import { parseSettings, type Settings } from '../settings/settings.ts';
 /** 形を変えたら増やし、古い版も読めるようにする。項目を足すだけなら、読めないときの値を決めて増やさない。 */
 /** 2: 連絡先にない人、1年ごとの記録、複数の人物、終了日などを加えた。1の記念日は personId に1人だけを持つ。 */
 export const FORMAT_VERSION = 2;
-export const DATA_FILE = 'annivell.json';
+export const DATA_FILE = 'hitokoyomi.json';
+const APP = 'hitokoyomi';
+/** 改名する前の Annivell で作ったバックアップも読む。中身の形は同じで、名前だけが違う。 */
+export const OLD_DATA_FILE = 'annivell.json';
+const OLD_APP = 'annivell';
 
 export type MarkedPeople = Readonly<{
   favorite: readonly string[];
@@ -52,7 +56,7 @@ export class BackupError extends Error {
 
 export function formatBackup({ createdAt, selection, anniversaries, localPeople, records, settings, people }: Backup): string {
   return JSON.stringify({
-    app: 'annivell', version: FORMAT_VERSION, createdAt: createdAt.toISOString(), selection,
+    app: APP, version: FORMAT_VERSION, createdAt: createdAt.toISOString(), selection,
     anniversaries: anniversaries.map((event) => ({ ...event, date: formatDate(event.date), endDate: event.endDate && formatDate(event.endDate) })),
     localPeople,
     records: records.map((record) => ({ ...record, takenOn: record.takenOn && formatDate(record.takenOn) })),
@@ -67,7 +71,7 @@ export function parseBackup(json: string): Backup {
   } catch {
     throw new BackupError('broken');
   }
-  if (!isRecord(value) || value['app'] !== 'annivell') throw new BackupError('notBackup');
+  if (!isRecord(value) || (value['app'] !== APP && value['app'] !== OLD_APP)) throw new BackupError('notBackup');
   const version = value['version'];
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) throw new BackupError('broken');
   if (version > FORMAT_VERSION) throw new BackupError('newer');

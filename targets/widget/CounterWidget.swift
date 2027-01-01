@@ -82,12 +82,12 @@ struct CounterView: View {
         if let count = event.count(at: Days.number(entry.date) - data.start) {
           content(data, event, count).opens(event.path)
         } else {
-          Notice(text: "Open Annivell to update.")
+          Notice(text: "Open Hitokoyomi to update.")
         }
       } else if entry.chosenIsMissing {
         Notice(text: "Touch and hold, then edit the widget to choose an anniversary.")
       } else {
-        Notice(text: "Choose what to show in Annivell’s settings.").opens("/settings/widgets")
+        Notice(text: "Choose what to show in Hitokoyomi’s settings.").opens("/settings/widgets")
       }
     }
     .containerBackground(for: .widget) { background }

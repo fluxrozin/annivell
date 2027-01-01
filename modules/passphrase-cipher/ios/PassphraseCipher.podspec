@@ -4,11 +4,11 @@ Pod::Spec.new do |s|
   s.summary        = 'Passphrase encryption with CryptoKit and CommonCrypto'
   s.description    = s.summary
   s.license        = 'UNLICENSED'
-  s.author         = 'Annivell'
-  s.homepage       = 'https://github.com/fluxrozin/annivell'
+  s.author         = 'Hitokoyomi'
+  s.homepage       = 'https://github.com/fluxrozin/hitokoyomi'
   s.platforms      = { :ios => '16.4' }
   s.swift_version  = '5.9'
-  s.source         = { git: 'https://github.com/fluxrozin/annivell.git' }
+  s.source         = { git: 'https://github.com/fluxrozin/hitokoyomi.git' }
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'

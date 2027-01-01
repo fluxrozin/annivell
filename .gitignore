@@ -1,9 +1,11 @@
 # ローカルだけで管理する文書と、アイコンの案
-/Annivell_Claude_Code_Handoff*
+/Hitokoyomi_Claude_Code_Handoff*
 /design/
 
 # アプリのバックアップ（記念日と写真が入る）と、CI の成果物。展開したものも含む
 *.zip
+/Hitokoyomi-*
+hitokoyomi.json
 /Annivell-*
 annivell.json
 /screenshots/

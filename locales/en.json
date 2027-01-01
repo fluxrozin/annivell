@@ -1,11 +1,12 @@
 {
+  "CFBundleDisplayName": "Hitokoyomi",
   "NSContactsUsageDescription": "Used to show birthdays and contact details and to link people to anniversaries. Your contacts are never sent anywhere.",
   "NSPhotoLibraryAddUsageDescription": "Used only to save images you choose. Your other photos can’t be seen.",
   "ios": {
     "Localizable.strings": {
       "Today’s Milestones": "Today’s Milestones",
       "Tells you about today’s birthdays and anniversaries, or the next ones.": "Tells you about today’s birthdays and anniversaries, or the next ones.",
-      "Open Annivell once, then try again.": "Open Annivell once, then try again."
+      "Open Hitokoyomi once, then try again.": "Open Hitokoyomi once, then try again."
     }
   }
 }

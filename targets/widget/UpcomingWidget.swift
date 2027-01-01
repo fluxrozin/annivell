@@ -42,12 +42,12 @@ struct UpcomingView: View {
           content(data, first, items).opens(first.path)
         } else if data.almanac(on: entry.day) == nil {
           // 渡された日数を過ぎると、予定がないのか、まだ受け取っていないのかがわからない。
-          Notice(text: "Open Annivell to update.")
+          Notice(text: "Open Hitokoyomi to update.")
         } else {
           Notice(text: "Nothing coming up")
         }
       } else {
-        Notice(text: "Choose what to show in Annivell’s settings.").opens("/settings/widgets")
+        Notice(text: "Choose what to show in Hitokoyomi’s settings.").opens("/settings/widgets")
       }
     }
     .containerBackground(.background, for: .widget)
@@ -83,7 +83,7 @@ struct UpcomingView: View {
     case .systemMedium:
       VStack(spacing: 8) {
         ForEach(Array(items.prefix(3).enumerated()), id: \.offset) { _, item in
-          Link(destination: URL(string: "annivell:/" + item.path)!) { row(data, item) }
+          Link(destination: URL(string: "hitokoyomi:/" + item.path)!) { row(data, item) }
         }
       }
       .frame(maxHeight: .infinity, alignment: .top)

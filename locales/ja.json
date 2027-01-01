@@ -1,11 +1,12 @@
 {
+  "CFBundleDisplayName": "ひとこよみ",
   "NSContactsUsageDescription": "誕生日や電話番号などを表示したり、記念日に人物を関連付けたりするために使います。外部に送ることはありません。",
   "NSPhotoLibraryAddUsageDescription": "選んだ画像を保存するためだけに使います。ほかの写真を見ることはありません。",
   "ios": {
     "Localizable.strings": {
       "Today’s Milestones": "今日の節目",
       "Tells you about today’s birthdays and anniversaries, or the next ones.": "今日の誕生日と記念日か、次の予定を答えます。",
-      "Open Annivell once, then try again.": "Annivell を一度開いてから、もう一度試してください。"
+      "Open Hitokoyomi once, then try again.": "ひとこよみを一度開いてから、もう一度試してください。"
     }
   }
 }

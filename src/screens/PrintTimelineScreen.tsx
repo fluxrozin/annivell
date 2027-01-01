@@ -85,7 +85,7 @@ export function PrintTimelineScreen() {
   });
   const onShare = () => run(async (options) => {
     const { uri } = await printToFileAsync(options);
-    const file = await moveToExports(new File(uri), 'Annivell-timeline.pdf');
+    const file = await moveToExports(new File(uri), 'Hitokoyomi-timeline.pdf');
     await shareFile(file.uri);
     discardExports(); // 名前と生年月日が入っているので、残さない
   });

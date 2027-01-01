@@ -2,7 +2,7 @@ import { Directory, File, FileMode, Paths } from 'expo-file-system';
 
 import { photoFiles } from '../anniversaries/photos.ts';
 import { deviceCipher } from './cipher.ts';
-import { BackupError, DATA_FILE, formatBackup, parseBackup, type Backup } from './format.ts';
+import { BackupError, DATA_FILE, formatBackup, OLD_DATA_FILE, parseBackup, type Backup } from './format.ts';
 import { createSealer, isSealed, openSealed, SealError } from './sealed.ts';
 import { readEntry, readZip, startsAsZip, writeZip, type ZipReader, type ZipSource } from './zip.ts';
 
@@ -35,7 +35,7 @@ export async function createBackup(content: Omit<Backup, 'createdAt'>, passphras
   const anniversaries = content.anniversaries.map(collect);
   const records = content.records.map(collect);
   const json = new TextEncoder().encode(formatBackup({ ...content, anniversaries, records, createdAt }));
-  const file = newExportFile(content.selection ? 'selected' : '', passphrase === undefined ? 'zip' : 'annivell', createdAt);
+  const file = newExportFile(content.selection ? 'selected' : '', passphrase === undefined ? 'zip' : 'hitokoyomi', createdAt);
   const handle = file.open(FileMode.WriteOnly);
   const all = [{ name: DATA_FILE, read: async () => json }, ...sources];
   const total = all.length * 2;
@@ -88,7 +88,7 @@ export const discardExports = (): void => remove(exportFolder());
 function newExportFile(kind: string, extension: string, now: Date): File {
   const pad = (value: number) => String(value).padStart(2, '0');
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  const file = new File(emptied(exportFolder()), `${['Annivell', kind, date].filter((part) => part !== '').join('-')}.${extension}`);
+  const file = new File(emptied(exportFolder()), `${['Hitokoyomi', kind, date].filter((part) => part !== '').join('-')}.${extension}`);
   file.create();
   return file;
 }
@@ -141,7 +141,7 @@ async function inspect(
     if (!sealed && !await startsAsZip(raw)) throw new BackupError('notBackup');
     const zip = sealed ? await openSealed(deviceCipher, raw, passphrase ?? '').catch(broken) : raw;
     const entries = await readZip(zip).catch(broken);
-    const data = entries.get(DATA_FILE);
+    const data = entries.get(DATA_FILE) ?? entries.get(OLD_DATA_FILE);
     if (!data) throw new BackupError('notBackup');
     const backup = parseBackup(new TextDecoder().decode(await readEntry(zip, data).catch(broken)));
     const photos = [...new Set([...backup.anniversaries, ...backup.records].map((e) => e.photo).filter((photo) => photo !== ''))];

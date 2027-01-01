@@ -107,7 +107,7 @@ extension Color {
 
 extension View {
   /// 押したときに開くアプリの画面。path は「/person/…」の形
-  func opens(_ path: String) -> some View { widgetURL(URL(string: "annivell:/" + path)) }
+  func opens(_ path: String) -> some View { widgetURL(URL(string: "hitokoyomi:/" + path)) }
 }
 
 /// 出す内容がないときの文

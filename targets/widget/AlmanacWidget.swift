@@ -20,7 +20,7 @@ struct AlmanacView: View {
       if let today = entry.data?.almanac(on: entry.day) {
         content(today).opens("/calendar")
       } else {
-        Notice(text: "Open Annivell to update.")
+        Notice(text: "Open Hitokoyomi to update.")
       }
     }
     .containerBackground(.background, for: .widget)

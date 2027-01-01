@@ -18,6 +18,7 @@ export type Cipher = Readonly<{
 }>;
 
 export const MIN_PASSPHRASE = 8;
+/** 改名する前のアプリの名前に由来する。変えると、前に作ったファイルを開けなくなる */
 const MAGIC = new TextEncoder().encode('ANVLSEAL');
 const VERSION = 1;
 const HEADER = 40;

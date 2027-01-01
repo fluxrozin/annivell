@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct AnnivellWidgets: WidgetBundle {
+struct HitokoyomiWidgets: WidgetBundle {
   var body: some Widget {
     UpcomingWidget()
     CounterWidget()

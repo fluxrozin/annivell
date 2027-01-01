@@ -19,7 +19,7 @@ export function AboutScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
-        <Group title="Annivell"><ValueRow label={s.version} value={Constants.expoConfig?.version ?? '-'} /></Group>
+        <Group title={s.appName}><ValueRow label={s.version} value={Constants.expoConfig?.version ?? '-'} /></Group>
         <Group title={s.privacy}>
           {s.privacyItems.map(([title, body]) => (
             <View key={title} accessible style={[styles.item, { paddingVertical: space(12), gap: space(4) }]}>

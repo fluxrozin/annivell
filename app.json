@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Annivell",
-    "slug": "annivell",
-    "scheme": "annivell",
+    "name": "Hitokoyomi",
+    "slug": "hitokoyomi",
+    "scheme": "hitokoyomi",
     "version": "0.9.0",
     "platforms": [
       "ios"
@@ -15,7 +15,7 @@
       "ja": "./locales/ja.json"
     },
     "ios": {
-      "bundleIdentifier": "com.annivell.app",
+      "bundleIdentifier": "com.hitokoyomi.app",
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
@@ -24,7 +24,7 @@
       },
       "entitlements": {
         "com.apple.security.application-groups": [
-          "group.com.annivell.app"
+          "group.com.hitokoyomi.app"
         ]
       }
     },

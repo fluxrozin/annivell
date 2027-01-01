@@ -48,8 +48,8 @@ jobs:
       - name: Build without signing
         run: |
           xcodebuild build \
-            -workspace ios/Annivell.xcworkspace \
-            -scheme Annivell \
+            -workspace ios/Hitokoyomi.xcworkspace \
+            -scheme Hitokoyomi \
             -configuration "$CONFIGURATION" \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
@@ -58,17 +58,17 @@ jobs:
       # 番号が同じままだと、入れ直しても iOS が前のウィジェットの一覧を出し続けることがある。署名の前に変える。
       - name: Set build number
         run: |
-          APP="build/Build/Products/$CONFIGURATION-iphoneos/Annivell.app"
-          for bundle in "$APP" "$APP/PlugIns/AnnivellWidget.appex"; do
+          APP="build/Build/Products/$CONFIGURATION-iphoneos/Hitokoyomi.app"
+          for bundle in "$APP" "$APP/PlugIns/HitokoyomiWidget.appex"; do
             /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" "$bundle/Info.plist"
           done
       # 署名なしのままだと、共有の領域 (App Group) を使う宣言が IPA に残らず、Sideloadly が付けられない。
       # 証明書の要らない仮の署名で宣言を入れる。本物の署名は Sideloadly が付け直す。
       - name: Embed entitlements
         env:
-          TEAM: ANNIVELL00
+          TEAM: HITOKOYOMI
         run: |
-          APP="build/Build/Products/$CONFIGURATION-iphoneos/Annivell.app"
+          APP="build/Build/Products/$CONFIGURATION-iphoneos/Hitokoyomi.app"
           find "$APP" \( -name '*.framework' -o -name '*.dylib' \) -prune -exec codesign --force --sign - {} \;
           # 署名し直す道具が元の署名と見分けられるよう、仮のチーム ID で、本物と同じ項目をそろえる。
           sign() { # 対象、宣言のファイル、アプリ ID
@@ -77,31 +77,31 @@ jobs:
               -c "Add :application-identifier string $TEAM.$3" \
               -c "Add :com.apple.developer.team-identifier string $TEAM" \
               -c 'Add :keychain-access-groups array' \
-              -c "Add :keychain-access-groups:0 string $TEAM.com.annivell.shared" \
+              -c "Add :keychain-access-groups:0 string $TEAM.com.hitokoyomi.shared" \
               entitlements.plist
             codesign --force --sign - --entitlements entitlements.plist "$1"
           }
-          sign "$APP/PlugIns/AnnivellWidget.appex" ios/.targets/AnnivellWidget/generated.entitlements com.annivell.app.widget
-          sign "$APP" ios/Annivell/Annivell.entitlements com.annivell.app
-          for bundle in "$APP" "$APP/PlugIns/AnnivellWidget.appex"; do
-            codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q 'group.com.annivell.app'
+          sign "$APP/PlugIns/HitokoyomiWidget.appex" ios/.targets/HitokoyomiWidget/generated.entitlements com.hitokoyomi.app.widget
+          sign "$APP" ios/Hitokoyomi/Hitokoyomi.entitlements com.hitokoyomi.app
+          for bundle in "$APP" "$APP/PlugIns/HitokoyomiWidget.appex"; do
+            codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q 'group.com.hitokoyomi.app'
           done
       # 文言のファイルは、対象に入らなくてもビルドは通るので、ここで確かめる。
       - name: Check localized strings
         run: |
-          APP="build/Build/Products/$CONFIGURATION-iphoneos/Annivell.app"
-          for file in Localizable.strings AppShortcuts.strings PlugIns/AnnivellWidget.appex/Localizable.strings; do
+          APP="build/Build/Products/$CONFIGURATION-iphoneos/Hitokoyomi.app"
+          for file in InfoPlist.strings Localizable.strings AppShortcuts.strings PlugIns/HitokoyomiWidget.appex/InfoPlist.strings PlugIns/HitokoyomiWidget.appex/Localizable.strings; do
             test -f "$APP/$(dirname "$file")/ja.lproj/$(basename "$file")" || { echo "Missing: $file"; exit 1; }
           done
       - name: Package IPA
         run: |
           mkdir Payload
-          cp -R "build/Build/Products/$CONFIGURATION-iphoneos/Annivell.app" Payload/
-          zip -qry Annivell-unsigned.ipa Payload
+          cp -R "build/Build/Products/$CONFIGURATION-iphoneos/Hitokoyomi.app" Payload/
+          zip -qry Hitokoyomi-unsigned.ipa Payload
       - uses: actions/upload-artifact@v7
         with:
-          name: Annivell-${{ inputs.configuration }}-unsigned
-          path: Annivell-unsigned.ipa
+          name: Hitokoyomi-${{ inputs.configuration }}-unsigned
+          path: Hitokoyomi-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v7

@@ -13,3 +13,9 @@ export function allSelected(selected: ReadonlySet<string>, visible: readonly str
 export function toggledAll(selected: ReadonlySet<string>, visible: readonly string[]): ReadonlySet<string> {
   return allSelected(selected, visible) ? new Set() : new Set([...selected, ...visible]);
 }
+
+/** 選んだうち、検索などで隠れている数。まとめて消す前に知らせる。 */
+export function countOutOfSight(selected: ReadonlySet<string>, visible: readonly string[]): number {
+  const shown = new Set(visible);
+  return [...selected].filter((id) => !shown.has(id)).length;
+}

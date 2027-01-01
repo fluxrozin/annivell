@@ -17,7 +17,7 @@ function contrast(a: string, b: string): number {
 test('どのテーマカラーでも、明るい画面と暗い画面の文字が読める', () => {
   for (const accent of ACCENTS) for (const scheme of ['light', 'dark'] as const) {
     const t = themeOf(accent, scheme);
-    const pairs = [[t.accent, t.card], [t.accent, t.background], [t.accentText, t.accent], [t.text, t.avatar]] as const;
+    const pairs = [[t.accent, t.card], [t.accent, t.background], [t.accentText, t.accent], [t.text, t.avatar], [t.placeholder, t.card]] as const;
     for (const [text, behind] of pairs) assert.ok(contrast(text, behind) >= 4.5, `${accent} ${scheme}: ${text} / ${behind}`);
   }
 });

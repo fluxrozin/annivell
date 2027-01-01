@@ -42,7 +42,7 @@ export function ListRow({ leading, title, detail, value, note, highlighted = fal
       accessible
       accessibilityRole={selecting ? 'checkbox' : 'button'}
       accessibilityState={selecting ? { checked: selected } : undefined}
-      accessibilityLabel={[title, favorite && s.favorite, detail, value, note].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, favorite && s.isFavorite, detail, value, note].filter(Boolean).join(', ')}
       // ほかの行のボタンが出ている間は、まずそれを閉じる。
       onPress={() => { if (!closeOpenRow()) onPress(); }}
       onLongPress={onMenu}

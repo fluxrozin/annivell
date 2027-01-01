@@ -86,6 +86,35 @@ export function applyGesture(framing: PhotoFraming, frame: Size, { from, to, sca
   }, frame);
 }
 
+export const MOVES = ['left', 'right', 'up', 'down'] as const;
+/** 写真を動かす向き */
+export type Move = (typeof MOVES)[number];
+/** 1回の操作で動かす、枠の大きさに対する割合と、拡大する倍率 */
+const MOVE_STEP = 0.1;
+const ZOOM_STEP = 1.1;
+
+/** 指の代わりに、写真を決まった分だけ動かす。 */
+export function stepMove(framing: PhotoFraming, frame: Size, move: Move): PhotoFraming {
+  'worklet';
+  const x = move === 'left' ? -1 : move === 'right' ? 1 : 0;
+  const y = move === 'up' ? -1 : move === 'down' ? 1 : 0;
+  const to = { x: x * frame.width * MOVE_STEP, y: y * frame.height * MOVE_STEP };
+  return applyGesture(framing, frame, { from: { x: 0, y: 0 }, to, scale: 1 });
+}
+
+/** 枠の中央を軸に、決まった分だけ拡大、縮小する。 */
+export function stepZoom(framing: PhotoFraming, frame: Size, larger: boolean): PhotoFraming {
+  'worklet';
+  const center = { x: 0, y: 0 };
+  return applyGesture(framing, frame, { from: center, to: center, scale: larger ? ZOOM_STEP : 1 / ZOOM_STEP });
+}
+
+/** 読み上げに使う、丸めた倍率と、枠の中央に見えている位置（%）。 */
+export function roundPlace({ zoom, x, y }: PhotoFraming): Readonly<{ zoom: number; x: number; y: number }> {
+  'worklet';
+  return { zoom: Math.round(zoom * 10) / 10, x: Math.round(x * 100), y: Math.round(y * 100) };
+}
+
 /** 向きを、90度ごとの回転と、そこからの傾きに分ける。 */
 export function splitRotation(rotation: number): Readonly<{ quarter: number; tilt: number }> {
   const quarter = Math.round(rotation / 90) * 90;

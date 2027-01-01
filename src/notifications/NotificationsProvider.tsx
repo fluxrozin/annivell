@@ -8,7 +8,7 @@ import { AppState } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
+import { useListedPeople, useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { useStoredPeople } from '../contacts/storedPeople.ts';
 import { anyNotice, usesWidgets } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
@@ -32,7 +32,9 @@ type Value = Readonly<{
   requestPermission: () => Promise<void>;
   /** 予約した通知。準備ができていなければ undefined */
   planned: readonly PlannedNotification[] | undefined;
+  /** 端末の予約を planned に合わせられなかった。前の予約が残っていることがある */
   failed: boolean;
+  retry: () => void;
   mutedPeople: ReadonlySet<string>;
   setPersonMuted: (ids: string | readonly string[], muted: boolean) => void;
   /** バックアップの内容に入れ替える。保存できなければ例外を投げる */
@@ -45,11 +47,14 @@ const NotificationsContext = createContext<Value | undefined>(undefined);
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { contacts, today } = useContacts();
   const { listed } = useListedPeople();
+  const { hiddenUnread } = useMarkedPeople();
   const { anniversaries } = useAnniversaries();
   const { settings, i18n } = useSettings();
   const [permission, setPermission] = useState<Permission>('unknown');
-  const [mutedPeople, setPersonMuted, replaceMutedPeople] = useStoredPeople('mutedPeople');
+  const [mutedPeople, setPersonMuted, replaceMutedPeople, mutedUnread] = useStoredPeople('mutedPeople');
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
   const refreshPermission = useCallback(async () => {
     try {
@@ -81,11 +86,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (permission === 'unknown') return undefined;
     if (permission !== 'granted') return [];
     return plannedNotifications({
-      settings, i18n, contactsStatus: contacts.status, people: listed,
+      settings, i18n, people: listed,
+      // 非表示や通知オフの人を読めなければ、その人まで知らせないよう、連絡先を読めないときと同じに扱う。
+      contactsStatus: hiddenUnread || mutedUnread ? 'error' : contacts.status,
       events: anniversaries.status === 'ready' ? anniversaries.events : undefined, mutedPeople, now: new Date(),
     });
     // today は、日付が変わったときに計算し直すために見る。
-  }, [permission, settings, i18n, contacts, listed, anniversaries, mutedPeople, today]);
+  }, [permission, settings, i18n, contacts, listed, anniversaries, mutedPeople, hiddenUnread, mutedUnread, today]);
 
   const refills = (permission === 'granted' && anyNotice(settings)) || usesWidgets(settings);
   useEffect(() => {
@@ -95,11 +102,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!planned) return;
     syncNotifications(planned).then(() => setFailed(false), () => setFailed(true));
-  }, [planned]);
+  }, [planned, attempt]);
 
   const value = useMemo(
-    () => ({ permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople }),
-    [permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople],
+    () => ({ permission, requestPermission, planned, failed, retry, mutedPeople, setPersonMuted, replaceMutedPeople }),
+    [permission, requestPermission, planned, failed, retry, mutedPeople, setPersonMuted, replaceMutedPeople],
   );
   return <NotificationsContext value={value}>{children}</NotificationsContext>;
 }

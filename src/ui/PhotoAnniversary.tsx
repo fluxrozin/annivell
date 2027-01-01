@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Anniversary } from '../domain/anniversaries/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AnniversaryBackdrop, hasPhoto } from './AnniversaryBackdrop.tsx';
+import { useDarkBehindTabBar } from './TabBarVisibility.tsx';
 import { CAPTION_BOTTOM, PhotoCaption, type Caption } from './PhotoCaption.tsx';
 
 const WHITE = '#ffffff';
@@ -22,6 +23,7 @@ type Props = Readonly<{
 export function PhotoAnniversary({ event, caption, onShare, onDetails, onEdit }: Props) {
   const { s } = useSettings().i18n;
   const focused = useIsFocused();
+  useDarkBehindTabBar(hasPhoto(event)); // 写真の下側は文字のために暗くしてある
   const { width, height } = useWindowDimensions();
   const bottom = Math.max(useSafeAreaInsets().bottom + 24, CAPTION_BOTTOM);
 

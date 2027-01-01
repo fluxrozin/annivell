@@ -85,7 +85,7 @@ export function BirthdaysScreen() {
           <Stack.Toolbar.View>
             <MenuButton
               label={s.listOptions}
-              filtering={favoritesOnly}
+              filtering={favoritesOnly || range !== 'year'}
               sections={[
                 {
                   title: s.filter,

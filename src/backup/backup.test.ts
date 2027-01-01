@@ -5,7 +5,7 @@ import { rulesFrom, type Anniversary } from '../domain/anniversaries/index.ts';
 import { civilDate } from '../domain/date/index.ts';
 import { parseSettings } from '../settings/settings.ts';
 import { BackupError, formatBackup, parseBackup, type Backup } from './format.ts';
-import { crc32, readEntry, readZip, writeZip, type ZipReader } from './zip.ts';
+import { crc32, readEntry, readZip, startsAsZip, writeZip, type ZipReader } from './zip.ts';
 
 const text = (value: string) => new TextEncoder().encode(value);
 
@@ -18,6 +18,14 @@ async function zip(files: Record<string, Uint8Array>): Promise<Uint8Array> {
 
 const reader = (bytes: Uint8Array): ZipReader => ({
   size: bytes.length, read: async (offset, length) => bytes.slice(offset, offset + length),
+});
+
+test('ZIP でないファイルと、途中で切れた ZIP を見分ける', async () => {
+  const bytes = await zip({ 'annivell.json': text('{}') });
+  assert.equal(await startsAsZip(reader(bytes)), true);
+  assert.equal(await startsAsZip(reader(bytes.slice(0, 20))), true);
+  assert.equal(await startsAsZip(reader(text('%PDF-1.7'))), false);
+  assert.equal(await startsAsZip(reader(new Uint8Array())), false);
 });
 
 test('検査値は、長さや位置によらず ZIP の規格どおりになる', () => {

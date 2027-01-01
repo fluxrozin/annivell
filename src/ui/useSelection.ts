@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { allSelected, toggled, toggledAll } from './selection.ts';
+import { allSelected, countOutOfSight, toggled, toggledAll } from './selection.ts';
 import { closeOpenRow } from './SwipeRow.tsx';
 
 export type Selection = Readonly<{
   /** 一覧が選択の状態か */
   active: boolean;
   selected: ReadonlySet<string>;
+  /** 選んだうち、検索や絞り込みで今は見えていない数 */
+  outOfSight: number;
   allSelected: boolean;
   start: () => void;
   finish: () => void;
@@ -21,6 +23,7 @@ export function useSelection(existing: readonly string[], visible: readonly stri
   const [chosen, setChosen] = useState<ReadonlySet<string>>();
   // 選んだ後で削除されたり、非表示になったりしたものは数えない。
   const selected = useMemo(() => (chosen ? new Set(existing.filter((id) => chosen.has(id))) : NOTHING), [chosen, existing]);
+  const outOfSight = useMemo(() => countOutOfSight(selected, visible), [selected, visible]);
   const start = useCallback(() => {
     closeOpenRow();
     setChosen(NOTHING);
@@ -28,5 +31,5 @@ export function useSelection(existing: readonly string[], visible: readonly stri
   const finish = useCallback(() => setChosen(undefined), []);
   const toggle = useCallback((id: string) => setChosen((current) => current && toggled(current, id)), []);
   const toggleAll = useCallback(() => setChosen((current) => current && toggledAll(current, visible)), [visible]);
-  return { active: chosen !== undefined, selected, allSelected: allSelected(selected, visible), start, finish, toggle, toggleAll };
+  return { active: chosen !== undefined, selected, outOfSight, allSelected: allSelected(selected, visible), start, finish, toggle, toggleAll };
 }

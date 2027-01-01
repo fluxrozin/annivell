@@ -4,16 +4,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
-import { createBackup, discardOpened, discardPicked, openBackup, pickBackup, type OpenedBackup } from '../backup/files.ts';
-import { BackupError } from '../backup/format.ts';
+import { countMissingPhotos, createBackup, discardOpened, discardPicked, openBackup, pickBackup, type OpenedBackup } from '../backup/files.ts';
+import { BackupError, type MarkedPeople } from '../backup/format.ts';
 import { lastBackupAt, recordBackup } from '../backup/lastBackup.ts';
 import { MIN_PASSPHRASE } from '../backup/sealed.ts';
 import { useReplaceData } from '../backup/useReplaceData.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
-import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
+import { readMarkedPeople } from '../contacts/readStoredPeople.ts';
 import { diffDays, localToday } from '../domain/date/index.ts';
 import { sameRecord } from '../domain/anniversaries/index.ts';
-import { useNotifications } from '../notifications/NotificationsProvider.tsx';
+import { readSettings } from '../settings/readSettings.ts';
+import type { Settings } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Group, InputRow, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { shareFile } from '../ui/shareFile.ts';
@@ -29,11 +30,9 @@ type Busy = Readonly<{ task: 'create' | 'open'; done: number; total: number }>;
 export function BackupScreen() {
   const theme = useTheme();
   const { space } = useTextScale();
-  const { settings, i18n } = useSettings();
+  const { i18n } = useSettings();
   const { s } = i18n;
   const { anniversaries, restore } = useAnniversaries();
-  const { favoritePeople, hiddenPeople, selfId, growthPeople, unluckyPeople } = useMarkedPeople();
-  const { mutedPeople } = useNotifications();
   const replaceData = useReplaceData();
   const [busy, setBusy] = useState<Busy>();
   const [opened, setOpened] = useState<OpenedBackup>();
@@ -69,6 +68,7 @@ export function BackupScreen() {
   const addedPeople = opened?.backup.localPeople.filter((p) => !stored.people.some(({ id }) => id === p.id)) ?? [];
   const addedRecords = opened?.backup.records.filter((r) => !stored.records.some((now) => sameRecord(now, r))) ?? [];
   const unreadable = anniversaries.status === 'ready' ? anniversaries.unreadable : [];
+  const unreadablePeople = anniversaries.status === 'ready' ? anniversaries.unreadablePeople : 0;
   /** 足すと、アプリ内にある読み取れない内容と入れ替わるもの */
   const overwritten = added.filter((e) => unreadable.includes(e.id)).length;
 
@@ -83,14 +83,31 @@ export function BackupScreen() {
 
   const tooShort = passphrase.length < MIN_PASSPHRASE;
   const canCreate = !encrypts || (!tooShort && passphrase === repeated);
-  const onCreate = async () => {
-    let file: File;
+  const onCreate = () => {
+    const missing = countMissingPhotos([...events, ...stored.records]);
+    if (missing === 0) {
+      void create();
+      return;
+    }
+    Alert.alert(s.photosMissingTitle(missing), s.photosMissingBody, [
+      { text: s.cancel, style: 'cancel' },
+      { text: s.createAnyway, onPress: () => void create() },
+    ]);
+  };
+  const create = async () => {
+    let saved: Readonly<{ settings: Settings; people: MarkedPeople }>;
     try {
       if (anniversaries.status !== 'ready') throw new Error('Anniversaries are not available');
+      // 画面の値は、読めなかったときに既定値になっている。空のまま書き出さないよう、保存した内容を読む。
+      saved = { settings: readSettings(), people: readMarkedPeople() };
+    } catch {
+      Alert.alert(s.backupFailed, s.backupUnreadBody);
+      return;
+    }
+    let file: File;
+    try {
       file = await run('create', (onProgress) => createBackup({
-        selection: false, anniversaries: events, localPeople: stored.people, records: stored.records, settings,
-        people: { favorite: [...favoritePeople], hidden: [...hiddenPeople], muted: [...mutedPeople],
-          growth: [...growthPeople], unluckyMen: [...unluckyPeople.men], unluckyWomen: [...unluckyPeople.women], self: selfId },
+        selection: false, anniversaries: events, localPeople: stored.people, records: stored.records, ...saved,
       }, encrypts ? passphrase : undefined, onProgress));
     } catch {
       if (shown.current) Alert.alert(s.backupFailed, s.backupFailedBody);
@@ -179,7 +196,7 @@ export function BackupScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
-        <Group title={s.createBackupTitle} footer={[encrypts ? s.encryptedNote : s.backupNote, unreadable.length > 0 && s.backupUnreadable(unreadable.length)].filter(Boolean).join('\n')}>
+        <Group title={s.createBackupTitle} footer={[encrypts ? s.encryptedNote : s.backupNote, unreadable.length > 0 && s.backupUnreadable(unreadable.length), unreadablePeople > 0 && s.backupUnreadablePeople(unreadablePeople)].filter(Boolean).join('\n')}>
           <ValueRow
             label={s.lastBackup}
             value={last ? s.sinceBackup(Math.max(0, diffDays(localToday(() => last), today))) : s.neverBackedUp}
@@ -200,7 +217,7 @@ export function BackupScreen() {
           )}
           {busy?.task === 'create'
             ? <ValueRow label={s.creatingBackup} value={progress} />
-            : <LinkRow label={s.createBackup} onPress={() => { if (busy) return; if (canCreate) void onCreate(); else Alert.alert(s.passphraseNeeded, tooShort ? s.passphraseTooShort(MIN_PASSPHRASE) : s.passphrasesDiffer); }} />}
+            : <LinkRow label={s.createBackup} onPress={() => { if (busy) return; if (canCreate) onCreate(); else Alert.alert(s.passphraseNeeded, tooShort ? s.passphraseTooShort(MIN_PASSPHRASE) : s.passphrasesDiffer); }} />}
         </Group>
         <Group title={s.restoreTitle} footer={opened ? undefined : s.restoreNote}>
           {busy?.task === 'open'

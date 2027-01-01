@@ -81,7 +81,7 @@ function Editor({ id, initial }: { id: string | undefined; initial: PersonDraft 
         <Group footer={s.nameNote}>
           {names.map((field) => (
             <InputRow
-              key={field} name={s[field]} placeholder={s[field]} value={draft[field]} autoCorrect={false}
+              key={field} label={s[field]} name={s[field]} placeholder={s.notSet} value={draft[field]} autoCorrect={false}
               onChangeText={(text) => change({ [field]: text })} returnKeyType="done"
             />
           ))}

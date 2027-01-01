@@ -40,6 +40,9 @@ struct UpcomingView: View {
         let items = data.next(from: entry.day)
         if let first = items.first {
           content(data, first, items).opens(first.path)
+        } else if data.almanac(on: entry.day) == nil {
+          // 渡された日数を過ぎると、予定がないのか、まだ受け取っていないのかがわからない。
+          Notice(text: "Open Annivell to update.")
         } else {
           Notice(text: "Nothing coming up")
         }

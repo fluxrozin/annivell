@@ -11,10 +11,10 @@ import { nextOccurrences } from '../domain/date/index.ts';
 import { SOON_DAYS } from '../domain/range.ts';
 import { notifiesEvents } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { AnniversaryMissing } from '../ui/AnniversaryMissing.tsx';
 import { captionOf, conversions, labeledHeadline, occurrenceText } from '../ui/anniversaryText.ts';
 import { CountText } from '../ui/CountText.tsx';
 import { daysUntilText, joinNames, personName } from '../ui/format.ts';
-import { Message } from '../ui/Message.tsx';
 import { PhotoAnniversary } from '../ui/PhotoAnniversary.tsx';
 import { Group, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { ThatDay } from '../ui/ThatDay.tsx';
@@ -45,8 +45,7 @@ export function AnniversaryScreen() {
 }
 
 function Missing() {
-  const { s } = useSettings().i18n;
-  return <><Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} /><Stack.Screen options={{ title: '' }} /></>;
+  return <><AnniversaryMissing /><Stack.Screen options={{ title: '' }} /></>;
 }
 
 /** 人物、タグ、換算、次の節目、通知、メモ、年ごとの記録。 */

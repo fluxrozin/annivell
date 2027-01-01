@@ -2,10 +2,11 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 
+import { usePeople } from '../contacts/PeopleProvider.tsx';
 import { usePersonChanges } from '../contacts/usePersonChanges.ts';
-import { isLocalPerson } from '../domain/people/index.ts';
+import { isLocalPerson, type NamedContact } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { personName } from './format.ts';
+import { birthText, personName } from './format.ts';
 import { PersonPicker } from './PersonPicker.tsx';
 import { Group, LinkRow } from './Rows.tsx';
 import { useTabPaths } from './useTabPaths.ts';
@@ -15,8 +16,18 @@ export function RelinkPerson({ id }: { id: string }) {
   const router = useRouter();
   const { person: pathname } = useTabPaths();
   const { relink } = usePersonChanges();
-  const { settings: { preferNickname }, i18n: { s } } = useSettings();
+  const { settings: { preferNickname }, i18n } = useSettings();
+  const { s } = i18n;
+  const { everyone } = usePeople();
   const [choosing, setChoosing] = useState(false);
+  /** 誕生日は移さないので、元に戻せなくなる前に、何に変わるかを知らせる。 */
+  const birthNote = ({ birth: next }: NamedContact): string | undefined => {
+    const birth = everyone.find((person) => person.id === id)?.birth;
+    if (!birth) return undefined;
+    if (!next) return s.relinkBirthLost(birthText(birth, i18n));
+    const same = birth.year === next.year && birth.month === next.month && birth.day === next.day;
+    return same ? undefined : s.relinkBirthChanges(birthText(birth, i18n), birthText(next, i18n));
+  };
   const exclude = useMemo(() => [id], [id]);
   return (
     <Group footer={s.relinkNote}>
@@ -26,7 +37,7 @@ export function RelinkPerson({ id }: { id: string }) {
           exclude={exclude}
           onCancel={() => setChoosing(false)}
           // 選ぶ画面に重ねて確かめる。やめたら、選び直せる。
-          onPick={(picked) => Alert.alert(s.relinkTitle(personName(picked, preferNickname, s)), isLocalPerson(id) ? s.relinkLocalBody : s.relinkBody, [
+          onPick={(picked) => Alert.alert(s.relinkTitle(personName(picked, preferNickname, s)), [birthNote(picked), isLocalPerson(id) ? s.relinkLocalBody : s.relinkBody].filter(Boolean).join('\n\n'), [
             { text: s.cancel, style: 'cancel' },
             {
               text: s.relink,

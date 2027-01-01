@@ -5,6 +5,7 @@ import { FlatList, ScrollView, StyleSheet, Text, useWindowDimensions, View } fro
 import { useSelectedAnniversary } from '../anniversaries/useSelectedAnniversary.ts';
 import type { Anniversary } from '../domain/anniversaries/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { AnniversaryMissing } from '../ui/AnniversaryMissing.tsx';
 import { useActionMenu } from '../ui/ActionMenu.tsx';
 import { ComparisonCard } from '../ui/ComparisonCard.tsx';
 import { FramedPhoto } from '../ui/FramedPhoto.tsx';
@@ -23,7 +24,7 @@ export function YearPhotosScreen() {
   const { s } = useSettings().i18n;
   return (
     <>
-      {event ? <YearPhotos event={event} /> : <Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} />}
+      {event ? <YearPhotos event={event} /> : <AnniversaryMissing />}
       <Stack.Screen options={{ title: s.yearPhotos }} />
     </>
   );

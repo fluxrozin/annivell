@@ -90,6 +90,11 @@ export async function writeZip(
   }));
 }
 
+/** ZIP の先頭か。途中で切れた ZIP も含む。 */
+export async function startsAsZip(file: ZipReader): Promise<boolean> {
+  return file.size >= 4 && viewOf(await readExactly(file, 0, 4)).getUint32(0, true) === LOCAL;
+}
+
 /** 目次を読む。壊れている、または圧縮や暗号化をしてあれば例外を投げる。 */
 export async function readZip(file: ZipReader): Promise<ReadonlyMap<string, ZipEntry>> {
   // 末尾に付けられる注釈は、最大で65,535バイト

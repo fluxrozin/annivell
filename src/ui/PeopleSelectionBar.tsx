@@ -31,7 +31,7 @@ export function PeopleSelectionBar({ selection }: { selection: Selection }) {
       return;
     }
     // まとめて通知も止まるので、2人以上なら確かめる。
-    Alert.alert(s.hidePeopleTitle(ids.length), s.hiddenPersonNote, [
+    Alert.alert(s.hidePeopleTitle(ids.length), [selection.outOfSight > 0 && s.includesOutOfSight(selection.outOfSight), s.hiddenPersonNote].filter(Boolean).join('\n'), [
       { text: s.cancel, style: 'cancel' },
       { text: s.hideFromLists, onPress: hide },
     ]);

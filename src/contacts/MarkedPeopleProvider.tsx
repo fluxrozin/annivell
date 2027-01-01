@@ -11,6 +11,8 @@ type Value = Readonly<{
   setPersonFavorite: (ids: string | readonly string[], favorite: boolean) => void;
   /** 誕生日と生年月日の一覧に出さず、誕生日も通知しない人 */
   hiddenPeople: ReadonlySet<string>;
+  /** 非表示の人を読めていない。この間は、通知やウィジェットに人物を出してはならない */
+  hiddenUnread: boolean;
   setPersonHidden: (ids: string | readonly string[], hidden: boolean) => void;
   /** 日本の成長の節目を出す人 */
   growthPeople: ReadonlySet<string>;
@@ -31,7 +33,7 @@ const MarkedPeopleContext = createContext<Value | undefined>(undefined);
 /** お気に入りの人と、非表示の人。連絡先は書き換えず、この iPhone の中だけに保存する。 */
 export function MarkedPeopleProvider({ children }: { children: ReactNode }) {
   const [favoritePeople, setPersonFavorite, replaceFavorites] = useStoredPeople('favoritePeople');
-  const [hiddenPeople, setPersonHidden, replaceHidden] = useStoredPeople('hiddenPeople');
+  const [hiddenPeople, setPersonHidden, replaceHidden, hiddenUnread] = useStoredPeople('hiddenPeople');
   const [self, markSelf, replaceSelf] = useStoredPeople('selfPerson'); // 1人まで
   const [growthPeople, setPersonGrowth, replaceGrowth] = useStoredPeople('growthPeople');
   const [unluckyMen, markMen, replaceMen] = useStoredPeople('unluckyMen');
@@ -39,7 +41,7 @@ export function MarkedPeopleProvider({ children }: { children: ReactNode }) {
   const selfId = [...self][0] ?? NOBODY_ID;
   const value = useMemo(
     () => ({
-      favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden, selfId, growthPeople, setPersonGrowth,
+      favoritePeople, setPersonFavorite, hiddenPeople, hiddenUnread, setPersonHidden, selfId, growthPeople, setPersonGrowth,
       unluckyPeople: { men: unluckyMen, women: unluckyWomen },
       setPersonUnlucky: (ids: string | readonly string[], kind: UnluckyKind | undefined) => {
         markMen(ids, kind === 'men');
@@ -58,7 +60,7 @@ export function MarkedPeopleProvider({ children }: { children: ReactNode }) {
         replaceSelf(next === NOBODY_ID ? [] : [next]);
       },
     }),
-    [favoritePeople, setPersonFavorite, replaceFavorites, hiddenPeople, setPersonHidden, replaceHidden, selfId, markSelf, replaceSelf,
+    [favoritePeople, setPersonFavorite, replaceFavorites, hiddenPeople, hiddenUnread, setPersonHidden, replaceHidden, selfId, markSelf, replaceSelf,
       growthPeople, setPersonGrowth, replaceGrowth, unluckyMen, markMen, replaceMen, unluckyWomen, markWomen, replaceWomen],
   );
   return <MarkedPeopleContext value={value}>{children}</MarkedPeopleContext>;

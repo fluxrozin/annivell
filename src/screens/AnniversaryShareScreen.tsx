@@ -6,6 +6,7 @@ import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useLinkedPeople } from '../contacts/useLinkedPeople.ts';
 import type { Anniversary } from '../domain/anniversaries/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { AnniversaryMissing } from '../ui/AnniversaryMissing.tsx';
 import { eventCard } from '../ui/cardText.ts';
 import { ComparisonCard } from '../ui/ComparisonCard.tsx';
 import { DateRow } from '../ui/DateRow.tsx';
@@ -20,8 +21,7 @@ import { useYearPhotos } from '../ui/useYearPhotos.ts';
 export function AnniversaryShareScreen() {
   const { shape, compare } = useLocalSearchParams<{ shape?: string; compare?: string }>();
   const event = useSelectedAnniversary();
-  const { s } = useSettings().i18n;
-  if (!event) return <Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} />;
+  if (!event) return <AnniversaryMissing />;
   return compare === undefined
     ? <EventImage event={event} shape={shape === 'screen' ? 'screen' : 'square'} />
     : <ComparisonImage event={event} years={compare.split(',').map(Number)} />;

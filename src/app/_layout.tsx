@@ -12,10 +12,13 @@ import { PeopleProvider } from '../contacts/PeopleProvider.tsx';
 import { NotificationsProvider, useOpenFromNotification } from '../notifications/NotificationsProvider.tsx';
 import { SettingsProvider, useSettings } from '../settings/SettingsProvider.tsx';
 import { ActionMenuProvider } from '../ui/ActionMenu.tsx';
-import { TabBarVisibilityProvider, useTabBarHidden } from '../ui/TabBarVisibility.tsx';
+import { TabBarVisibilityProvider, useTabBarHidden, useTabBarOverDark } from '../ui/TabBarVisibility.tsx';
 import { UndoProvider } from '../ui/UndoBar.tsx';
+import { themeOf } from '../ui/palette.ts';
 import { useTheme } from '../ui/theme.ts';
 import { WidgetUpdater } from '../widget/WidgetUpdater.tsx';
+
+export { ErrorScreen as ErrorBoundary } from '../ui/ErrorScreen.tsx';
 
 export default function RootLayout() {
   return (
@@ -42,9 +45,10 @@ export default function RootLayout() {
 
 function Tabs() {
   useOpenFromNotification();
-  const { s } = useSettings().i18n;
+  const { settings: { accentColor }, i18n: { s } } = useSettings();
   const theme = useTheme();
   const hidden = useTabBarHidden();
+  const tint = useTabBarOverDark() ? themeOf(accentColor, 'dark').accent : theme.accent;
   const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
   // 見出しやタブバーなど、ナビゲーション側の色もライト/ダークに合わせる。
   const navigationTheme = useMemo(() => ({
@@ -53,7 +57,7 @@ function Tabs() {
   }), [base, theme]);
   return (
     <ThemeProvider value={navigationTheme}>
-      <NativeTabs tintColor={theme.accent} hidden={hidden}>
+      <NativeTabs tintColor={tint} hidden={hidden}>
         <NativeTabs.Trigger name="(birthdays)">
           <NativeTabs.Trigger.Icon sf="gift" />
           <NativeTabs.Trigger.Label>{s.birthdays}</NativeTabs.Trigger.Label>

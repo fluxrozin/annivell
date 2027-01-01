@@ -4,7 +4,7 @@ import { photoFiles } from '../anniversaries/photos.ts';
 import { deviceCipher } from './cipher.ts';
 import { BackupError, DATA_FILE, formatBackup, parseBackup, type Backup } from './format.ts';
 import { createSealer, isSealed, openSealed, SealError } from './sealed.ts';
-import { readEntry, readZip, writeZip, type ZipReader, type ZipSource } from './zip.ts';
+import { readEntry, readZip, startsAsZip, writeZip, type ZipReader, type ZipSource } from './zip.ts';
 
 const PHOTOS = 'photos/';
 
@@ -58,6 +58,10 @@ export async function createBackup(content: Omit<Backup, 'createdAt'>, passphras
   }
   return file;
 }
+
+/** ファイルが失われ、バックアップに入れられない写真の数 */
+export const countMissingPhotos = (items: readonly { photo: string }[]): number =>
+  new Set(items.map(({ photo }) => photo).filter((photo) => photo !== '' && photoFiles(photo).length === 0)).size;
 
 /** 共有するための、文字だけのファイルを作る。 */
 export function createExportFile(extension: string, text: string): File {
@@ -119,6 +123,7 @@ async function inspect(
     };
     const sealed = await isSealed(raw);
     if (sealed && passphrase === undefined) throw new BackupError('locked');
+    if (!sealed && !await startsAsZip(raw)) throw new BackupError('notBackup');
     const zip = sealed ? await openSealed(deviceCipher, raw, passphrase ?? '').catch(broken) : raw;
     const entries = await readZip(zip).catch(broken);
     const data = entries.get(DATA_FILE);

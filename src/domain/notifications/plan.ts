@@ -18,7 +18,7 @@ const REFILL_REMINDERS = 3;
 /** この日数より先は、次にアプリを開いたときに予約する。 */
 const HORIZON_DAYS = 731;
 
-/** 大きな節目を、設定した誕生日や記念日の通知で知らせないときに、知らせる日 */
+/** 大きな節目を、必ず知らせる日。誕生日や記念日の通知で同じ日に知らせるなら、そちらに任せる */
 const BIG_LEAD_DAYS: readonly LeadDays[] = [1, 0];
 
 /** 予約しきれないとき、先にある大きな節目のために取っておく件数 */
@@ -112,7 +112,7 @@ export function planNotices(input: NoticePlanInput): DailyNotice[] {
       const usual = milestone.kind === 'longevity' && birthdayPeople.has(milestone.person.id) ? input.birthdayLeadDays
         : milestone.kind === 'event' && usualEvents.has(milestone.event.id) ? input.anniversaryLeadDays : [];
       for (const lead of usual) bigDays.add(distance - lead);
-      const leads = usual.length > 0 ? [] : BIG_LEAD_DAYS;
+      const leads = BIG_LEAD_DAYS.filter((lead) => !usual.includes(lead));
       for (const lead of leads) {
         bigDays.add(distance - lead);
         add(distance - lead, { kind: 'milestone', milestone, daysUntil: lead });

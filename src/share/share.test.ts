@@ -113,14 +113,15 @@ test('印刷用の年表：入力した文字をタグとして扱わず、行�
   assert.ok(printedRowSize(20, true).height * 20 <= 842 - 88 - 118 - 30);
 });
 
-test('渡す記念日から、人物、タグ、選んでいないメモ、写真、記録を除く', () => {
-  const met = event(civilDate(2015, 11, 20));
+test('渡す記念日から、人物、タグ、選んでいない日数の前の言葉、メモ、写真、記録を除く', () => {
+  const met = { ...event(civilDate(2015, 11, 20)), countLabel: '花子と出会って' };
   const record = (id: string, note: string, photo: string): YearRecord =>
     ({ owner: { kind: 'anniversary', id }, year: 2026, note, photo, photoFraming: null, takenOn: photo === '' ? null : civilDate(2026, 11, 20) });
   const records = [record(met.id, '海へ', 'r.jpg'), record('b'.repeat(32), '別', 'x.jpg'), { ...record(met.id, '', 'only.jpg'), year: 2025 }];
-  const none = selectionContent([met], records, { notes: false, photos: false, records: false });
-  assert.deepEqual(none, { anniversaries: [{ ...met, note: '', photo: '', personIds: [], tags: [], favorite: false, notify: true }], records: [] });
-  const noted = selectionContent([met], records, { notes: true, photos: false, records: true });
+  const none = selectionContent([met], records, { labels: false, notes: false, photos: false, records: false });
+  assert.deepEqual(none, { anniversaries: [{ ...met, countLabel: '', note: '', photo: '', personIds: [], tags: [], favorite: false, notify: true }], records: [] });
+  const noted = selectionContent([met], records, { labels: true, notes: true, photos: false, records: true });
+  assert.equal(noted.anniversaries[0]?.countLabel, '花子と出会って');
   assert.deepEqual(noted.records, [{ ...records[0], photo: '', takenOn: null }]);
-  assert.deepEqual(selectionContent([met], records, { notes: false, photos: true, records: true }).records.map((r) => [r.note, r.photo]), [['', 'r.jpg'], ['', 'only.jpg']]);
+  assert.deepEqual(selectionContent([met], records, { labels: false, notes: false, photos: true, records: true }).records.map((r) => [r.note, r.photo]), [['', 'r.jpg'], ['', 'only.jpg']]);
 });

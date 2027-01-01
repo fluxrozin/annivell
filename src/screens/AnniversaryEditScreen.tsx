@@ -12,13 +12,14 @@ import { compareDates, diffDays, nextOccurrences, type CivilDate } from '../doma
 import { defaultBackground, randomBackground } from '../domain/photo/background.ts';
 import { notifiesEvents } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { AnniversaryMissing } from '../ui/AnniversaryMissing.tsx';
 import { AnniversaryBackdrop } from '../ui/AnniversaryBackdrop.tsx';
 import { captionOf, labeledHeadline, occurrencesText, periodText } from '../ui/anniversaryText.ts';
 import { BackgroundPicker } from '../ui/BackgroundPicker.tsx';
 import { confirmDeleteAnniversary } from '../ui/confirmDelete.ts';
 import { DateRow } from '../ui/DateRow.tsx';
+import { dismissCount } from '../ui/dismissCount.ts';
 import { daysUntilText, joinNames, personName } from '../ui/format.ts';
-import { Message } from '../ui/Message.tsx';
 import { PersonPicker } from '../ui/PersonPicker.tsx';
 import { PhotoAdjuster } from '../ui/PhotoAdjuster.tsx';
 import { Group, InputRow, LinkRow, RemovableRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
@@ -33,17 +34,22 @@ const PREVIEW_HEIGHT = 240;
 
 /** 新規登録と編集で共通。id があれば編集。新規登録では、personId の人物を関連付けた状態で始められる。 */
 export function AnniversaryEditScreen() {
+  const { anniversaries } = useAnniversaries();
+  // 読み込み直した後に、内容を入れて始める。
+  return anniversaries.status === 'error' ? <AnniversaryMissing /> : <Loaded />;
+}
+
+function Loaded() {
   const { id, personId } = useLocalSearchParams<{ id?: string; personId?: string }>();
   const { anniversaries } = useAnniversaries();
   const { today } = useContacts();
-  const { s } = useSettings().i18n;
   // 編集中に一覧が変わっても、入力を保つ。
   const [initial] = useState((): Draft | undefined => {
     if (id === undefined) return { ...newDraft(today), background: randomBackground(), personIds: personId === undefined ? [] : [personId] };
     const event = anniversaries.status === 'ready' ? anniversaries.events.find((e) => e.id === id) : undefined;
     return event && draftOf(event);
   });
-  if (!initial) return <Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} />;
+  if (!initial) return <AnniversaryMissing />;
   return <Editor id={id} initial={initial} today={today} />;
 }
 
@@ -90,18 +96,16 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
     }
     leave(() => router.back());
   };
-  /** 消した記念日の画面を残さず、記念日の一覧か、開いた元の人物の画面まで戻る。 */
-  const closeDeleted = () => {
+  /** 消した記念日の画面を残さず、記念日の一覧か、開いた元の画面（人物やカレンダー）まで戻る。 */
+  const closeDeleted = (deleted: string) => {
     if (hasAnniversaryList) {
       router.dismissTo('/anniversaries');
       return;
     }
-    const routes = navigation.getState()?.routes ?? [];
-    const origin = Math.max(0, routes.findIndex((route) => route.name === 'person/[id]'));
-    router.dismiss(Math.max(1, routes.length - 1 - origin));
+    router.dismiss(dismissCount(navigation.getState()?.routes ?? [], deleted));
   };
   const onDelete = (target: string) => confirmDeleteAnniversary(s, () => {
-    if (remove(target)) leave(closeDeleted);
+    if (remove(target)) leave(() => closeDeleted(target));
     else Alert.alert(s.deleteFailed);
   });
 
@@ -157,7 +161,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
         <TagPicker known={usedTags} tags={draft.tags} newTag={draft.newTag} onChange={change} />
 
         <Group>
-          <SwitchRow label={s.favorite} value={draft.favorite} onChange={(favorite) => change({ favorite })} />
+          <SwitchRow label={s.isFavorite} value={draft.favorite} onChange={(favorite) => change({ favorite })} />
           {notifiesEvents(settings) && <SwitchRow label={s.notify} value={draft.notify} onChange={(notify) => change({ notify })} />}
         </Group>
 

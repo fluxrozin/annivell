@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  applyGesture, initialFraming, MAX_ZOOM, parseFraming, placePhoto, roundTilt, splitRotation, withRotation,
+  applyGesture, initialFraming, MAX_ZOOM, parseFraming, placePhoto, roundTilt, roundPlace, splitRotation, stepMove, stepZoom, withRotation,
   type PhotoFraming, type Point, type Size,
 } from './framing.ts';
 
@@ -93,4 +93,26 @@ test('保存した位置を読む。空や壊れた値は null', () => {
   for (const text of ['', '{', 'null', '{"aspect":1}', JSON.stringify({ ...framing, aspect: 0 }), JSON.stringify({ ...framing, x: '1' })]) {
     assert.equal(parseFraming(text), null);
   }
+});
+
+test('指を使わない操作は、写真を言葉どおりの向きへ動かし、端と倍率の範囲で止まる', () => {
+  const start = stepZoom(stepZoom(initialFraming(1), screen, true), screen, true);
+  near(start.zoom, 1.21);
+  // 傾けていても、画面の上での向きに動く。
+  for (const framing of [start, withRotation({ ...start, zoom: 3 }, screen, 30)]) {
+    const before = placePhoto(framing, screen);
+    const right = placePhoto(stepMove(framing, screen, 'right'), screen);
+    near(right.translateX - before.translateX, 40);
+    near(right.translateY, before.translateY);
+  }
+  const up = placePhoto(stepMove({ ...start, zoom: 3 }, screen, 'up'), screen);
+  near(up.translateY, -80);
+  let framing = start;
+  for (let i = 0; i < 50; i++) framing = stepMove(framing, screen, 'left');
+  assert.deepEqual(stepMove(framing, screen, 'left'), framing, '端では動かない');
+  for (let i = 0; i < 50; i++) framing = stepZoom(framing, screen, true);
+  near(framing.zoom, MAX_ZOOM);
+  for (let i = 0; i < 50; i++) framing = stepZoom(framing, screen, false);
+  near(framing.zoom, 1);
+  assert.deepEqual(roundPlace({ ...start, x: 0.333 }), { zoom: 1.2, x: 33, y: 50 });
 });

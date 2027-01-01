@@ -12,7 +12,7 @@ type State = Readonly<{ status: 'error' }> | (Readonly<{ status: 'ready'; reposi
 type Value = Readonly<{
   anniversaries: State;
   retry: () => void;
-  /** 保存・削除できなければ false。一覧は元のまま残る。 */
+  /** 保存・削除できなければ false で、一覧は元のまま残る。保存した後に読み直せなければ、true を返して状態を error にする。 */
   save: (content: AnniversaryContent, id?: string) => boolean;
   /** まとめて書き換える。1件でも保存できなければ、すべて元のまま */
   saveAll: (events: readonly Anniversary[]) => boolean;
@@ -49,12 +49,17 @@ export function AnniversariesProvider({ children }: { children: ReactNode }) {
     const { repository } = anniversaries;
     try {
       action(repository);
-      setAnniversaries({ status: 'ready', repository, ...repository.load() });
-      deleteUnusedPhotos(repository.photos());
-      return true;
     } catch {
       return false;
     }
+    // ここからは書き込み済み。失敗と伝えると、もう一度保存して2件になる。
+    try {
+      setAnniversaries({ status: 'ready', repository, ...repository.load() });
+      deleteUnusedPhotos(repository.photos());
+    } catch {
+      setAnniversaries({ status: 'error' });
+    }
+    return true;
   }, [anniversaries]);
 
   const value = useMemo((): Value => ({

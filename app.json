@@ -20,7 +20,7 @@
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "UIPrefersShowingLanguageSettings": true,
-        "NSPhotoLibraryAddUsageDescription": "Annivell saves an anniversary image to your photo library only when you choose to. It can’t see your other photos."
+        "NSPhotoLibraryAddUsageDescription": "Used only to save images you choose. Your other photos can’t be seen."
       },
       "entitlements": {
         "com.apple.security.application-groups": [
@@ -32,7 +32,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Annivell reads your contacts to show birthdays, ages, phone numbers, and email addresses, and to link people to your anniversaries, on this device. They are never sent anywhere."
+          "contactsPermission": "Used to show birthdays and contact details and to link people to anniversaries. Your contacts are never sent anywhere."
         }
       ],
       "expo-router",

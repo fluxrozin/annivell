@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Alert, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
+import { GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import {
 } from '../domain/photo/framing.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AngleDial } from './AngleDial.tsx';
+import { PhotoCanvas } from './PhotoCanvas.tsx';
 import { CAPTION_BOTTOM, PhotoCaption, type Caption } from './PhotoCaption.tsx';
 
 const ROTATE_RIGHT = require('../../assets/rotate-right.png') as number;
@@ -122,30 +123,22 @@ function Adjuster({ uri, framing: saved, caption, onCancel, onDone }: Props) {
 
   return (
     <View style={styles.screen}>
-      <GestureDetector gesture={gesture}>
-        <View
-          collapsable={false}
-          accessible
-          accessibilityLabel={s.photo}
-          accessibilityHint={s.adjustHint}
-          style={[StyleSheet.absoluteFill, styles.frame]}
-        >
-          {ready && (
-            <Animated.Image
-              accessible={false}
-              source={{ uri }}
-              resizeMode="stretch"
-              style={[
-                {
-                  position: 'absolute', width: base.width, height: base.height,
-                  left: (width - base.width) / 2, top: (height - base.height) / 2,
-                },
-                moved,
-              ]}
-            />
-          )}
-        </View>
-      </GestureDetector>
+      <PhotoCanvas gesture={gesture} framing={framing} frame={frame} disabled={!ready}>
+        {ready && (
+          <Animated.Image
+            accessible={false}
+            source={{ uri }}
+            resizeMode="stretch"
+            style={[
+              {
+                position: 'absolute', width: base.width, height: base.height,
+                left: (width - base.width) / 2, top: (height - base.height) / 2,
+              },
+              moved,
+            ]}
+          />
+        )}
+      </PhotoCanvas>
       <View pointerEvents="none" style={[styles.shade, { height: top + 90 }]} />
       {caption && <View pointerEvents="none" style={styles.caption}><PhotoCaption {...caption} bottom={CAPTION_BOTTOM} /></View>}
       <View pointerEvents="box-none" style={[styles.bar, { top: top + 8 }]}>
@@ -190,7 +183,6 @@ const ICON_BUTTON = 44;
 const styles = StyleSheet.create({
   root: { flex: 1 },
   screen: { flex: 1, backgroundColor: '#000000' },
-  frame: { overflow: 'hidden' },
   shade: {
     position: 'absolute', top: 0, left: 0, right: 0,
     backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0))',

@@ -167,9 +167,13 @@ test('大きな節目：10,000日と長寿のお祝い、記念日の10年ごと
 test('大きな節目は前日と当日。誕生日や記念日として知らせる分は、二重にしない', () => {
   const sixty = person('p', { year: 1967, month: 3, day: 1 });
   assert.deepEqual(kinds(milestones({ people: [sixty] })), ['milestone1', 'milestone0']);
-  assert.deepEqual(kinds({ people: [sixty], birthdayLeadDays: [0], ...milestones({ people: [sixty] }) }), ['birthday0', 'birthday0']);
-  const [day] = notify({ people: [sixty], birthdayLeadDays: [0], ...milestones({ people: [sixty] }) });
-  assert.equal(day?.body, '今日 · 誕生日 · 60歳になる · 還暦');
+  assert.deepEqual(kinds({ people: [sixty], birthdayLeadDays: [0], ...milestones({ people: [sixty] }) }), ['milestone1', 'birthday0', 'birthday0']);
+  // 7日前だけを選んでいても、前日と当日は知らせる。
+  assert.deepEqual(kinds({ people: [sixty], birthdayLeadDays: [7], ...milestones({ people: [sixty] }) }).slice(0, 3), ['birthday7', 'milestone1', 'milestone0']);
+  const ten = event('x', civilDate(2017, 3, 1), { yearly: true });
+  assert.deepEqual(kinds({ anniversaries: [ten], anniversaryLeadDays: [7], ...milestones({ events: [ten] }) }).slice(0, 3), ['anniversary7', 'milestone1', 'milestone0']);
+  const day = notify({ people: [sixty], birthdayLeadDays: [0], ...milestones({ people: [sixty] }) });
+  assert.deepEqual(day.slice(0, 2).map(({ body }) => body), ['明日 · 還暦', '今日 · 誕生日 · 60歳になる · 還暦']);
 });
 
 test('大きな節目を押すと、1件なら人物、カレンダーに出ない節目が混ざれば一覧を開く', () => {

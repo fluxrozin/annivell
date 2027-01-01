@@ -120,7 +120,7 @@ function PagerButton({ label, name, disabled, onPress }: { label: string; name: 
       accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.arrow, pressed && { backgroundColor: theme.separator }]}
     >
-      <Text allowFontScaling={false} style={[styles.arrowText, { color: disabled ? theme.placeholder : theme.accent }]}>{label}</Text>
+      <Text allowFontScaling={false} style={[styles.arrowText, { color: disabled ? theme.disabled : theme.accent }]}>{label}</Text>
     </Pressable>
   );
 }

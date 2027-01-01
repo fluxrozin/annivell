@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { civilDate, type BirthDate } from '../date/index.ts';
 import {
-  birthChoices, birthdateSections, birthdaySections, birthDecades, fitBirth, newPersonDraft, parsePersonDraft, personDraftOf, searchPeople, sexagenaryYear, toPerson, zodiacSign, zodiacSymbol, ZODIAC_SIGNS,
+  birthChoices, birthdateSections, birthdaySections, birthDecades, fitBirth, fitPartialBirth, isChosenBirth, newPersonDraft, parsePersonDraft, personDraftOf, searchPeople, sexagenaryYear, toPerson, zodiacSign, zodiacSymbol, ZODIAC_SIGNS,
   type Person,
 } from './index.ts';
 import { normalizeForSearch } from '../search.ts';
@@ -202,6 +202,17 @@ test('誕生日のホイール。ない日付とこれから来る日を並べ�
   assert.deepEqual(fitBirth({ year: 2025, month: 2, day: 29 }, now), { year: 2025, month: 2, day: 28 });
   assert.deepEqual(fitBirth({ year: 2026, month: 12, day: 31 }, now), { year: 2026, month: 3, day: 10 });
   assert.deepEqual(fitBirth({ year: 2000, month: 2, day: 29 }, now), { year: 2000, month: 2, day: 29 });
+});
+
+test('選びかけの誕生日。月と日の両方を選ぶまでは、誕生日にならない', () => {
+  const now = civilDate(2026, 3, 10);
+  for (const part of [{}, { year: 1990 }, { year: 1990, month: 1 }, { day: 1 }]) {
+    assert.deepEqual(fitPartialBirth(part, now), part);
+    assert.equal(isChosenBirth(part), false);
+  }
+  assert.equal(isChosenBirth({ month: 1, day: 1 }), true);
+  assert.deepEqual(fitPartialBirth({ year: 2026, month: 12 }, now), { year: 2026, month: 3 });
+  assert.deepEqual(fitPartialBirth({ year: 1990, month: 2, day: 31 }, now), { year: 1990, month: 2, day: 28 });
 });
 
 test('連絡先にない人の氏名。日本語は姓、欧文は名を先にし、氏名がなければニックネームを使う', () => {

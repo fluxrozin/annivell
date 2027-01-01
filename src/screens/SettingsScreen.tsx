@@ -12,6 +12,7 @@ import { useLinkedPeople } from '../contacts/useLinkedPeople.ts';
 import { useMissingPeople } from '../contacts/useMissingPeople.ts';
 import { diffDays, localToday } from '../domain/date/index.ts';
 import type { Strings } from '../i18n/strings.ts';
+import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { anyNotice, usesWidgets, type Appearance } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AccentPicker } from '../ui/AccentPicker.tsx';
@@ -20,6 +21,7 @@ import { PersonPicker } from '../ui/PersonPicker.tsx';
 import { ChoiceRow, Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
+import { useWidgetUpdateStatus } from '../widget/updateStatus.ts';
 
 export function SettingsScreen() {
   const router = useRouter();
@@ -31,6 +33,8 @@ export function SettingsScreen() {
   useIsFocused(); // バックアップの画面から戻ったときに、経過日数を読み直す
   const last = lastBackupAt();
   const { hidden } = useListedPeople();
+  const { permission, failed } = useNotifications();
+  const { failed: widgetsFailed } = useWidgetUpdateStatus();
   const { selfId, setSelfId } = useMarkedPeople();
   const [self] = useLinkedPeople(selfId === '' ? [] : [selfId]);
   const missing = useMissingPeople();
@@ -66,10 +70,11 @@ export function SettingsScreen() {
         <Group>
           <NavigationRow
             label={s.notifications}
-            value={anyNotice(settings) ? s.on : s.off}
+            // オンでも、iOS が許可していなければ届かない。
+            value={failed ? s.notUpdated : !anyNotice(settings) ? s.off : permission === 'granted' || permission === 'unknown' ? s.on : s.accessDenied}
             onPress={() => router.push('/settings/notifications')}
           />
-          <NavigationRow label={s.widgets} value={usesWidgets(settings) ? s.on : s.off} onPress={() => router.push('/settings/widgets')} />
+          <NavigationRow label={s.widgets} value={widgetsFailed ? s.notUpdated : usesWidgets(settings) ? s.on : s.off} onPress={() => router.push('/settings/widgets')} />
         </Group>
 
         <Group title={s.self} footer={s.selfNote}>

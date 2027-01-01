@@ -1,7 +1,7 @@
 import {
   COUNT_START_MODES, normalizeTags, RECORD_KINDS, type Anniversary, type AnniversaryContent, type RecordOwner, type YearRecord,
 } from '../domain/anniversaries/index.ts';
-import { isValidCivilDate, type CivilDate, type MilestoneRule, type RecurrenceRule } from '../domain/date/index.ts';
+import { isValidBirthDate, isValidCivilDate, type BirthDate, type CivilDate, type MilestoneRule, type RecurrenceRule } from '../domain/date/index.ts';
 import { LOCAL_PERSON_PREFIX, type LocalPerson, type LocalPersonContent } from '../domain/people/index.ts';
 import { parseBackground } from '../domain/photo/background.ts';
 import { parseFraming } from '../domain/photo/framing.ts';
@@ -92,6 +92,8 @@ export type Stored = Readonly<{
 export type Loaded = Stored & Readonly<{
   /** 内容を読み取れなかった記念日の id。消さずに残し、件数だけを知らせる。 */
   unreadable: readonly string[];
+  /** 誕生日を読み取れなかった、連絡先にない人の数。同じように残す。 */
+  unreadablePeople: number;
 }>;
 
 export type AnniversaryRepository = Readonly<{
@@ -173,9 +175,10 @@ export function createRepository(db: Database, now: () => number = Date.now): An
         if (event) events.push(event);
         else unreadable.push(String(row['id']));
       }
+      const people = db.all('SELECT * FROM people ORDER BY rowid').map(toLocalPerson);
+      const readable = people.filter((p) => p !== undefined);
       return {
-        events, unreadable,
-        people: db.all('SELECT * FROM people ORDER BY rowid').map(toLocalPerson),
+        events, unreadable, people: readable, unreadablePeople: people.length - readable.length,
         records: db.all('SELECT * FROM yearly_records ORDER BY owner_kind, owner_id, year').map(toRecord).filter((r) => r !== undefined),
       };
     },
@@ -284,19 +287,22 @@ export function parseDate(text: unknown): CivilDate | undefined {
   return isValidCivilDate(date) ? date : undefined;
 }
 
-const toLocalPerson = (row: Record<string, unknown>): LocalPerson => {
+/** ない日付のまま渡すと、計算するすべての画面で例外になるので、ここで外す。 */
+function toLocalPerson(row: Record<string, unknown>): LocalPerson | undefined {
   const year = Number(row['birth_year']);
-  return {
+  const birth: BirthDate = { ...(year === 0 ? {} : { year }), month: Number(row['birth_month']), day: Number(row['birth_day']) };
+  return isValidBirthDate(birth) ? {
     id: String(row['id']), familyName: String(row['family_name']), givenName: String(row['given_name']),
-    phoneticFamilyName: String(row['phonetic_family_name']), phoneticGivenName: String(row['phonetic_given_name']), nickname: String(row['nickname']),
-    birth: { ...(year === 0 ? {} : { year }), month: Number(row['birth_month']), day: Number(row['birth_day']) },
-  };
-};
+    phoneticFamilyName: String(row['phonetic_family_name']), phoneticGivenName: String(row['phonetic_given_name']), nickname: String(row['nickname']), birth,
+  } : undefined;
+}
 
 function toRecord(row: Record<string, unknown>): YearRecord | undefined {
   const kind = RECORD_KINDS.find((k) => k === row['owner_kind']);
-  return kind && {
-    owner: { kind, id: String(row['owner_id']) }, year: Number(row['year']), note: String(row['note']), photo: String(row['photo']),
+  const year = Number(row['year']);
+  if (!kind || !Number.isInteger(year) || year < 1 || year > 9999) return undefined;
+  return {
+    owner: { kind, id: String(row['owner_id']) }, year, note: String(row['note']), photo: String(row['photo']),
     photoFraming: parseFraming(row['photo_framing']), takenOn: parseDate(row['taken_on']) ?? null,
   };
 }

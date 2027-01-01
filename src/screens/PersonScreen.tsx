@@ -19,6 +19,7 @@ import { SOON_DAYS } from '../domain/range.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { notifiesPeople } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { AnniversaryMissing } from '../ui/AnniversaryMissing.tsx';
 import { useActionMenu } from '../ui/ActionMenu.tsx';
 import { headline } from '../ui/anniversaryText.ts';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -45,7 +46,7 @@ export function PersonScreen() {
   const { mutedPeople, setPersonMuted } = useNotifications();
   const chooseUnlucky = useUnluckyMenu();
   const { favoritePeople, setPersonFavorite, hiddenPeople, setPersonHidden, selfId, growthPeople, setPersonGrowth, unluckyPeople } = useMarkedPeople();
-  const { anniversaries } = useAnniversaries();
+  const { anniversaries, retry } = useAnniversaries();
   const router = useRouter();
   const showMenu = useActionMenu();
   const paths = useTabPaths();
@@ -64,6 +65,8 @@ export function PersonScreen() {
   ));
   const person = everyone.find((p) => p.id === id);
   if (!person && contacts.status === 'loading') return <Message title={s.loading} />;
+  // アプリで追加した人は、記念日と同じ場所に保存している。
+  if (!person && anniversaries.status === 'error') return <AnniversaryMissing />;
   if (!person && contacts.status !== 'ready') return <Message title={s.personMissing} body={s.personMissingBody} />;
   // 名前は保存していないので、記念日と記録を手がかりに選び直してもらう。
   if (!person) {
@@ -149,6 +152,10 @@ export function PersonScreen() {
             <LinkRow label={s.add} onPress={() => router.push({ pathname: paths.edit, params: { personId: person.id } })} />
             <NavigationRow label={s.timeline} onPress={() => router.push({ pathname: paths.timeline, params: { id: person.id } })} />
           </Group>
+        )}
+
+        {anniversaries.status === 'error' && (
+          <Group title={s.anniversaries} footer={s.anniversariesErrorTitle}><LinkRow label={s.retry} onPress={retry} /></Group>
         )}
 
         <YearlyRecords owner={{ kind: 'person', id: person.id }} />

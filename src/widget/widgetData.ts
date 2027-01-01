@@ -16,6 +16,8 @@ const AHEAD_DAYS = 366;
 const MAX_UPCOMING = 60;
 /** 「10日ごと」などで埋まらないよう、同じ記念日は近い順にここまで */
 const MAX_SAME_EVENT = 5;
+/** 中サイズのウィジェットに並ぶ件数 */
+const SHOWN_AT_ONCE = 3;
 const MAX_EVENTS = 40;
 const MAX_PHOTOS = 10;
 
@@ -78,7 +80,7 @@ export function widgetContent({ settings, i18n, contactsStatus, people, events, 
   const shown = widgetEvents ? [...(events ?? [])].sort((a, b) => Number(b.favorite) - Number(a.favorite)).slice(0, MAX_EVENTS) : [];
   const withPhoto = shown.filter((e) => e.photo !== '').slice(0, MAX_PHOTOS).map((event) => ({ name: photoName(event), event }));
   const nameOf = new Map(withPhoto.map(({ name, event }) => [event.id, name]));
-  const upcoming = limited(calendarItems(widgetPeople ? people : [], widgetEvents ? events ?? [] : [], today, until, policy));
+  const upcoming = limited(calendarItems(widgetPeople ? people : [], widgetEvents ? events ?? [] : [], today, until, policy), today);
   return {
     data: {
       start: toEpochDay(today),
@@ -111,7 +113,24 @@ function photoName({ id, photo, photoFraming }: Anniversary): string {
   return `photo-${id}-${hash}`;
 }
 
-function limited(items: readonly CalendarItem[]): readonly CalendarItem[] {
+/** 近い順に件数を絞る。ただし、渡す日数のどの日に見ても、出せる件数が足りなくならないようにする。 */
+function limited(items: readonly CalendarItem[], today: CivilDate): readonly CalendarItem[] {
+  const kept = new Set(firstOfEach(items));
+  let at = 0;
+  for (let day = 0; day < WIDGET_DAYS; day++) {
+    for (let item = items[at]; item && diffDays(today, item.date) < day; item = items[at]) at += 1;
+    let left = [...kept].filter(({ date }) => diffDays(today, date) >= day).length;
+    for (let i = at; left < SHOWN_AT_ONCE && i < items.length; i++) {
+      const item = items[i]!;
+      if (kept.has(item)) continue;
+      kept.add(item);
+      left += 1;
+    }
+  }
+  return items.filter((item) => kept.has(item));
+}
+
+function firstOfEach(items: readonly CalendarItem[]): readonly CalendarItem[] {
   const seen = new Map<string, number>();
   return items.filter((item) => {
     if (item.kind === 'birthday') return true;

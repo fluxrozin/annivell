@@ -134,7 +134,7 @@ function MenuModal({ menu, visible, onClosed, onDismiss }: MenuModalProps) {
             }}
             style={[styles.sheet, { maxHeight, paddingBottom: Math.max(bottom, 12), backgroundColor: theme.background }, sheet]}
           >
-            <View style={[styles.grabber, { backgroundColor: theme.placeholder }]} />
+            <View style={[styles.grabber, { backgroundColor: theme.disabled }]} />
             <Text accessibilityRole="header" numberOfLines={2} style={[styles.title, { color: theme.secondary }]}>{menu.title}</Text>
             <ScrollView
               scrollEnabled={scrolls}

@@ -173,7 +173,7 @@ export function AnniversariesScreen() {
         <Stack.Toolbar.View>
           <MenuButton
             label={s.listOptions}
-            filtering={filtering}
+            filtering={filtering || (view === 'upcoming' && upcomingRange !== 'year')}
             sections={[
               {
                 title: s.filter,
@@ -227,12 +227,12 @@ export function AnniversariesScreen() {
           actions={[
             {
               label: s.delete, description: s.deleteAnniversary, destructive: true,
-              onPress: () => confirmDeleteAnniversary(s, removeSelected, undefined, selected.size),
+              onPress: () => confirmDeleteAnniversary(s, removeSelected, undefined, selected.size, selection.outOfSight),
             },
             { label: s.favorite, description: s.addFavorite, onPress: () => changeSelected({ favorite: true }) },
             ...(notifiesEvents(settings)
               ? [{ label: s.mute, description: s.turnOffNotice, onPress: () => changeSelected({ notify: false }) }] : []),
-            { label: s.handOver, description: s.handOverTitle, onPress: () => handOver([...selected]) },
+            { label: s.handOver, description: s.handOverTitle, onPress: () => { handOver([...selected]); selection.finish(); } },
           ]}
         />
       )}

@@ -1,6 +1,6 @@
 {
-  "NSContactsUsageDescription": "連絡先の誕生日、年齢、電話番号、メールアドレスの表示と、記念日への人物の関連付けのために、この端末上だけで使用します。外部へ送信することはありません。",
-  "NSPhotoLibraryAddUsageDescription": "共有で「画像を保存」を選んだときに、記念画像を写真に追加します。ほかの写真は見ません。",
+  "NSContactsUsageDescription": "誕生日や電話番号などの表示と、記念日に人物を付けるために使います。外部へは送信しません。",
+  "NSPhotoLibraryAddUsageDescription": "選んだ画像を保存するためだけに使います。ほかの写真は見ません。",
   "ios": {
     "Localizable.strings": {
       "Today’s Milestones": "今日の節目",

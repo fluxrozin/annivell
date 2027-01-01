@@ -32,10 +32,12 @@ struct CounterEntry: TimelineEntry {
   let data: WidgetData?
   let event: WidgetData.Event?
   let photo: UIImage?
+  /// ウィジェットの編集で選んだ記念日が、渡された中にない
+  let chosenIsMissing: Bool
 }
 
 struct CounterProvider: AppIntentTimelineProvider {
-  func placeholder(in context: Context) -> CounterEntry { CounterEntry(date: Date(), data: nil, event: nil, photo: nil) }
+  func placeholder(in context: Context) -> CounterEntry { CounterEntry(date: Date(), data: nil, event: nil, photo: nil, chosenIsMissing: false) }
 
   func snapshot(for configuration: ChooseEventIntent, in context: Context) async -> CounterEntry {
     entries(configuration, [Date()])[0]
@@ -54,8 +56,9 @@ struct CounterProvider: AppIntentTimelineProvider {
     } else {
       event = data?.events.first
     }
+    let chosenIsMissing = configuration.event != nil && event == nil && data?.events.isEmpty == false
     let photo = event.flatMap { $0.photo.isEmpty ? nil : SharedGroup.read(account: $0.photo) }.flatMap { UIImage(data: $0) }
-    return dates.map { CounterEntry(date: $0, data: data, event: event, photo: photo) }
+    return dates.map { CounterEntry(date: $0, data: data, event: event, photo: photo, chosenIsMissing: chosenIsMissing) }
   }
 }
 
@@ -81,6 +84,8 @@ struct CounterView: View {
         } else {
           Notice(text: "Open Annivell to update.")
         }
+      } else if entry.chosenIsMissing {
+        Notice(text: "Touch and hold, then edit the widget to choose an anniversary.")
       } else {
         Notice(text: "Choose what to show in Annivell’s settings.").opens("/settings/widgets")
       }

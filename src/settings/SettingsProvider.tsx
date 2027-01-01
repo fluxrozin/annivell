@@ -1,6 +1,6 @@
 import { useLocales } from 'expo-localization';
 import Storage from 'expo-sqlite/kv-store';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Appearance } from 'react-native';
 
 import { createI18n, type I18n } from '../i18n/i18n.ts';
@@ -18,11 +18,12 @@ type Value = Readonly<{
 
 const SettingsContext = createContext<Value | undefined>(undefined);
 
-function load(): Settings {
+/** 読めなければ既定値で始め、unread を true にする。 */
+function load(): Readonly<{ settings: Settings; unread: boolean }> {
   try {
-    return readSettings();
+    return { settings: readSettings(), unread: false };
   } catch {
-    return parseSettings(null);
+    return { settings: parseSettings(null), unread: true };
   }
 }
 
@@ -32,16 +33,30 @@ function applyAppearance(appearance: Settings['appearance']): void {
 }
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState(() => {
-    const loaded = load();
-    applyAppearance(loaded.appearance); // 最初の描画から指定の色にする
-    return loaded;
+  const [loaded] = useState(() => {
+    const first = load();
+    applyAppearance(first.settings.appearance); // 最初の描画から指定の色にする
+    return first;
   });
+  const [settings, setSettings] = useState(loaded.settings);
+  /** 保存済みの設定を読めていない。この間は、既定値で上書きしない */
+  const unread = useRef(loaded.unread);
   const locales = useLocales();
   const i18n = useMemo(() => createI18n(locales.map((l) => l.languageTag)), [locales]);
   const { s } = i18n;
 
   const update = useCallback((change: Partial<Settings>) => {
+    if (unread.current) {
+      try {
+        const saved = readSettings();
+        unread.current = false;
+        setSettings(saved);
+      } catch {
+        setSettings((current) => ({ ...current, ...change }));
+        reportUnsaved(s);
+        return;
+      }
+    }
     setSettings((current) => {
       const next = { ...current, ...change };
       // 保存できなくても、起動中の表示には反映する。
@@ -52,6 +67,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const replace = useCallback((next: Settings) => {
     Storage.setItemSync(SETTINGS_KEY, JSON.stringify(next));
+    unread.current = false;
     setSettings(next);
   }, []);
 

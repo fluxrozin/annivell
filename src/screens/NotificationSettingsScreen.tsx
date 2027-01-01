@@ -18,7 +18,7 @@ export function NotificationSettingsScreen() {
   const { space } = useTextScale();
   const { settings, update, i18n } = useSettings();
   const { s } = i18n;
-  const { permission, requestPermission, planned, failed } = useNotifications();
+  const { permission, requestPermission, planned, failed, retry } = useNotifications();
   const { notifyBirthdays, birthdayLeadDays, notifyAnniversaries, anniversaryLeadDays, notifyMilestones, hideNamesInNotices, notifyMinutes } = settings;
   const anyOn = anyNotice(settings);
   const refilled = lastBackgroundRefill();
@@ -43,6 +43,7 @@ export function NotificationSettingsScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
+        {failed && <Group footer={anyOn ? s.notificationsFailed : s.notificationsNotCleared}><LinkRow label={s.tryAgain} onPress={retry} /></Group>}
         {anyOn && permission !== 'granted' && permission !== 'unknown' && (
           <Group footer={s.notificationsDenied}>
             {permission === 'undetermined'
@@ -73,7 +74,7 @@ export function NotificationSettingsScreen() {
         )}
 
         {anyOn && (
-          <Group footer={failed ? s.notificationsFailed : s.notificationsNote}>
+          <Group footer={s.notificationsNote}>
             <ControlRow label={s.notifyTime}>
               <DateTimePicker
                 accessibilityLabel={s.notifyTime}
@@ -85,7 +86,7 @@ export function NotificationSettingsScreen() {
                 onValueChange={(_, time) => update({ notifyMinutes: time.getHours() * 60 + time.getMinutes() })}
               />
             </ControlRow>
-            {permission === 'granted' && planned && (
+            {permission === 'granted' && planned && !failed && (
               <ValueRow
                 label={s.nextNotification}
                 value={next ? i18n.fullDate(next.date) : s.noNotification}

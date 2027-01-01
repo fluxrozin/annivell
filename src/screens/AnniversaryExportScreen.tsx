@@ -9,7 +9,7 @@ import { EMPTY_CONTENT } from '../backup/useReplaceData.ts';
 import { selectionContent } from '../backup/selection.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { toCalendarFile } from '../share/calendarFile.ts';
-import { Message } from '../ui/Message.tsx';
+import { AnniversaryMissing } from '../ui/AnniversaryMissing.tsx';
 import { Group, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { shareFile } from '../ui/shareFile.ts';
 import { useTheme } from '../ui/theme.ts';
@@ -23,6 +23,7 @@ export function AnniversaryExportScreen() {
   const { settings: { leapDayPolicy: policy }, i18n: { s } } = useSettings();
   const theme = useTheme();
   const { space } = useTextScale();
+  const [labels, setLabels] = useState(false);
   const [notes, setNotes] = useState(false);
   const [photos, setPhotos] = useState(false);
   const [records, setRecords] = useState(false);
@@ -31,7 +32,7 @@ export function AnniversaryExportScreen() {
   const chosen = new Set(ids.split(','));
   const stored = anniversaries.status === 'ready' ? anniversaries : undefined;
   const events = stored?.events.filter((e) => chosen.has(e.id)) ?? [];
-  if (!stored || events.length === 0) return <Message title={s.anniversaryMissing} body={s.anniversaryMissingBody} />;
+  if (!stored || events.length === 0) return <AnniversaryMissing />;
 
   const run = async (create: () => Promise<File>) => {
     if (busy) return;
@@ -47,7 +48,7 @@ export function AnniversaryExportScreen() {
   };
   const onCalendar = () => run(async () => createExportFile('ics', toCalendarFile(events, { notes, policy, now: new Date() })));
   const onAnnivell = () => run(() => createBackup(
-    { ...EMPTY_CONTENT, selection: true, ...selectionContent(events, stored.records, { notes, photos, records }) }, undefined, () => {},
+    { ...EMPTY_CONTENT, selection: true, ...selectionContent(events, stored.records, { labels, notes, photos, records }) }, undefined, () => {},
   ));
   return (
     <>
@@ -57,7 +58,7 @@ export function AnniversaryExportScreen() {
         contentContainerStyle={[styles.content, { gap: space(24) }]}
       >
         <Group footer={s.handOverNote}>
-          {events.map(({ id, title }) => <ValueRow key={id} label={title} value="" />)}
+          {events.map(({ id, title, countLabel }) => <ValueRow key={id} label={title} value={labels ? countLabel : ''} />)}
         </Group>
         <Group title={s.handOverContents}>
           <SwitchRow label={s.note} value={notes} onChange={setNotes} />
@@ -66,6 +67,7 @@ export function AnniversaryExportScreen() {
           <>
             <Group title={s.forCalendars} footer={s.calendarFileNote}><LinkRow label={s.shareCalendarFile} onPress={() => void onCalendar()} /></Group>
             <Group title={s.forAnnivell} footer={s.annivellFileNote}>
+              {events.some(({ countLabel }) => countLabel !== '') && <SwitchRow label={s.countLabel} value={labels} onChange={setLabels} />}
               <SwitchRow label={s.photo} value={photos} onChange={setPhotos} />
               <SwitchRow label={s.yearlyRecords} value={records} onChange={setRecords} />
               <LinkRow label={s.shareAnnivellFile} onPress={() => void onAnnivell()} />

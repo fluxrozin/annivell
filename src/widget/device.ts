@@ -47,6 +47,8 @@ async function replace({ data, photos, answers }: WidgetContent): Promise<void> 
   const used = new Set([DATA, ...photos.map(({ name }) => name)]);
   for (const name of stored) if (!used.has(name)) store.remove(name);
   if (changed) store.reload();
+  // 消せたかどうかは返ってこないので、残っていないことを確かめる。
+  if (store.names().some((name) => !used.has(name))) throw new Error('Old widget data remains');
 }
 
 /** 調整した位置で正方形に切り出した、小さい写しを作る。 */

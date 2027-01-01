@@ -67,7 +67,7 @@ export function SelectionBar({ disabled, actions }: { disabled: boolean; actions
             adjustsFontSizeToFit
             numberOfLines={1}
             maxFontSizeMultiplier={1.5}
-            style={[styles.label, { color: disabled ? theme.placeholder : destructive ? theme.destructive : theme.accent }]}
+            style={[styles.label, { color: disabled ? theme.disabled : destructive ? theme.destructive : theme.accent }]}
           >
             {label}
           </Text>

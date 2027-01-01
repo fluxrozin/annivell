@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { allSelected, toggled, toggledAll } from './selection.ts';
+import { allSelected, countOutOfSight, toggled, toggledAll } from './selection.ts';
 
 test('押すたびに選択が切り替わり、元の集まりは変えない', () => {
   const before = new Set(['a']);
@@ -18,4 +18,10 @@ test('すべて選択は見えているものだけを足し、すべて解除�
   assert.equal(allSelected(all, ['a', 'b']), true);
   assert.deepEqual([...toggledAll(all, ['a', 'b'])], []);
   assert.equal(allSelected(new Set(), []), false);
+});
+
+test('選んだうち、検索などで隠れている数を数える', () => {
+  assert.equal(countOutOfSight(new Set(['a', 'b', 'c']), ['b', 'd']), 2);
+  assert.equal(countOutOfSight(new Set(['a']), ['a']), 0);
+  assert.equal(countOutOfSight(new Set(), []), 0);
 });

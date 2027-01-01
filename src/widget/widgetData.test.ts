@@ -53,6 +53,22 @@ test('近い順に、日ごとの文を渡す', () => {
   assert.deepEqual(photos.map(({ name }) => name), [data.events[0]?.photo]);
 });
 
+test('短い間隔の節目だけでも、渡す日数のどの日でも3件を出せる。ほかの予定は押し出さない', () => {
+  for (const dayInterval of [1, 7, 10]) {
+    const often = event('often', { year: 2017, month: 1, day: 15 }, rulesFrom({ yearly: false, dayInterval, exactDays: [] }));
+    const { data } = content({ widgetPeople: true, widgetEvents: true }, { events: [often] })!;
+    const days = data.upcoming.map(({ day }) => day - data.start);
+    assert.deepEqual(days, [...days].sort((a, b) => a - b));
+    for (let day = 0; day < WIDGET_DAYS; day++) assert.ok(days.filter((d) => d >= day).length >= 3, `${dayInterval}日ごとの${day}日目`);
+    assert.ok(data.upcoming.some(({ birthday }) => birthday));
+  }
+  // 人が多く、件数の上限で先の日が切れるときも同じ。
+  const many = Array.from({ length: 2000 }, (_, i) => { const { month, day } = addDays(today, i % 365); return person(`p${i}`, { month, day }); });
+  const { upcoming, start } = content({ widgetPeople: true }, { people: many })!.data;
+  assert.ok(upcoming.filter(({ day }) => day - start >= WIDGET_DAYS - 1).length >= 3);
+  assert.ok(upcoming.length <= 200);
+});
+
 test('日数の前の言葉は、ロック画面で外せるよう別にも渡す', () => {
   const labeled = content({ widgetEvents: true }, { events: [event('出会い', { year: 2023, month: 8, day: 16 }, { countLabel: '架空花と出会って' })] })!.data.events[0]!;
   assert.deepEqual([labeled.label, labeled.counts[0]], ['架空花と出会って', `${labeled.label} 1,234日`]);

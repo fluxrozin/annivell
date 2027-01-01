@@ -8,6 +8,8 @@ const THUMBNAIL_SIZE = 320;
 
 // アプリを入れ直すと絶対パスが変わるため、記念日にはファイル名だけを保存する。
 const directory = () => new Directory(Paths.document, 'anniversary-photos');
+/** 選んだだけで、まだ保存していない写真。編集の画面が開いている間は消さない */
+const drafts = new Set<string>();
 const thumbnailName = (photo: string) => `small-${photo}`;
 
 /**
@@ -19,16 +21,25 @@ export async function pickPhoto(): Promise<string | undefined> {
   const asset = picked.canceled ? undefined : picked.assets[0];
   if (!asset) return undefined;
   const { uri, width, height } = asset;
+  const name = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+  drafts.add(name);
   try {
-    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
     const folder = directory();
     folder.create({ intermediates: true, idempotent: true });
     await saveResized(uri, width, height, FULL_SIZE / Math.max(width, height), new File(folder, name));
     await saveResized(uri, width, height, THUMBNAIL_SIZE / Math.min(width, height), new File(folder, thumbnailName(name)));
     return name;
+  } catch (error) {
+    drafts.delete(name);
+    throw error;
   } finally {
     deleteQuietly(new File(uri)); // 選択時に一時フォルダーへ写された元の写真
   }
+}
+
+/** 編集の画面を閉じたら呼ぶ。保存しなかった写真は、次の整理で消える。 */
+export function releaseDrafts(photos: readonly string[]): void {
+  for (const photo of photos) drafts.delete(photo);
 }
 
 async function saveResized(uri: string, width: number, height: number, ratio: number, destination: File): Promise<void> {
@@ -58,12 +69,15 @@ export function photoFiles(photo: string): readonly File[] {
 
 /**
  * バックアップから取り出した写真を移す。すでにあるものはそのまま使う。
+ * 取り出した写真が iOS の整理などで消えていたら、何も移さずに例外を投げる。
  * 移してから記念日を保存するまでの間に消されないよう、待たずに続けて行う。
  */
 export function adoptPhotos(from: Directory, photos: readonly string[]): void {
   const folder = directory();
   folder.create({ intermediates: true, idempotent: true });
-  for (const name of photos.filter((photo) => photo !== '').flatMap((photo) => [photo, thumbnailName(photo)])) {
+  const needed = photos.filter((photo) => photo !== '');
+  if (needed.some((photo) => !new File(from, photo).exists && !new File(folder, photo).exists)) throw new Error('Photos are missing');
+  for (const name of needed.flatMap((photo) => [photo, thumbnailName(photo)])) {
     const source = new File(from, name);
     const destination = new File(folder, name);
     if (source.exists && !destination.exists) source.moveSync(destination);
@@ -75,7 +89,7 @@ export function deleteUnusedPhotos(used: readonly string[]): void {
   try {
     const folder = directory();
     if (!folder.exists) return;
-    const keep = new Set(used.flatMap((photo) => [photo, thumbnailName(photo)]));
+    const keep = new Set([...used, ...drafts].flatMap((photo) => [photo, thumbnailName(photo)]));
     for (const file of folder.list()) if (file instanceof File && !keep.has(file.name)) deleteQuietly(file);
   } catch {
     // 次に開いたときにやり直す

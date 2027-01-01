@@ -41,7 +41,7 @@
 
 ## 1.0 の後に回すもの
 
-- **Apple Watch**：次の誕生日と記念日。Sideloadly 0.80 は、無料の Apple ID では Watch アプリを取り除いてから入れるため、実機で確かめられない（2027-01-01 に試作で確認）。有料の Apple Developer Program に入るか、Mac の Xcode から入れられるか、Sideloadly が無料の Apple ID に対応したら再開する。試作は `watch-trial` ブランチにある。キーチェーンは Watch と共有できないので、内容は WatchConnectivity で送る。
+- **Apple Watch**：次の誕生日と記念日。Sideloadly 0.80 は、無料の Apple ID では Watch アプリを取り除いてから入れるため、実機で確かめられない（2027-01-01 に試作で確認）。有料の Apple Developer Program に入るか、Mac の Xcode から入れられるか、Sideloadly が無料の Apple ID に対応したら再開する。キーチェーンは Watch と共有できないので、内容は WatchConnectivity で送る。
 
 ## 入れないもの
 

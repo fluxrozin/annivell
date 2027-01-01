@@ -39,7 +39,8 @@ async function get(resource, params) {
 }
 
 async function check() {
-  if (!/^\d+\.\d+$/.test(BUILD_NUMBER)) throw new Error();
+  // 新しい整数の番号に加え、送信済みの「実行番号.試行回数」も照会できるようにする。
+  if (!/^[1-9]\d*(?:\.[1-9]\d*)?$/.test(BUILD_NUMBER)) throw new Error();
   const apps = await get('apps', { 'filter[bundleId]': expo.ios.bundleIdentifier, 'fields[apps]': 'bundleId' });
   if (!apps) return;
   if (apps.data.length !== 1) return report('対象アプリを確認できません');

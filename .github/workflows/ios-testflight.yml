@@ -22,7 +22,15 @@ jobs:
     needs: check
     runs-on: xcode-27
     timeout-minutes: 90
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
     steps:
+      # 再実行では実行番号が変わらない。同じ番号での再送信を署名の前に止める。
+      - name: Require a new run for upload
+        if: inputs.upload && github.run_attempt != '1'
+        run: |
+          echo "::error::送信には新しいビルド番号が必要です。Run workflow から新規に実行してください。"
+          exit 1
       - uses: actions/checkout@v7
       - run: bash scripts/select-xcode.sh
       - run: xcrun --find altool
@@ -34,12 +42,8 @@ jobs:
       - run: npx expo prebuild --platform ios --no-install
       - run: pod install
         working-directory: ios
-      # 同じ番号のビルドは2度送れない。やり直したときも変わるよう、試行の回数も付ける。
       - name: Set build number
-        run: |
-          BUILD_NUMBER="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-          echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ios/Hitokoyomi/Info.plist
+        run: /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ios/Hitokoyomi/Info.plist
       - name: Prepare signing
         env:
           DIST_P12_BASE64: ${{ secrets.DIST_P12_BASE64 }}

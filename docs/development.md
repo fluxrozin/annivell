@@ -99,11 +99,12 @@ npm test
 - 鍵と証明書は、リポジトリの外に置く。証明書とプロファイルは2028-01-01 に切れる。App ID の機能を変えたときも、プロファイルを作り直して登録し直す。
 - リポジトリもログも公開なので、氏名とチーム ID はログで伏せ、署名した IPA とビルドの記録は成果物に残さない。
 - TestFlight のビルドを使えるのは[90日間](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)。続けて使うには、期限の前に新しいビルドを送る。
-- ビルド番号は、実行の番号と試行の回数（`12.1` など）。版は `app.json` の `version`。
+- 本体とウィジェットの[ビルド番号](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion)には「iOS TestFlight」の[実行番号](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)を整数のまま使う（例 `6`）。署名検査だけの実行や中止した実行も数えるため、配布した番号には欠番があり得る。版は `app.json` の `version`。
+- 再送信は「Run workflow」で新規に実行し、次の番号を使う。「Re-run jobs」では実行番号が変わらないので、送信がオンなら署名前に停止する。
 
 ### 送信後に状態だけを調べる
 
-Actions の「TestFlight status」を `main` で実行し、送信したビルド番号（例 `2.1`）を入力する。`app.json` と同じアプリ・版の[ビルドを照会](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-builds)する。送信用の API キーを使い、読み取りだけに絞った短時間の[トークン](https://developer.apple.com/documentation/appstoreconnectapi/generating-tokens-for-api-requests)で問い合わせる。ログには処理状態と内部グループへの割り当ての有無だけを出す。個々のテスターの参加状況は調べない。
+Actions の「TestFlight status」を `main` で実行し、送信したビルド番号（例 `6`）を入力する。旧形式の番号（例 `4.1`）も使える。`app.json` と同じアプリ・版の[ビルドを照会](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-builds)する。送信用の API キーを使い、読み取りだけに絞った短時間の[トークン](https://developer.apple.com/documentation/appstoreconnectapi/generating-tokens-for-api-requests)で問い合わせる。ログには処理状態と内部グループへの割り当ての有無だけを出す。個々のテスターの参加状況は調べない。
 
 一覧にまだないときや処理中のときは、時間を置いて照会だけをやり直す。暗号の回答待ちなら App Store Connect で確認する。照会が成功しても配布できるとは限らない。送信、申告、グループの変更は行わない。
 

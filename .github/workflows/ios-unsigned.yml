@@ -1,5 +1,5 @@
 # 未署名の IPA を作る。署名は Windows の Sideloadly で行うため、証明書や Secrets は使わない。
-# macOS ランナーの利用枠を使うので、手動実行に限る。
+# 15分ほどかかるので、手動実行に限る。
 name: iOS unsigned build
 
 on:

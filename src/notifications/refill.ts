@@ -25,7 +25,7 @@ const INTERVAL_MINUTES = 12 * 60;
 async function refill(): Promise<void> {
   const settings = readSettings();
   const i18n = createI18n(getLocales().map((l) => l.languageTag));
-  const [hidden, mutedPeople, prepared] = [readStoredPeople('hiddenPeople'), readStoredPeople('mutedPeople'), readStoredPeople('preparedMilestones')];
+  const [hidden, mutedPeople] = [readStoredPeople('hiddenPeople'), readStoredPeople('mutedPeople')];
   const { events, people: local } = openRepository().load();
   const contacts = await loadContacts();
   const people = [...(contacts.status === 'ready' ? contacts.people : []), ...local.map(toPerson)].filter((p) => !hidden.has(p.id));
@@ -35,7 +35,7 @@ async function refill(): Promise<void> {
   if (content) await updateWidgets(content).catch(() => {});
   const { granted } = await getPermissionsAsync();
   if (!granted || !anyNotice(settings)) return;
-  const planned = plannedNotifications({ ...source, mutedPeople, prepared });
+  const planned = plannedNotifications({ ...source, mutedPeople });
   if (!planned) throw new Error('Contacts are not available');
   await syncNotifications(planned);
   Storage.setItemSync(LAST_REFILL_KEY, new Date().toISOString());

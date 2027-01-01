@@ -15,15 +15,13 @@ type Source = Readonly<{
   /** 記念日を読めなければ undefined */
   events: readonly Anniversary[] | undefined;
   mutedPeople: ReadonlySet<string>;
-  /** 準備済みの節目 */
-  prepared: ReadonlySet<string>;
   now: Date;
 }>;
 
 
 /** 予約する通知のすべて。元の内容を読めていないときは undefined で、すでにある予約を消してはならない。 */
 export function plannedNotifications(source: Source): readonly PlannedNotification[] | undefined {
-  const { settings, i18n, contactsStatus, events, mutedPeople, prepared, now } = source;
+  const { settings, i18n, contactsStatus, events, mutedPeople, now } = source;
   const { notifyBirthdays, notifyAnniversaries, notifyMilestones, notifyMinutes, leapDayPolicy } = settings;
   if (notifiesPeople(settings) && (contactsStatus === 'loading' || contactsStatus === 'error')) return undefined;
   // アプリで追加した人の誕生日も、記念日と同じ場所から読む。
@@ -38,7 +36,7 @@ export function plannedNotifications(source: Source): readonly PlannedNotificati
     anniversaries: notifyAnniversaries ? notified : [],
     anniversaryLeadDays: leadDaysOf(settings.anniversaryLeadDays),
     milestones: notifyMilestones
-      ? { people, events: notified, prepareFrom: settings.prepareFrom, prepared, longevity: i18n.japaneseCustoms } : undefined,
+      ? { people, events: notified, longevity: i18n.japaneseCustoms } : undefined,
     from: passed ? addDays(today, 1) : today,
     leapDayPolicy,
   }).map((notice) => toNotification(notice, {

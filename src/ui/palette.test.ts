@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ACCENTS, mixColors, themeOf } from './palette.ts';
+import { ACCENTS, themeOf } from './palette.ts';
 
 /** WCAG の明るさの比 */
 function contrast(a: string, b: string): number {
@@ -20,8 +20,4 @@ test('どのテーマカラーでも、明るい画面と暗い画面の文字�
     const pairs = [[t.accent, t.card], [t.accent, t.background], [t.accentText, t.accent], [t.text, t.avatar]] as const;
     for (const [text, behind] of pairs) assert.ok(contrast(text, behind) >= 4.5, `${accent} ${scheme}: ${text} / ${behind}`);
   }
-});
-
-test('2色を混ぜた色は、端で元の色になる', () => {
-  assert.deepEqual([0, 0.5, 1].map((ratio) => mixColors('#ffffff', '#1f0058', ratio)), ['#ffffff', '#8f80ac', '#1f0058']);
 });

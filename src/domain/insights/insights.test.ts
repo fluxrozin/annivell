@@ -6,8 +6,8 @@ import { rulesFrom, type Anniversary } from '../anniversaries/index.ts';
 import { addDays, civilDate, diffDays, moonOf, seasonOf, type BirthDate, type CivilDate } from '../date/index.ts';
 import type { Person } from '../people/index.ts';
 import {
-  ageGap, gradeGap, ageOn, aroundDay, birthdaysSince, checkContacts, commonGroups, growthMilestones, lunarReturn, nextMemorialService, pairMilestones, personTimeline,
-  rareOverlaps, sameThisYear, unluckyYear,
+  ageGap, gradeGap, ageOn, aroundDay, birthdaysSince, checkContacts, growthMilestones, lunarReturn, nextMemorialService, pairMilestones, personTimeline,
+  sameThisYear, unluckyYear,
 } from './index.ts';
 
 const today = civilDate(2027, 1, 1);
@@ -84,6 +84,9 @@ test('2人の節目', () => {
   const born = [civilDate(1990, 3, 1), civilDate(2000, 3, 11)] as const;
   const total = (date: CivilDate) => diffDays(born[0], date) + diffDays(born[1], date);
   assert.ok(daySum && daySum.amount % 10_000 === 0 && total(daySum.date) >= daySum.amount && total(addDays(daySum.date, -1)) < daySum.amount);
+  // 合計が奇数で20,000日を1日分超える日も、当日のうちは「今日」とし、次の日に30,000日へ進む
+  const sumOn = (day: number) => pairMilestones({ year: 2000, month: 1, day: 1 }, { year: 2000, month: 1, day: 2 }, civilDate(2027, 5, day), policy).daySum;
+  assert.deepEqual([19, 20, 21].map((day) => [sumOn(day)?.amount, sumOn(day)?.daysUntil]), [[20_000, 1], [20_000, 0], [30_000, 4999]]);
   assert.ok(double && diffDays(born[0], double.date) === 2 * diffDays(born[1], double.date) && double.daysUntil < 0);
   assert.equal(middle && formatDate(middle.date), '2027-03-06');
   // 年をまたぐ方が近ければ、そちらの真ん中
@@ -126,38 +129,11 @@ test('人物の時系列。過ぎた節目と、次の節目を古い順に並�
   assert.deepEqual(personTimeline({ month: 1, day: 5 }, [], today, { policy, longevity: true, growth: true }).map((i) => i.key), ['birthday']);
 });
 
-test('珍しい重なり。同じ人の1,000日ごとか、10,000日ごとの節目に限る', () => {
-  // 誕生日の365.25日×… に合う例を、日付から逆算して作る
-  const date = civilDate(2028, 6, 15);
-  const tenThousand = person('great', { ...addDays(date, -10_000) });
-  const other = person('other', { month: 6, day: 15 });
-  const great = rareOverlaps([tenThousand, other], [], today, policy).filter((o) => diffDays(o.date, date) === 0);
-  assert.deepEqual(great.map((o) => o.items.map((i) => i.kind).sort()), [['birthday', 'personDays']]);
-  const thousand = person('small', { ...addDays(date, -9000) });
-  assert.deepEqual(rareOverlaps([thousand, other], [], today, policy).filter((o) => diffDays(o.date, date) === 0), [], '別の人の1,000日ごとは出さない');
-  const linked = event('linked', civilDate(2020, 6, 15), { personIds: ['small'] });
-  const find = (e: Anniversary) => rareOverlaps([thousand, other], [e], today, policy).filter((o) => diffDays(o.date, date) === 0);
-  assert.deepEqual(find(linked)[0]?.items.map((i) => i.kind).sort(), ['eventYear', 'personDays'], '関係のない誕生日は並べない');
-  assert.deepEqual(find({ ...linked, memorial: true }), []);
-  assert.deepEqual(find({ ...linked, endDate: civilDate(2027, 1, 1) }), []);
-});
-
 test('選んだ日の前後3日の節目。過ぎた日も調べられ、まだ生まれていない人は出さない', () => {
   const day = civilDate(2020, 6, 15);
   const people = [person('in', { year: 2000, month: 6, day: 18 }), person('out', { month: 6, day: 19 }), person('later', { year: 2021, month: 6, day: 15 })];
   const events = [event('e', civilDate(2018, 6, 12)), event('future', civilDate(2022, 6, 15))];
   assert.deepEqual(aroundDay(people, events, day, policy).map((i) => [i.kind, i.offset]), [['event', -3], ['birthday', 3]]);
-});
-
-test('共通点は、2人以上の集まりだけ。干支と学年は生年のある人だけ', () => {
-  const people = [
-    person('a', { year: 1990, month: 4, day: 1 }), person('b', { year: 1989, month: 4, day: 2 }), person('c', { month: 4, day: 1 }), person('d', { year: 2002, month: 12, day: 1 }),
-  ];
-  const groups = (kind: Parameters<typeof commonGroups>[1]) => commonGroups(people, kind).map((g) => [g.key, g.people.map((p) => p.id)]);
-  assert.deepEqual(groups('birthday'), [[401, ['a', 'c']]]);
-  assert.deepEqual(groups('grade'), [[1989, ['a', 'b']]]);
-  assert.deepEqual(groups('branch'), [[6, ['a', 'd']]]);
-  assert.deepEqual(groups('sign'), [[3, ['a', 'b', 'c']]]);
 });
 
 test('連絡先の点検。空白や全半角の違いだけの同じ名前をまとめる', () => {

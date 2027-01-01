@@ -19,8 +19,6 @@ export type MarkedPeople = Readonly<{
   growth: readonly string[];
   unluckyMen: readonly string[];
   unluckyWomen: readonly string[];
-  /** 準備済みの大きな節目。成長の節目と同じく、前の版2にはない */
-  prepared: readonly string[];
   /** 自分。空文字なら選んでいない */
   self: string;
 }>;
@@ -88,7 +86,7 @@ export function parseBackup(json: string): Backup {
     settings: parseSettings(JSON.stringify(value['settings'])),
     people: {
       favorite: strings(people['favorite']), hidden: strings(people['hidden']), muted: strings(people['muted']),
-      growth: strings(people['growth']), unluckyMen: strings(people['unluckyMen']), unluckyWomen: strings(people['unluckyWomen']), prepared: strings(people['prepared']),
+      growth: strings(people['growth']), unluckyMen: strings(people['unluckyMen']), unluckyWomen: strings(people['unluckyWomen']),
       self: typeof people['self'] === 'string' ? people['self'] : '',
     },
   };

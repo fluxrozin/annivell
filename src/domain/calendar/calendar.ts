@@ -1,6 +1,6 @@
 import type { Anniversary } from '../anniversaries/index.ts';
 import {
-  addDays, compareDates, dateInYear, dayOfWeek, daysInMonth, diffDays, nextBirthday, nextTarget,
+  addDays, compareDates, dayOfWeek, daysInMonth, diffDays, nextBirthday, nextTarget,
   type CivilDate, type LeapDayPolicy, type Occurrence,
 } from '../date/index.ts';
 import { compareByName, type Person } from '../people/index.ts';
@@ -68,31 +68,3 @@ export function monthWeeks(year: number, month: number, firstWeekday: number): r
       return day >= 1 && day <= days ? day : undefined;
     }));
 }
-
-/** 円環で1か月を分ける数。1日ごとでは点が重なるので、7〜8日ずつまとめて件数を出す。 */
-export const RING_SLOTS_PER_MONTH = 4;
-
-export type YearCounts = Readonly<{
-  total: number;
-  /** 月ごと、日ごとの件数。[0][0] が1月1日 */
-  days: readonly (readonly number[])[];
-  /** 1月1日から順の、円環の区切りごとの件数 */
-  slots: readonly number[];
-}>;
-
-/** 円環のどの区切りに入るか。月の長さによらず、各月を同じ数に分ける。 */
-export const ringSlot = ({ year, month, day }: CivilDate): number =>
-  (month - 1) * RING_SLOTS_PER_MONTH + Math.floor(((day - 1) * RING_SLOTS_PER_MONTH) / daysInMonth(year, month));
-
-/** 1年分の件数。items は、その年のものだけを渡す。 */
-export function yearCounts(items: readonly CalendarItem[], year: number): YearCounts {
-  const days = Array.from({ length: 12 }, (_, month) => Array.from({ length: daysInMonth(year, month + 1) }, () => 0));
-  const slots = Array.from({ length: 12 * RING_SLOTS_PER_MONTH }, () => 0);
-  for (const { date } of items) {
-    days[date.month - 1]![date.day - 1]! += 1;
-    slots[ringSlot(date)]! += 1;
-  }
-  return { total: items.length, days, slots };
-}
-
-export const yearRange = (year: number): readonly [CivilDate, CivilDate] => [dateInYear(year, 1, 1, 'feb28'), dateInYear(year, 12, 31, 'feb28')];

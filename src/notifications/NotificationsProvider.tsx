@@ -37,10 +37,6 @@ type Value = Readonly<{
   setPersonMuted: (ids: string | readonly string[], muted: boolean) => void;
   /** バックアップの内容に入れ替える。保存できなければ例外を投げる */
   replaceMutedPeople: (ids: readonly string[]) => void;
-  /** 準備済みの大きな節目の key */
-  preparedMilestones: ReadonlySet<string>;
-  setMilestonePrepared: (keys: string | readonly string[], prepared: boolean) => void;
-  replacePreparedMilestones: (keys: readonly string[]) => void;
 }>;
 
 const NotificationsContext = createContext<Value | undefined>(undefined);
@@ -53,7 +49,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { settings, i18n } = useSettings();
   const [permission, setPermission] = useState<Permission>('unknown');
   const [mutedPeople, setPersonMuted, replaceMutedPeople] = useStoredPeople('mutedPeople');
-  const [preparedMilestones, setMilestonePrepared, replacePreparedMilestones] = useStoredPeople('preparedMilestones');
   const [failed, setFailed] = useState(false);
 
   const refreshPermission = useCallback(async () => {
@@ -87,10 +82,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (permission !== 'granted') return [];
     return plannedNotifications({
       settings, i18n, contactsStatus: contacts.status, people: listed,
-      events: anniversaries.status === 'ready' ? anniversaries.events : undefined, mutedPeople, prepared: preparedMilestones, now: new Date(),
+      events: anniversaries.status === 'ready' ? anniversaries.events : undefined, mutedPeople, now: new Date(),
     });
     // today は、日付が変わったときに計算し直すために見る。
-  }, [permission, settings, i18n, contacts, listed, anniversaries, mutedPeople, preparedMilestones, today]);
+  }, [permission, settings, i18n, contacts, listed, anniversaries, mutedPeople, today]);
 
   const refills = (permission === 'granted' && anyNotice(settings)) || usesWidgets(settings);
   useEffect(() => {
@@ -103,12 +98,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [planned]);
 
   const value = useMemo(
-    () => ({
-      permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople,
-      preparedMilestones, setMilestonePrepared, replacePreparedMilestones,
-    }),
-    [permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople,
-      preparedMilestones, setMilestonePrepared, replacePreparedMilestones],
+    () => ({ permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople }),
+    [permission, requestPermission, planned, failed, mutedPeople, setPersonMuted, replaceMutedPeople],
   );
   return <NotificationsContext value={value}>{children}</NotificationsContext>;
 }

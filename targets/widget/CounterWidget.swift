@@ -93,7 +93,7 @@ struct CounterView: View {
     if family == .accessoryRectangular {
       VStack(alignment: .leading, spacing: 0) {
         Text(verbatim: data.hideNames ? String(localized: "Anniversary") : event.title).font(.caption).privacySensitive()
-        Text(verbatim: count).font(.headline).widgetAccentable()
+        Text(verbatim: data.hideNames ? event.withoutLabel(count) : count).font(.headline).widgetAccentable()
       }
       .lineLimit(1)
       .minimumScaleFactor(0.6)

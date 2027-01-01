@@ -25,6 +25,8 @@ struct WidgetData: Decodable {
     let top: String
     let bottom: String
     let photo: String
+    /// 前の版が渡した内容にはない
+    let label: String?
     let counts: [String]
   }
 
@@ -65,6 +67,12 @@ struct WidgetData: Decodable {
 
 extension WidgetData.Event {
   func count(at index: Int) -> String? { counts.indices.contains(index) ? counts[index] : nil }
+
+  /// 日数の前の言葉を外す。自由に書けるので、名前を含むことがある。
+  func withoutLabel(_ count: String) -> String {
+    guard let label, !label.isEmpty, count.hasPrefix(label + " ") else { return count }
+    return String(count.dropFirst(label.count + 1))
+  }
 }
 
 enum Days {

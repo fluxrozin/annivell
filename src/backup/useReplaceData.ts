@@ -12,14 +12,14 @@ export type ReplaceResult = 'done' | 'failed' | 'partial';
 type Content = Omit<Backup, 'createdAt' | 'selection'>;
 
 export const EMPTY_CONTENT: Content = {
-  anniversaries: [], localPeople: [], records: [], settings: parseSettings(null), people: { favorite: [], hidden: [], muted: [], growth: [], unluckyMen: [], unluckyWomen: [], prepared: [], self: '' },
+  anniversaries: [], localPeople: [], records: [], settings: parseSettings(null), people: { favorite: [], hidden: [], muted: [], growth: [], unluckyMen: [], unluckyWomen: [], self: '' },
 };
 
 /** アプリ内のデータを、すべて入れ替える関数を返す。photos は、新しい写真のあるフォルダー。 */
 export function useReplaceData(): (content: Content, photos?: Directory) => ReplaceResult {
   const { restore } = useAnniversaries();
   const { replaceMarkedPeople } = useMarkedPeople();
-  const { replaceMutedPeople, replacePreparedMilestones } = useNotifications();
+  const { replaceMutedPeople } = useNotifications();
   const { replace: replaceSettings } = useSettings();
   return ({ anniversaries, localPeople, records, settings, people }, photos) => {
     if (!restore({ events: anniversaries, people: localPeople, records }, photos, true)) return 'failed';
@@ -27,7 +27,6 @@ export function useReplaceData(): (content: Content, photos?: Directory) => Repl
     try {
       replaceMarkedPeople(people);
       replaceMutedPeople(people.muted);
-      replacePreparedMilestones(people.prepared);
       replaceSettings(settings);
       return 'done';
     } catch {

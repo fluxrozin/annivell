@@ -175,7 +175,8 @@ export function PersonScreen() {
             : <LinkRow label={s.editContact} onPress={() => void openContact(person.id, s.close).catch(() => Alert.alert(s.openFailed))} />}
         </Group>
 
-        <RelinkPerson id={person.id} />
+        {/* 連絡先の人は、見つからなくなったときだけ付け替える。追加した人は、後から連絡先に登録することがある。 */}
+        {local && <RelinkPerson id={person.id} />}
       </ScrollView>
       <Stack.Screen options={{ title: '' }} />
       {birth && (

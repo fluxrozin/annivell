@@ -1,5 +1,5 @@
 import type { LeapDayPolicy } from '../domain/date/index.ts';
-import { LEAD_DAYS, PREPARE_FROM, type LeadDays, type PrepareFrom } from '../domain/notifications/index.ts';
+import { LEAD_DAYS, type LeadDays } from '../domain/notifications/index.ts';
 import { YEAR_KINDS, type SortOrder, type YearKind } from '../domain/people/index.ts';
 import { DATE_RANGES, type DateRange } from '../domain/range.ts';
 import { ACCENTS, type Accent } from '../ui/palette.ts';
@@ -62,8 +62,6 @@ export type Settings = Readonly<{
   anniversaryLeadDays: LeadDaysChoice;
   /** 生まれて10,000日、長寿のお祝い、10周年など、数を絞った節目 */
   notifyMilestones: boolean;
-  /** 大きな節目の何日前から、準備を促すか。0 なら知らせない */
-  prepareFrom: PrepareFrom;
   /** 通知に、名前、題名、年齢を書かない */
   hideNamesInNotices: boolean;
   /** ここから9個は、記念画像に載せる項目。和暦と季節は日本語で表示しているときだけ */
@@ -121,7 +119,6 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   notifyAnniversaries: [false, true],
   anniversaryLeadDays: LEAD_DAYS_CHOICES,
   notifyMilestones: [false, true],
-  prepareFrom: PREPARE_FROM,
   hideNamesInNotices: [false, true],
   cardTitle: [true, false],
   cardNames: [true, false],

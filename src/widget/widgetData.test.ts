@@ -53,6 +53,11 @@ test('近い順に、日ごとの文を渡す', () => {
   assert.deepEqual(photos.map(({ name }) => name), [data.events[0]?.photo]);
 });
 
+test('日数の前の言葉は、ロック画面で外せるよう別にも渡す', () => {
+  const labeled = content({ widgetEvents: true }, { events: [event('出会い', { year: 2023, month: 8, day: 16 }, { countLabel: '架空花と出会って' })] })!.data.events[0]!;
+  assert.deepEqual([labeled.label, labeled.counts[0]], ['架空花と出会って', `${labeled.label} 1,234日`]);
+});
+
 test('写真の位置を変えると、別の名前になる', () => {
   const nameOf = (photoFraming: Anniversary['photoFraming']) =>
     content({ widgetEvents: true }, { events: [event('旅行', today, { photo: 'a.jpg', photoFraming })] })!.photos[0]?.name;

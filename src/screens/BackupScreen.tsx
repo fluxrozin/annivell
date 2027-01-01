@@ -33,7 +33,7 @@ export function BackupScreen() {
   const { s } = i18n;
   const { anniversaries, restore } = useAnniversaries();
   const { favoritePeople, hiddenPeople, selfId, growthPeople, unluckyPeople } = useMarkedPeople();
-  const { mutedPeople, preparedMilestones } = useNotifications();
+  const { mutedPeople } = useNotifications();
   const replaceData = useReplaceData();
   const [busy, setBusy] = useState<Busy>();
   const [opened, setOpened] = useState<OpenedBackup>();
@@ -90,7 +90,7 @@ export function BackupScreen() {
       file = await run('create', (onProgress) => createBackup({
         selection: false, anniversaries: events, localPeople: stored.people, records: stored.records, settings,
         people: { favorite: [...favoritePeople], hidden: [...hiddenPeople], muted: [...mutedPeople],
-          growth: [...growthPeople], unluckyMen: [...unluckyPeople.men], unluckyWomen: [...unluckyPeople.women], prepared: [...preparedMilestones], self: selfId },
+          growth: [...growthPeople], unluckyMen: [...unluckyPeople.men], unluckyWomen: [...unluckyPeople.women], self: selfId },
       }, encrypts ? passphrase : undefined, onProgress));
     } catch {
       if (shown.current) Alert.alert(s.backupFailed, s.backupFailedBody);
@@ -154,7 +154,7 @@ export function BackupScreen() {
       { text: s.replace, style: 'destructive', onPress: add },
     ]);
   };
-  const onReplace = ({ backup, photos }: OpenedBackup) => Alert.alert(s.replaceTitle, s.replaceBody(events.length + unreadable.length), [
+  const onReplace = ({ backup, photos }: OpenedBackup) => Alert.alert(s.replaceTitle, s.replaceBody(events.length + unreadable.length, stored.records.length, stored.people.length), [
     { text: s.cancel, style: 'cancel' },
     {
       text: s.replace, style: 'destructive',

@@ -20,11 +20,6 @@ const HORIZON_DAYS = 731;
 
 /** 大きな節目を、設定した誕生日や記念日の通知で知らせないときに、知らせる日 */
 const BIG_LEAD_DAYS: readonly LeadDays[] = [1, 0];
-/** 段取りの知らせを始める時期。0 なら知らせない */
-export const PREPARE_FROM = [30, 60, 90, 0] as const;
-export type PrepareFrom = (typeof PREPARE_FROM)[number];
-/** 準備済みの印を付けるまで、この日数ごとに知らせる */
-const PREPARE_STEP = 30;
 
 /** 予約しきれないとき、先にある大きな節目のために取っておく件数 */
 export const RESERVED = 8;
@@ -32,8 +27,7 @@ export const RESERVED = 8;
 export type Notice = Readonly<{ daysUntil: number }> & (
   | Readonly<{ kind: 'birthday'; person: Person; turningAge: number | undefined }>
   | Readonly<{ kind: 'anniversary'; event: Anniversary; occurrences: readonly Occurrence[] }>
-  /** prepare なら、準備を促す早めの知らせ */
-  | Readonly<{ kind: 'milestone'; milestone: BigMilestone; prepare: boolean }>
+  | Readonly<{ kind: 'milestone'; milestone: BigMilestone }>
 );
 
 /** 1日分の通知。同じ日に知らせることは、すべてここにまとめる。 */
@@ -56,9 +50,6 @@ export type NoticePlanInput = Readonly<{
   milestones?: Readonly<{
     people: readonly Person[];
     events: readonly Anniversary[];
-    prepareFrom: PrepareFrom;
-    /** 準備済みの節目の key */
-    prepared: ReadonlySet<string>;
     /** 長寿のお祝いを含めるか */
     longevity: boolean;
   }> | undefined;
@@ -112,11 +103,11 @@ export function planNotices(input: NoticePlanInput): DailyNotice[] {
   }
 
   if (input.milestones) {
-    const { people, events, prepareFrom, prepared, longevity } = input.milestones;
+    const { people, events, longevity } = input.milestones;
     // 誕生日や記念日として知らせる分は、同じ日に2度書かない。
     const birthdayPeople = new Set(input.birthdayLeadDays.length > 0 ? input.people.map(({ id }) => id) : []);
     const usualEvents = new Set(input.anniversaryLeadDays.length > 0 ? input.anniversaries.map(({ id }) => id) : []);
-    for (const milestone of bigMilestones(people, events, from, addDays(from, HORIZON_DAYS + prepareFrom), { policy: leapDayPolicy, longevity })) {
+    for (const milestone of bigMilestones(people, events, from, addDays(from, HORIZON_DAYS + Math.max(...LEAD_DAYS)), { policy: leapDayPolicy, longevity })) {
       const distance = diffDays(from, milestone.date);
       const usual = milestone.kind === 'longevity' && birthdayPeople.has(milestone.person.id) ? input.birthdayLeadDays
         : milestone.kind === 'event' && usualEvents.has(milestone.event.id) ? input.anniversaryLeadDays : [];
@@ -124,12 +115,7 @@ export function planNotices(input: NoticePlanInput): DailyNotice[] {
       const leads = usual.length > 0 ? [] : BIG_LEAD_DAYS;
       for (const lead of leads) {
         bigDays.add(distance - lead);
-        add(distance - lead, { kind: 'milestone', milestone, prepare: false, daysUntil: lead });
-      }
-      if (prepared.has(milestone.key)) continue;
-      for (let lead: number = prepareFrom; lead > 0; lead -= PREPARE_STEP) {
-        bigDays.add(distance - lead);
-        add(distance - lead, { kind: 'milestone', milestone, prepare: true, daysUntil: lead });
+        add(distance - lead, { kind: 'milestone', milestone, daysUntil: lead });
       }
     }
   }

@@ -44,7 +44,7 @@ test('日付は端末のタイムゾーンや和暦の設定に左右されず�
 test('文言の約物は欧文のものを使う（日本語の句読点を除く）', () => {
   const texts = (value: unknown): string[] =>
     typeof value === 'string' ? [value]
-    : typeof value === 'function' ? [String(value === STRINGS.ja.joinUnits || value === STRINGS.en.joinUnits ? value([]) : (value as (...args: number[]) => unknown)(1, 1))]
+    : typeof value === 'function' ? [String(value === STRINGS.ja.joinUnits || value === STRINGS.en.joinUnits ? value([]) : (value as (...args: number[]) => unknown)(1, 1, 1))]
     : Object.values(value as object).flatMap(texts);
   for (const language of ['ja', 'en']) {
     const { s } = createI18n([language]);

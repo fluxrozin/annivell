@@ -73,9 +73,9 @@ function nextAgeSum(a: CivilDate, b: CivilDate, today: CivilDate, policy: LeapDa
 
 function nextDaySum(a: CivilDate, b: CivilDate, today: CivilDate): Upcoming {
   const sum = diffDays(a, today) + diffDays(b, today);
-  const amount = Math.max(1, Math.ceil(sum / DAY_STEP)) * DAY_STEP;
-  // 合計は1日に2ずつ増える。奇数なら、ちょうどにはならず、超える日になる。
-  const daysUntil = Math.ceil((amount - sum) / 2);
+  // 合計は1日に2ずつ増える。奇数なら、ちょうどにはならず、1日分超えた日が当日になる。
+  const amount = Math.max(1, Math.ceil((sum - 1) / DAY_STEP)) * DAY_STEP;
+  const daysUntil = Math.max(0, Math.ceil((amount - sum) / 2));
   return { amount, date: addDays(today, daysUntil), daysUntil };
 }
 

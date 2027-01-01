@@ -6,7 +6,7 @@ import { Group, NavigationRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
-/** 日付や人の組み合わせから、節目や共通点を見つける画面の入口。 */
+/** 日付や人の組み合わせから、年齢や節目を見つける画面の入口。 */
 export function DiscoverScreen() {
   const router = useRouter();
   const { s } = useSettings().i18n;
@@ -21,8 +21,6 @@ export function DiscoverScreen() {
       >
         <Group footer={s.discoverDayNote}><NavigationRow label={s.discoverDay} onPress={() => router.push('/birthdates/discover/day')} /></Group>
         <Group><NavigationRow label={s.pair} onPress={() => router.push('/birthdates/discover/pair')} /></Group>
-        <Group footer={s.commonNote}><NavigationRow label={s.common} onPress={() => router.push('/birthdates/discover/common')} /></Group>
-        <Group footer={s.overlapsNote}><NavigationRow label={s.overlaps} onPress={() => router.push('/birthdates/discover/overlaps')} /></Group>
       </ScrollView>
       <Stack.Screen options={{ title: s.discover }} />
     </>

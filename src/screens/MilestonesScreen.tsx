@@ -8,22 +8,20 @@ import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { addDays, diffDays } from '../domain/date/index.ts';
 import { bigMilestones, type BigMilestone } from '../domain/notifications/index.ts';
 import { milestoneText } from '../notifications/content.ts';
-import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { daysUntilText, personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
-import { Group, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { Group, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
 const DAYS = 365;
 
-/** これから1年の大きな節目と、準備済みの印。 */
+/** これから1年の大きな節目 */
 export function MilestonesScreen() {
   const { today } = useContacts();
   const { listed } = useListedPeople();
   const { anniversaries } = useAnniversaries();
-  const { preparedMilestones, setMilestonePrepared } = useNotifications();
   const { settings: { leapDayPolicy, preferNickname }, i18n } = useSettings();
   const { s, japaneseCustoms } = i18n;
   const theme = useTheme();
@@ -45,15 +43,14 @@ export function MilestonesScreen() {
         contentContainerStyle={[styles.content, { gap: space(20) }]}
       >
         <Text style={[styles.note, { color: theme.secondary }]}>{s.milestonesNote}</Text>
-        {milestones.map((milestone) => {
-          const { key, date } = milestone;
-          return (
-            <Group key={key} title={nameOf(milestone)}>
-              <ValueRow label={milestoneText(milestone, s)} value={daysUntilText(diffDays(today, date), s)} note={i18n.fullDate(date)} />
-              <SwitchRow label={s.prepared} value={preparedMilestones.has(key)} onChange={(on) => setMilestonePrepared(key, on)} />
-            </Group>
-          );
-        })}
+        <Group>
+          {milestones.map((milestone) => (
+            <ValueRow
+              key={milestone.key} label={nameOf(milestone)} value={daysUntilText(diffDays(today, milestone.date), s)}
+              note={`${milestoneText(milestone, s)} · ${i18n.fullDate(milestone.date)}`}
+            />
+          ))}
+        </Group>
       </ScrollView>
       {title}
     </>

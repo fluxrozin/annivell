@@ -5,9 +5,10 @@ import { test } from 'node:test';
 import { rulesFrom, type Anniversary, type TargetChoice } from '../anniversaries/index.ts';
 import { civilDate, dayOfWeek, type BirthDate, type CivilDate } from '../date/index.ts';
 import type { Person } from '../people/index.ts';
-import { calendarItems, comingUp, monthWeeks, ringSlot, yearCounts, yearRange, type CalendarItem } from './index.ts';
+import { calendarItems, comingUp, monthWeeks, type CalendarItem } from './index.ts';
 
 const today = civilDate(2027, 1, 1);
+const yearRange = (year: number) => [civilDate(year, 1, 1), civilDate(year, 12, 31)] as const;
 const person = (id: string, birth: BirthDate): Person =>
   ({ id, birth, name: id, organization: undefined, phoneticName: undefined, nickname: undefined });
 const event = (id: string, date: CivilDate, targets: Partial<TargetChoice> = {}, rest: Partial<Anniversary> = {}): Anniversary => ({
@@ -60,15 +61,4 @@ test('月の並び。週の始まりを変えられ、すべての日が正し�
       assert.deepEqual(weeks.flat().filter((d) => d !== undefined), Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => i + 1));
     }
   }
-});
-
-test('1年の件数。日、円環の区切り、合計が一致する', () => {
-  assert.deepEqual([civilDate(2027, 1, 1), civilDate(2027, 1, 31), civilDate(2027, 2, 1), civilDate(2027, 12, 31)].map(ringSlot), [0, 3, 4, 47]);
-  const items = calendarItems(
-    [person('a', { month: 2, day: 28 }), person('b', { month: 2, day: 28 }), person('c', { month: 12, day: 31 })], [event('e', civilDate(2020, 3, 1), { dayInterval: 100 })], ...yearRange(2027), 'feb28');
-  const { total, days, slots } = yearCounts(items, 2027);
-  const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
-  assert.equal(days[1]![27], 2);
-  assert.equal(days.flat().length, 365);
-  assert.deepEqual([sum(days.flat()), sum(slots)], [total, total]);
 });

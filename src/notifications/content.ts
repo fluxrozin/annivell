@@ -66,7 +66,7 @@ function detailOf(notice: Notice, { s, japaneseCustoms }: NoticeText): string {
         return [s.birthday, age !== undefined ? s.turning(age) : undefined, age !== undefined && japaneseCustoms ? longevityName(age) : undefined];
       }
       case 'anniversary': return [occurrencesText(notice.occurrences, notice.event, s)];
-      case 'milestone': return [milestoneText(notice.milestone, s), notice.prepare ? s.prepareNotice : undefined];
+      case 'milestone': return [milestoneText(notice.milestone, s)];
     }
   };
   return [daysUntilText(notice.daysUntil, s), ...parts()].filter(Boolean).join(' · ');
@@ -101,13 +101,12 @@ function summaryOf(notices: readonly Notice[], s: Strings): string {
 
 function pathOf(notices: DailyNotice['notices']): string {
   const [first] = notices;
-  // 準備済みの印を付けられる画面を開く。
-  if (notices.every((n) => n.kind === 'milestone' && n.prepare)) return '/settings/milestones';
   if (notices.length === 1) {
     const subject = first.kind === 'milestone' ? first.milestone : first;
     return 'person' in subject ? `/person/${encodeURIComponent(subject.person.id)}` : `/anniversaries/${encodeURIComponent(subject.event.id)}`;
   }
-  if (notices.every((n) => n.kind === 'milestone')) return '/settings/milestones';
+  // 生まれて10,000日などはカレンダーに出ないので、ほかと混ざっていても、大きな節目の一覧を開く。
+  if (notices.every((n) => n.kind === 'milestone') || notices.some((n) => n.kind === 'milestone' && n.milestone.kind === 'days')) return '/settings/milestones';
   const birthdays = notices.filter((n) => n.kind === 'birthday').length;
   // 誕生日と記念日が混ざっていれば、両方が並ぶ一覧を開く。
   return notices.every((n) => n.kind === 'anniversary') ? '/anniversaries' : birthdays === notices.length ? '/' : '/calendar?view=upcoming';

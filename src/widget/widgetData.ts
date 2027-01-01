@@ -38,7 +38,9 @@ export type WidgetData = Readonly<{
     id: string; title: string; path: string; top: string; bottom: string;
     /** 写真の保管名。なければ空文字 */
     photo: string;
-    /** 日ごとの、大きく出す日数 */
+    /** 日数の前の言葉。名前を含むことがあるので、ロック画面で名前を伏せるときは counts から外す */
+    label: string;
+    /** 日ごとの、大きく出す日数。言葉があれば、その後に空白を入れて続ける */
     counts: readonly string[];
   }>[];
   days: readonly Readonly<{ date: string; year: string; season: string; phase: string; moon: string; moonAge: number }>[];
@@ -91,7 +93,7 @@ export function widgetContent({ settings, i18n, contactsStatus, people, events, 
       })),
       events: shown.map((event) => ({
         id: event.id, title: event.title, path: eventPath(event), ...BACKGROUNDS[event.background ?? defaultBackground(event.id)],
-        photo: nameOf.get(event.id) ?? '', counts: days.map((day) => labeledHeadline(event, day, policy, s)),
+        photo: nameOf.get(event.id) ?? '', label: event.countLabel, counts: days.map((day) => labeledHeadline(event, day, policy, s)),
       })),
       days: days.map((day) => dayText(day, i18n)),
     },

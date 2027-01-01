@@ -6,25 +6,24 @@ import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import type { Anniversary } from '../domain/anniversaries/index.ts';
-import { calendarItems, comingUp, yearCounts, yearRange } from '../domain/calendar/index.ts';
+import { calendarItems, comingUp } from '../domain/calendar/index.ts';
 import { addMonths, compareDates, daysInMonth, type CivilDate } from '../domain/date/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { CalendarRow } from '../ui/CalendarRow.tsx';
 import { MonthGrid } from '../ui/MonthGrid.tsx';
-import { Group, NavigationRow, Segments } from '../ui/Rows.tsx';
+import { Segments } from '../ui/Rows.tsx';
 import { SectionedList } from '../ui/SectionedList.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
-import { YearOverview } from '../ui/YearOverview.tsx';
 
-const VIEWS = ['month', 'year', 'upcoming'] as const;
+const VIEWS = ['month', 'upcoming'] as const;
 type CalendarView = (typeof VIEWS)[number];
 
 const NO_EVENTS: readonly Anniversary[] = [];
 /** 記念日の日付選択と同じ範囲 */
 const [FIRST_YEAR, LAST_YEAR] = [1600, 2999];
 
-/** 誕生日と記念日を合わせて、月、1年、近日で見る。最初は月で、通知からは近日を開くので、表示は経路に持つ。 */
+/** 誕生日と記念日を合わせて、月か近日で見る。最初は月で、通知からは近日を開くので、表示は経路に持つ。 */
 export function CalendarScreen() {
   const router = useRouter();
   const { view: requested } = useLocalSearchParams<{ view?: string }>();
@@ -48,8 +47,6 @@ export function CalendarScreen() {
   const monthItems = useMemo(() => (view !== 'month' ? [] : calendarItems(
     listed, events, { year, month, day: 1 }, { year, month, day: daysInMonth(year, month) }, leapDayPolicy,
   )), [view, listed, events, year, month, leapDayPolicy]);
-  const counts = useMemo(() => (view !== 'year' ? undefined : yearCounts(calendarItems(listed, events, ...yearRange(year), leapDayPolicy), year)),
-    [view, listed, events, year, leapDayPolicy]);
 
   const show = (next: CalendarView) => router.setParams({ view: next });
   const move = (months: number) => {
@@ -58,7 +55,7 @@ export function CalendarScreen() {
     setDay(first.year === today.year && first.month === today.month ? undefined : first);
   };
   const segments = (
-    <Segments options={[['month', s.monthView], ['year', s.yearView], ['upcoming', s.upcomingView]]} value={view} onChange={show} />
+    <Segments options={[['month', s.monthView], ['upcoming', s.upcomingView]]} value={view} onChange={show} />
   );
   const title = <Stack.Screen options={{ title: s.calendar }} />;
   const note = [
@@ -82,16 +79,15 @@ export function CalendarScreen() {
     );
   }
 
-  const unit = view === 'month' ? 1 : 12;
-  const atToday = year === today.year && (view === 'year' || month === today.month);
+  const atToday = year === today.year && month === today.month;
   const pager = (
     <View style={styles.pager}>
-      <PagerButton label="‹" name={view === 'month' ? s.previousMonth : s.previousYear} disabled={year - (unit === 12 || month === 1 ? 1 : 0) < FIRST_YEAR} onPress={() => move(-unit)} />
+      <PagerButton label="‹" name={s.previousMonth} disabled={year === FIRST_YEAR && month === 1} onPress={() => move(-1)} />
       <Pressable accessibilityRole="button" accessibilityHint={atToday ? undefined : s.backToToday} disabled={atToday} onPress={() => setDay(undefined)} style={styles.current}>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{view === 'month' ? i18n.yearMonth(day) : i18n.year(year)}</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{i18n.yearMonth(day)}</Text>
         {!atToday && <Text style={[styles.back, { color: theme.accent }]}>{s.backToToday}</Text>}
       </Pressable>
-      <PagerButton label="›" name={view === 'month' ? s.nextMonth : s.nextYear} disabled={year + (unit === 12 || month === 12 ? 1 : 0) > LAST_YEAR} onPress={() => move(unit)} />
+      <PagerButton label="›" name={s.nextMonth} disabled={year === LAST_YEAR && month === 12} onPress={() => move(1)} />
     </View>
   );
   const dayItems = monthItems.filter(({ date }) => compareDates(date, day) === 0);
@@ -105,34 +101,11 @@ export function CalendarScreen() {
       >
         {segments}
         {pager}
-        {view === 'month' && (
-          <>
-            <MonthGrid selected={day} today={today} items={monthItems} onSelect={setDay} />
-            <Text accessibilityRole="header" style={[styles.dayTitle, { color: theme.secondary }]}>{i18n.fullDate(day)}</Text>
-            {dayItems.length > 0
-              ? <View style={styles.items}>{dayItems.map((item) => <CalendarRow key={item.key} item={item} today={today} />)}</View>
-              : <Text style={[styles.none, { color: theme.secondary }]}>{s.nothingThatDay}</Text>}
-          </>
-        )}
-        {counts && (
-          <>
-            <YearOverview year={year} counts={counts} today={today} />
-            <Group title={s.byMonth}>
-              {counts.days.map((days, index) => {
-                const target = { year, month: index + 1, day: 1 };
-                return (
-                  <NavigationRow
-                    key={index} label={i18n.yearMonth(target)} value={s.entryCount(days.reduce((sum, count) => sum + count, 0))}
-                    onPress={() => {
-                      setDay(year === today.year && index + 1 === today.month ? undefined : target);
-                      show('month');
-                    }}
-                  />
-                );
-              })}
-            </Group>
-          </>
-        )}
+        <MonthGrid selected={day} today={today} items={monthItems} onSelect={setDay} />
+        <Text accessibilityRole="header" style={[styles.dayTitle, { color: theme.secondary }]}>{i18n.fullDate(day)}</Text>
+        {dayItems.length > 0
+          ? <View style={styles.items}>{dayItems.map((item) => <CalendarRow key={item.key} item={item} today={today} />)}</View>
+          : <Text style={[styles.none, { color: theme.secondary }]}>{s.nothingThatDay}</Text>}
         {note !== undefined && <Text style={[styles.none, { color: theme.secondary }]}>{note}</Text>}
       </ScrollView>
       {title}

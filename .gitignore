@@ -1,71 +1,51 @@
-# ローカルだけで管理する文書と、アイコンの案
-/Hitokoyomi_Claude_Code_Handoff*
-/design/
-
-# アプリのバックアップ（記念日と写真が入る）と、CI の成果物。展開したものも含む
-*.zip
-/Hitokoyomi-*
-hitokoyomi.json
-/Annivell-*
-annivell.json
-/screenshots/
-
 # 依存関係
 node_modules/
 
-# Expo / Metro
+# Expo が作るもの。ios/ は expo prebuild が毎回生成する
 .expo/
 dist/
-web-build/
 expo-env.d.ts
-.metro-health-check*
-
-# expo prebuild が毎回生成するネイティブプロジェクト
 /ios/
-/android/
 
-# ビルド成果物（CI からダウンロードしたものを含む）
+# ビルドと撮影の成果物。CI からダウンロードし、展開したものも含む
 /build/
+/screenshots/
 /Payload/
-*.ipa
 *.app/
-*.dSYM/
-*.xcarchive/
-xcodebuild.log
+*.ipa
+*.log
 
-# 署名用の鍵・証明書
+# アプリのバックアップと、共有用に書き出したファイル。名前、誕生日、写真が入るので、公開しない
+# Annivell は改名する前の名前
+*.zip
+*.hitokoyomi
+*.annivell
+/Hitokoyomi-*
+/Annivell-*
+hitokoyomi.json
+annivell.json
+
+# 署名用の鍵と証明書、認証情報
 *.p8
 *.p12
+*.pem
+*.key
 *.cer
 *.certSigningRequest
 *.mobileprovision
-*.provisionprofile
-*.pem
-*.key
-*.jks
-
-# 環境変数・認証情報（見本の .env.example だけは含める）
-.env
-.env.*
-!.env.example
+.env*
 .npmrc
 credentials.json
 
-# TypeScript / テスト
-*.tsbuildinfo
-coverage/
-
-# ログ
-*.log
-
-# エディタ・ツールの個人設定
+# 手元だけに置くもの。design/ はアイコンの案
+/design/
 .vscode/
 .idea/
 .claude/settings.local.json
 .claude/worktrees/
 CLAUDE.local.md
 
-# OS
+# OS が作るもの
 .DS_Store
 Thumbs.db
 *:Zone.Identifier

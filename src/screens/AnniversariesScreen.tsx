@@ -138,11 +138,14 @@ export function AnniversariesScreen() {
       />
       {title}
       <SearchBar placeholder={s.searchAnniversaries} onChange={setQuery} />
-      <SelectionToolbars selection={selection} available={visible.length > 0}>
+      <SelectionToolbars
+        selection={selection}
+        available={visible.length > 0}
+        addButton={<Stack.Toolbar.Button icon="plus" accessibilityLabel={s.add} onPress={add} />}
+      >
         <Stack.Toolbar.View>
           <AnniversaryListMenu filter={filter} />
         </Stack.Toolbar.View>
-        <Stack.Toolbar.Button icon="plus" accessibilityLabel={s.add} onPress={add} />
       </SelectionToolbars>
       {selecting && <AnniversarySelectionBar events={events} selection={selection} onHandOver={handOver} />}
     </>

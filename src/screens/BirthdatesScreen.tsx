@@ -87,7 +87,7 @@ export function BirthdatesScreen() {
       <Stack.Screen options={{ title: selecting ? s.peopleSelected(selected.size) : s.birthdates }} />
       {ready && <SearchBar placeholder={s.searchPlaceholder} onChange={setQuery} />}
       {ready && (
-        <SelectionToolbars selection={selection} available={visible.length > 0}>
+        <SelectionToolbars selection={selection} available={visible.length > 0} addButton={addButton}>
           <Stack.Toolbar.View>
             <MenuButton
               label={s.listOptions}
@@ -126,10 +126,9 @@ export function BirthdatesScreen() {
             />
           </Stack.Toolbar.View>
           <Stack.Toolbar.Button icon="sparkles" accessibilityLabel={s.discover} onPress={() => router.push('/birthdates/discover')} />
-          {addButton}
         </SelectionToolbars>
       )}
-      {!ready && <Stack.Toolbar placement="right">{addButton}</Stack.Toolbar>}
+      {!ready && <Stack.Toolbar placement="left">{addButton}</Stack.Toolbar>}
       {selecting && <PeopleSelectionBar selection={selection} />}
     </>
   );

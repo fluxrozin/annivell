@@ -81,7 +81,7 @@ export function BirthdaysScreen() {
       <Stack.Screen options={{ title: selecting ? s.peopleSelected(selected.size) : s.birthdays }} />
       {ready && <SearchBar placeholder={s.searchPlaceholder} onChange={setQuery} />}
       {ready && (
-        <SelectionToolbars selection={selection} available={visible.length > 0}>
+        <SelectionToolbars selection={selection} available={visible.length > 0} addButton={addButton}>
           <Stack.Toolbar.View>
             <MenuButton
               label={s.listOptions}
@@ -110,10 +110,10 @@ export function BirthdaysScreen() {
             />
           </Stack.Toolbar.View>
           {calendarButton}
-          {addButton}
         </SelectionToolbars>
       )}
-      {!ready && <Stack.Toolbar placement="right">{calendarButton}{addButton}</Stack.Toolbar>}
+      {!ready && <Stack.Toolbar placement="left">{addButton}</Stack.Toolbar>}
+      {!ready && <Stack.Toolbar placement="right">{calendarButton}</Stack.Toolbar>}
       {selecting && <PeopleSelectionBar selection={selection} />}
     </>
   );

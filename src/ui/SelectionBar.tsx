@@ -16,11 +16,15 @@ export type BulkAction = Readonly<{
   onPress: () => void;
 }>;
 
-/** 一覧の上のボタン。左上は選択、右上はふだんのボタン（children）。選択中は、すべて選択と完了に替える。 */
-export function SelectionToolbars({ selection, available, children }: Readonly<{
+/**
+ * 一覧の上のボタン。左上は追加と選択、右上はそのほか（children）。選択中は、すべて選択と完了に替える。
+ * 右に3つ並べると題名の幅が狭くなるため、追加は左に置く。
+ */
+export function SelectionToolbars({ selection, available, addButton, children }: Readonly<{
   selection: Selection;
   /** 選べるものがあるか */
   available: boolean;
+  addButton: ReactNode;
   children: ReactNode;
 }>) {
   const { s } = useSettings().i18n;
@@ -39,6 +43,7 @@ export function SelectionToolbars({ selection, available, children }: Readonly<{
   return (
     <>
       <Stack.Toolbar placement="left">
+        {addButton}
         {available && <Stack.Toolbar.Button onPress={selection.start}>{s.select}</Stack.Toolbar.Button>}
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">{children}</Stack.Toolbar>

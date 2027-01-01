@@ -29,11 +29,13 @@ export function PhotoAnniversary({ event, caption, onShare, onDetails, onEdit }:
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom + 24, CAPTION_BOTTOM);
+  // ダークと旧 iOS では白いボタンの下端まで影を保つ。ライトのガラスでは時刻の下から薄くする。
+  const shadeHeight = insets.top + (glass && !dark ? 0 : 52) + 88;
 
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill}><AnniversaryBackdrop event={event} width={width} height={height} /></View>
-      <View pointerEvents="none" style={[styles.topShade, { height: insets.top + (glass ? 0 : 52) + 88 }]} />
+      <View pointerEvents="none" style={[styles.topShade, { height: shadeHeight }]} />
       <PhotoCaption {...caption} onPhoto={hasPhoto(event)} bottom={bottom} />
       {/* 日付の下からタブの背後だけを調整する。共有用の PhotoCaption には含めない。 */}
       {glass && <View pointerEvents="none" style={[styles.tabShade, dark ? styles.darkTabs : styles.lightTabs, { height: bottom }]} />}
@@ -56,7 +58,6 @@ export function PhotoAnniversary({ event, caption, onShare, onDetails, onEdit }:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#000000' },
-  // 時刻と、ガラスのない旧 iOS の白いボタンの背後を暗くする。
   topShade: {
     position: 'absolute', top: 0, left: 0, right: 0,
     backgroundImage: 'linear-gradient(to top, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.08) 26px, rgba(0, 0, 0, 0.56) 88px)',

@@ -39,9 +39,19 @@
 - [device-checklist.md](device-checklist.md) の項目を、すべて実機で確かめる。
 - 確認が終わったら、版を 1.0.0 に上げて `main` に取り込む。
 
+App Store に出す場合は、次のことも済ませる。
+
+- 「ひとこよみ」と Hitokoyomi の、商標と App Store での重複を調べる（2027-01-01 の時点で未調査。改名前の Annivell の調査は使えない）。主に見るのは第9類（アプリ、ソフトウェア）で、読みの近いものも含める。調べる先は [J-PlatPat](https://www.j-platpat.inpit.go.jp/)、[USPTO](https://tmsearch.uspto.gov/)、[TMview](https://www.tmdn.org/tmview/)、[WIPO](https://branddb.wipo.int/)。迷うときは、公開や出願の前に専門家に相談する。
+- 有料の Apple Developer Program に入る。無料の Apple ID では公開できない。
+- プライバシーポリシーとサポートの連絡先を用意し、データ収集の申告を実装に合わせる。
+- 英語の文言を、英語を母語とする人に見てもらう。
+
 ## 1.0 の後に回すもの
 
 - **Apple Watch**：次の誕生日と記念日。Sideloadly 0.80 は、無料の Apple ID では Watch アプリを取り除いてから入れるため、実機で確かめられない（2027-01-01 に試作で確認）。有料の Apple Developer Program に入るか、Mac の Xcode から入れられるか、Sideloadly が無料の Apple ID に対応したら再開する。キーチェーンは Watch と共有できないので、内容は WatchConnectivity で送る。
+
+- **iCloud での同期**（未決）：端末どうしで内容がぶつかったときの扱い、写真の同期、端末ごとに違う連絡先の ID を、先に設計する。
+- **付けた人の表示名の保存**（未決）：連絡先が見つからなくなると、誰との記念日かわからなくなる。同意を得て名前だけを保存する案がある。今は保存せず、記念日の題名や記録を手がかりに付け替える。
 
 ## 入れないもの
 

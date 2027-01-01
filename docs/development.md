@@ -1,8 +1,17 @@
 # ひとこよみの開発
 
-要件と設計方針の正本はハンドオフ文書で、リポジトリには含めず手元で管理する。
+仕様と設計の正本。1.0 に入れる機能は実装済みで、実機での確認と、公開するかどうかの決定が残っている。予定は [roadmap.md](roadmap.md) にまとめる。
 
-M3（初期実用版）は完了。毎月のくり返し、記念日ごとのテーマカラーと表示文言は見送った。M4（リリース準備）は、バックアップと復元、全データの削除、アプリ情報まで実装した。残りは、1.0 に入れる機能、性能などの実機での確認、公開するかどうかの決定。毎月のくり返しと表示文言は、その後 1.0 に向けて入れた。予定は [roadmap.md](roadmap.md) にまとめる。
+## 目的
+
+iPhone の連絡先にある誕生日と、自分で登録した大切な日を、1か所で確かめられるようにする。恋愛や推し活などの用途に絞らず、家族、友人、ペット、仕事、暮らしの節目に広く使えるものにする。日本語と英語で、国内外に向けて作る。
+
+次のものは作らない。
+
+- 独自のアカウントとサーバー、広告、利用状況の追跡
+- 予定を管理するカレンダーの代わり。カレンダーの画面は、誕生日と記念日だけを出す
+- 決済、買い物、SNS、ゲームの要素、特定の用途だけの画面
+- ほかのアプリの復刻
 
 ## 名前
 
@@ -66,23 +75,31 @@ iOS シミュレータに架空の連絡先と記念日を入れ、Maestro で�
 - 撮る画面は `flow.yaml` で変える。画面の文言を変えたら、ここも合わせる。
 - 失敗したときは、最後の画面が `failed.png` として成果物に入る。
 
-## 実装済みの要件
+## 実装済みの機能
 
-| 要件 | 実装 | 補足 |
+| 機能 | 実装 | 補足 |
 |---|---|---|
-| BD-01〜09 | `domain/people/lists.ts`、`screens/BirthdaysScreen.tsx` | 「N日以内」は今日とN日後の両端を含む。お気に入りでの絞り込みと、非表示の人の設定を含む |
-| BD-11 | `contacts/lists.ts`、`ui/useListTabs.tsx`、`domain/people/localPerson.ts`、`screens/PersonEditScreen.tsx` | 「連絡先」アプリのリストを、誕生日と生年月日の一覧の上にタブで出す。読むだけで、保存も編集もしない。同じ名前のリストは1つにまとめる。設定でオフにできる。連絡先にない人の誕生日は、アプリの中に登録する |
-| BT-01〜06 | `domain/people/lists.ts`、`screens/BirthdatesScreen.tsx` | 絞り込みは年代別 |
-| PERSON-01〜08 | `screens/PersonScreen.tsx`、`screens/PersonItemsScreen.tsx`、`contacts/useContactMethods.ts` | 星座は一般的な月日の区切り、十干と干支（十二支）は西暦の年。次の節目は100日、500日、その後は1,000日ごと。長寿のお祝いは満年齢で数え、迎える1年前からその年齢でいる間だけ出す。誕生石は、日本語では2021年改訂の一覧、英語では Jewelers of America の一覧。季節（二十四節気と七十二候）は、太陽の位置から日本時間で計算し、名前と読みは国立天文台の暦Wikiに合わせる。月相も日本時間で計算し、新月・上弦・満月・下弦は、その瞬間を含む日だけに出す。和暦・数え年・長寿のお祝い・季節は日本語で表示しているときだけ出し、和暦（年と和風月名）は1873年より前は出さない。連絡先はアプリから書き換えず、iOS の連絡先の画面で編集する |
-| AN-01〜09 | `domain/anniversaries/`、`anniversaries/repository.ts`、`screens/Anniversar*Screen.tsx` | 一覧は経過日数と近日の2つ |
-| AN-10 | `anniversaries/photos.ts`、`ui/PhotoAnniversary.tsx`、`screens/AnniversaryShareScreen.tsx` | 写真は1件に1枚。メモと記念画像の共有を含む。日数の前の言葉を付けられる。記念日ごとのテーマカラーは見送り |
-| AN-12 | `ui/PersonPicker.tsx`、`contacts/useLinkedPeople.ts`、`anniversaries/repository.ts` | 記念日1件に何人でも付けられる。選ぶ画面は、はじめは誕生日のある人だけを出し、「すべて」に切り替えると誕生日のない連絡先も選べる。2人の節目では誕生日のある人だけ |
-| AN-13 | `domain/anniversaries/tags.ts`、`ui/TagPicker.tsx`、`screens/AnniversariesScreen.tsx` | お気に入り、タグ、人物で絞り込む。イベント種別はタグで代える |
-| AN-11、NOT-01〜08、11 | `domain/notifications/`、`notifications/`、`screens/NotificationSettingsScreen.tsx` | 誕生日と記念日で別々に、7日前・前日・当日から選ぶ。個別の設定はオンとオフだけ |
-| 12.3 データ管理 | `backup/`、`screens/BackupScreen.tsx`、`screens/SettingsScreen.tsx`、`screens/AboutScreen.tsx` | バックアップと復元、全データの削除、バージョンとプライバシーの説明 |
-| I18N-01〜07 | `i18n/` | 表示言語は日本語と英語で、iOS の設定に合わせる。アプリ内では選ばず、設定アプリのアプリ別の言語で変える |
+| 誕生日の一覧 | `domain/people/lists.ts`、`screens/BirthdaysScreen.tsx` | 「N日以内」は今日とN日後の両端を含む。お気に入りでの絞り込みと、非表示の人の設定を含む |
+| 連絡先のリストと、連絡先にない人 | `contacts/lists.ts`、`ui/useListTabs.tsx`、`domain/people/localPerson.ts`、`screens/PersonEditScreen.tsx` | 「連絡先」アプリのリストを、誕生日と生年月日の一覧の上にタブで出す。読むだけで、保存も編集もしない。同じ名前のリストは1つにまとめる。設定でオフにできる。連絡先にない人の誕生日は、アプリの中に登録する |
+| 生年月日の一覧 | `domain/people/lists.ts`、`screens/BirthdatesScreen.tsx` | 絞り込みは年代別 |
+| 人物の画面 | `screens/PersonScreen.tsx`、`screens/PersonItemsScreen.tsx`、`contacts/useContactMethods.ts` | 星座は一般的な月日の区切り、十干と干支（十二支）は西暦の年。次の節目は100日、500日、その後は1,000日ごと。長寿のお祝いは満年齢で数え、迎える1年前からその年齢でいる間だけ出す。誕生石は、日本語では2021年改訂の一覧、英語では Jewelers of America の一覧。季節（二十四節気と七十二候）は、太陽の位置から日本時間で計算し、名前と読みは国立天文台の暦Wikiに合わせる。月相も日本時間で計算し、新月・上弦・満月・下弦は、その瞬間を含む日だけに出す。和暦・数え年・長寿のお祝い・季節は日本語で表示しているときだけ出し、和暦（年と和風月名）は1873年より前は出さない。連絡先はアプリから書き換えず、iOS の連絡先の画面で編集する |
+| 記念日の登録と一覧、節目 | `domain/anniversaries/`、`anniversaries/repository.ts`、`screens/Anniversar*Screen.tsx` | 一覧は経過日数と近日の2つ |
+| 記念日の写真、メモ、共有 | `anniversaries/photos.ts`、`ui/PhotoAnniversary.tsx`、`screens/AnniversaryShareScreen.tsx` | 写真は1件に1枚。メモと記念画像の共有を含む。日数の前の言葉を付けられる。記念日ごとのテーマカラーは見送り |
+| 記念日に付ける人物 | `ui/PersonPicker.tsx`、`contacts/useLinkedPeople.ts`、`anniversaries/repository.ts` | 記念日1件に何人でも付けられる。選ぶ画面は、はじめは誕生日のある人だけを出し、「すべて」に切り替えると誕生日のない連絡先も選べる。2人の節目では誕生日のある人だけ |
+| お気に入り、タグ、絞り込み | `domain/anniversaries/tags.ts`、`ui/TagPicker.tsx`、`screens/AnniversariesScreen.tsx` | お気に入り、タグ、人物で絞り込む。イベント種別はタグで代える |
+| 通知 | `domain/notifications/`、`notifications/`、`screens/NotificationSettingsScreen.tsx` | 誕生日と記念日で別々に、7日前・前日・当日から選ぶ。個別の設定はオンとオフだけ |
+| データの管理 | `backup/`、`screens/BackupScreen.tsx`、`screens/SettingsScreen.tsx`、`screens/AboutScreen.tsx` | バックアップと復元、全データの削除、バージョンとプライバシーの説明 |
+| 表示言語 | `i18n/` | 表示言語は日本語と英語で、iOS の設定に合わせる。アプリ内では選ばず、設定アプリのアプリ別の言語で変える |
 
 旧暦などグレゴリオ暦以外の誕生日しかない連絡先は、変換せずに件数だけを知らせる。生年が1604年の場合は、生年なしを表す仮の年とみなして生年不明にする。
+
+### 日付の計算
+
+- 日付は年月日だけで持ち、時刻や24時間での割り算を使わない。計算は `domain/date/` に集め、画面、通知、ウィジェットで同じものを使う。
+- 経過日数は、起算日から今日までの暦の日数。「当日を含む」をオンにすると、「○日」が「○日目」になり、日数の節目が1日早くなる。影響はこの2つだけで、周年、毎月の節目、年・月・週への換算、残り日数は変わらない。
+- 周年と毎月の節目は、365日や30日ではなく暦で数える。その日がない月は末日にし、次の月には元の日に戻す（1月31日、2月28日、3月31日）。
+- 2月29日は、平年では2月28日とし、設定で3月1日に変えられる。誕生日、周年、年齢のすべてに同じ設定を使う。法律上の年齢の計算ではない。
+- 生年がわからない人には、仮の年を入れない。年齢や生まれてからの日数も出さない。
 
 ### バックアップ
 

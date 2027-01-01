@@ -1,4 +1,4 @@
-// 日付はすべて架空。ハンドオフ文書 8.5 と同じ観点を、別の日付で固定している。
+// 日付はすべて架空。決まりは docs/development.md の「日付の計算」にある。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {

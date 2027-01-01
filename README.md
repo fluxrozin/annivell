@@ -8,9 +8,9 @@
 
 開発中のアプリ（0.9.0）で、App Store では公開していません。
 
-<img src="docs/screenshots/birthdays.png" alt="誕生日の一覧" width="200"> <img src="docs/screenshots/person.png" alt="人物の画面" width="200"> <img src="docs/screenshots/anniversaries.png" alt="記念日の一覧" width="200"> <img src="docs/screenshots/anniversary.png" alt="記念日の全画面表示" width="200">
+<img src="docs/screenshots/birthdays.png" alt="誕生日の一覧" width="200"> <img src="docs/screenshots/person.png" alt="人物の画面" width="200"> <img src="docs/screenshots/calendar.png" alt="カレンダー" width="200"> <img src="docs/screenshots/anniversaries.png" alt="記念日の一覧" width="200"> <img src="docs/screenshots/anniversary.png" alt="記念日の全画面表示" width="200">
 
-画面の人物と記念日は架空のものです。
+画面の人物と記念日は架空のもので、写真は模擬写真とイラストです。
 
 ## できること
 

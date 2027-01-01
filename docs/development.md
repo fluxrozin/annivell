@@ -39,6 +39,7 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 - `modules/menu-button/`：一覧の右上のメニュー（Swift）。標準の `Stack.Toolbar.Menu` は、メニューの外をタップすると下の行まで反応するため、開いている間だけ画面を透明な覆いで守る
 - `.github/workflows/check.yml`：ネイティブ部品の版、型、書き方、テストの確認。プッシュのたびに動き、IPA のビルドの前にも動く
 - `.github/workflows/ios-testflight.yml`：配布用の署名と、App Store Connect への送信（手動実行のみ）
+- `.github/workflows/testflight-status.yml`：送信後の Apple 側の処理状況と内部テストの照会（手動実行のみ）
 - `.github/workflows/screenshots.yml`：README 用のスクリーンショットの撮影（手動実行のみ）
 
 `ios/` は毎回生成するため、リポジトリに含めない。ネイティブ設定は `app.json` で変更する。
@@ -93,6 +94,12 @@ npm test
 - リポジトリもログも公開なので、氏名とチーム ID はログで伏せ、署名した IPA とビルドの記録は成果物に残さない。
 - TestFlight のビルドを使えるのは[90日間](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)。続けて使うには、期限の前に新しいビルドを送る。
 - ビルド番号は、実行の番号と試行の回数（`12.1` など）。版は `app.json` の `version`。
+
+### 送信後に状態だけを調べる
+
+Actions の「TestFlight status」を `main` で実行し、送信したビルド番号（例 `2.1`）を入力する。`app.json` と同じアプリ・版の[ビルドを照会](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-builds)する。送信用の API キーを使い、読み取りだけに絞った短時間の[トークン](https://developer.apple.com/documentation/appstoreconnectapi/generating-tokens-for-api-requests)で問い合わせる。ログには処理状態と内部グループへの割り当ての有無だけを出す。個々のテスターの参加状況は調べない。
+
+一覧にまだないときや処理中のときは、時間を置いて照会だけをやり直す。暗号の回答待ちなら App Store Connect で確認する。照会が成功しても配布できるとは限らない。送信、申告、グループの変更は行わない。
 
 ## スクリーンショットを撮り直す
 

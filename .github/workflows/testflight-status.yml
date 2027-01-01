@@ -1,0 +1,33 @@
+# App Store Connect の状態だけを調べる。再送信や配布設定の変更はしない。
+name: TestFlight status
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 同じ版の iOS TestFlight で送ったビルド番号
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check processing and internal testing
+        env:
+          BUILD_NUMBER: ${{ inputs.build }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: node scripts/testflight-status.mjs

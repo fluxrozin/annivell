@@ -16,7 +16,7 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 ## 名前
 
 - 日本語は「ひとこよみ」、英語は Hitokoyomi。2027-01-01 に Annivell から変えた。
-- `app.json` の `name` は英語にする。Xcode のプロジェクト名に使われ、日本語では作れない。ホーム画面などに出る名前は、`locales/` と `targets/widget/*.lproj/InfoPlist.strings` の `CFBundleDisplayName` で言語ごとに決める。アプリの中の文言は `i18n/strings.ts` にある。
+- `app.json` の `name` は英語にする。Xcode のプロジェクト名に使われ、日本語では作れない。ホーム画面などに出る名前は、`locales/` と `targets/widget/*.lproj/InfoPlist.strings` の `CFBundleDisplayName` で言語ごとに決める。アプリの中の文言は `i18n/ja.ts` と `i18n/en.ts` にある。
 - アプリの ID は `com.hitokoyomi.app`。Annivell（`com.annivell.app`）とは別のアプリになるので、データはバックアップで移す。
 - キーチェーンの名前（`com.hitokoyomi.shared`）は、`SharedGroup.swift` の2つと `ios-unsigned.yml` でそろえる。
 
@@ -28,7 +28,7 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 - `src/anniversaries/`：記念日、連絡先にない人、年ごとの記録（SQLite）と写真（ファイル）の保存。iPhone の中だけに置く
 - `src/notifications/`：端末内の通知の予約。何をいつ知らせるかの計算は `src/domain/notifications/`
 - `src/contacts/`：連絡先の読み込みと変換。連絡先はアプリ内に保存しない。連絡先の人とアプリで追加した人は `PeopleProvider.tsx` で合わせ、画面と通知はそこから読む。電話とメールは、人物の画面を開いたときにその人の分だけを読む
-- `src/settings/`、`src/i18n/`：設定の保存、日英の文言と日付の書式
+- `src/settings/`、`src/i18n/`：設定の保存、日英の文言と日付の書式。文言の項目は `ja.ts` で決め、`en.ts` に足りない項目があると型チェックで見つかる
 - `src/app/`：画面の経路（Expo Router）。中身は `src/screens/`、共通部品は `src/ui/`。1つの画面だけで使う部品は、`src/screens/` の下のフォルダーに置く。画面全体のスクロール枠は `ui/PageScroll.tsx` を使う
 - `src/share/`：印刷用の年表と、カレンダー用のファイル
 - `modules/passphrase-cipher/`：バックアップの暗号化に使う、iOS 標準の暗号（Swift）

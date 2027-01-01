@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "import", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "import/no-cycle": "error"
+  },
+  // 除く行には、理由をコメントで書く。要らなくなった除外も誤りとして知らせる。
+  "options": { "reportUnusedDisableDirectives": "error" },
+  "ignorePatterns": ["ios/", "build/", "dist/", "design/"]
+}

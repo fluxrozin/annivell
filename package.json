@@ -7,6 +7,7 @@
     "start": "expo start",
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
     "check:native": "node scripts/check-native-versions.mjs"
   },
   "dependencies": {
@@ -44,8 +45,9 @@
     "@bacons/apple-targets": "^5.0.0",
     "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3",
-    "semver": "^7.8.6"
+    "oxlint": "^1.100.0",
+    "semver": "^7.8.6",
+    "typescript": "~6.0.3"
   },
   "expo": {
     "autolinking": {

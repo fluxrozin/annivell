@@ -143,6 +143,8 @@ function MenuModal({ menu, visible, onClosed, onDismiss }: MenuModalProps) {
               contentContainerStyle={styles.groups}
             >
               <View style={[styles.card, { backgroundColor: theme.card }]}>
+                {/* close は押したときにだけ呼ぶ */}
+                {/* oxlint-disable-next-line react/refs */}
                 {menu.items.map((item, i) => (
                   <View key={item.label}>
                     {i > 0 && <View style={[styles.separator, { backgroundColor: theme.separator }]} />}
@@ -150,7 +152,10 @@ function MenuModal({ menu, visible, onClosed, onDismiss }: MenuModalProps) {
                   </View>
                 ))}
               </View>
-              <View style={[styles.card, { backgroundColor: theme.card }]}>{row(s.cancel, theme.text, () => close(), true)}</View>
+              <View style={[styles.card, { backgroundColor: theme.card }]}>
+                {/* oxlint-disable-next-line react/refs */}
+                {row(s.cancel, theme.text, () => close(), true)}
+              </View>
             </ScrollView>
           </Animated.View>
         </GestureDetector>

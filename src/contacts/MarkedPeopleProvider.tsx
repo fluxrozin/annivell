@@ -36,13 +36,15 @@ export function MarkedPeopleProvider({ children }: { children: ReactNode }) {
   const self = useStoredPeople('self'); // 1人まで
   const selfId = [...self.people][0] ?? NOBODY_ID;
 
-  // 依存は種類の数だけ並ぶので、数も順番も変わらない。
+  // 依存は種類の数だけ並ぶので、数も順番も変わらない。stored をそのまま依存にすると、毎回作り直しになる。
+  /* oxlint-disable react/exhaustive-deps, react/use-memo */
   const marks = useMemo(() => forEachMark((kind) => stored[kind].people), MARK_KINDS.map((kind) => stored[kind].people));
   const unreadMarks = useMemo(() => forEachMark((kind) => stored[kind].unread), MARK_KINDS.map((kind) => stored[kind].unread));
   const setMark = useCallback<Value['setMark']>((kind, ids, on) => stored[kind].mark(ids, on), MARK_KINDS.map((kind) => stored[kind].mark));
   const replaceMarks = useCallback((people: MarkedPeople) => {
     for (const kind of MARK_KINDS) stored[kind].replace(people[kind]);
   }, MARK_KINDS.map((kind) => stored[kind].replace));
+  /* oxlint-enable react/exhaustive-deps, react/use-memo */
 
   const setPersonUnlucky = useCallback<Value['setPersonUnlucky']>((ids, kind) => {
     setMark(UNLUCKY_MARKS.men, ids, kind === 'men');

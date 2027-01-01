@@ -37,6 +37,7 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 - `modules/shared-store/`：ウィジェットと共有するキーチェーンへの読み書き（Swift）
 - `plugins/`：ショートカット（Swift）を、アプリ本体の対象に入れる設定
 - `modules/menu-button/`：一覧の右上のメニュー（Swift）。標準の `Stack.Toolbar.Menu` は、メニューの外をタップすると下の行まで反応するため、開いている間だけ画面を透明な覆いで守る
+- `.github/workflows/check.yml`：ネイティブ部品の版、型、書き方、テストの確認。プッシュのたびに動き、IPA のビルドの前にも動く
 - `.github/workflows/ios-unsigned.yml`：未署名 IPA のビルド（手動実行のみ）
 - `.github/workflows/screenshots.yml`：README 用のスクリーンショットの撮影（手動実行のみ）
 
@@ -48,8 +49,11 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 npm ci
 npm run check:native
 npm run typecheck
+npm run lint
 npm test
 ```
+
+`npm run lint` は Oxlint で、設定は `.oxlintrc.json` にある。指摘どおりに直さない行は、理由をコメントに書き、`oxlint-disable-next-line` でその行だけ除く。
 
 ## iPhone に入れる（Mac なし）
 

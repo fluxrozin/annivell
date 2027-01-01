@@ -5,7 +5,7 @@ import { rulesFrom, type Anniversary } from '../domain/anniversaries/index.ts';
 import { civilDate, nextOccurrences } from '../domain/date/index.ts';
 import { createI18n } from '../i18n/i18n.ts';
 import { STRINGS } from '../i18n/strings.ts';
-import { conversions, headline, labeledHeadline, occurrencesText, periodText, splitNumbers } from './anniversaryText.ts';
+import { headline, labeledHeadline, occurrencesText, periodText, splitNumbers } from './anniversaryText.ts';
 
 const today = civilDate(2026, 12, 30);
 const event: Anniversary = {

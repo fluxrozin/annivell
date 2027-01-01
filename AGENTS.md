@@ -30,6 +30,7 @@
 ```bash
 npm run check:native
 npm run typecheck
+npm run lint
 npm test
 ```
 

@@ -68,6 +68,7 @@ function Adjuster({ uri, framing: saved, caption, onCancel, onDone }: Props) {
     );
     return () => { active = false; };
     // 開いたときに1度だけ調べる
+    // oxlint-disable-next-line react/exhaustive-deps
   }, []);
 
   const pan = usePanGesture({

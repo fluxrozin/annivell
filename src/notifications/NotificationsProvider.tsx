@@ -69,6 +69,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [refreshPermission]);
 
   useEffect(() => {
+    // 状態を変えるのは、端末の返事が届いてから。
+    // oxlint-disable-next-line react/set-state-in-effect
     void refreshPermission();
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void refreshPermission(); // 設定アプリで変えて戻った場合
@@ -84,9 +86,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       settings, i18n, people: listed,
       // 非表示や通知オフの人を読めなければ、その人まで知らせないよう、連絡先を読めないときと同じに扱う。
       contactsStatus: unreadPeople ? 'error' : contacts.status,
-      events: anniversaries.status === 'ready' ? anniversaries.events : undefined, mutedPeople, now: new Date(),
+      events: anniversaries.status === 'ready' ? anniversaries.events : undefined, mutedPeople,
+      // 過ぎた時刻の通知を予約しないよう、計算するときの時刻を使う。
+      // oxlint-disable-next-line react/purity
+      now: new Date(),
     });
     // today は、日付が変わったときに計算し直すために見る。
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [permission, settings, settingsUnread, i18n, contacts, listed, anniversaries, mutedPeople, unreadPeople, today]);
 
   useEffect(() => void requestBackgroundRefill(), []);

@@ -122,7 +122,7 @@ test('人物の時系列。過ぎた節目と、次の節目を古い順に並�
     policy, longevity: true, growth: false,
   });
   assert.equal(items[0]?.kind, 'born');
-  assert.deepEqual(items.map((i) => i.daysUntil), [...items.map((i) => i.daysUntil)].sort((a, b) => a - b));
+  assert.deepEqual(items.map((i) => i.daysUntil), items.map((i) => i.daysUntil).sort((a, b) => a - b));
   assert.deepEqual(items.filter((i) => i.kind === 'longevity').map((i) => [i.name, i.age]), [['還暦', 60], ['古希', 70]]);
   assert.deepEqual(items.filter((i) => i.daysUntil >= 0).map((i) => i.key).slice(0, 2), ['target-e', 'birthday']);
   assert.ok(items.some((i) => i.key === 'end-done') && !items.some((i) => i.key === 'target-done'));

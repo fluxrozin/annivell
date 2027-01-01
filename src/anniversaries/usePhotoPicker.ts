@@ -15,9 +15,10 @@ export function usePhotoPicker(onPicked: (photo: string) => void): () => Promise
   const closed = useRef(false);
   useEffect(() => {
     closed.current = false;
+    const drafts = picked.current; // 入れ替えずに足していくので、閉じるときもこの配列でよい
     return () => {
       closed.current = true;
-      releaseDrafts(picked.current);
+      releaseDrafts(drafts);
     };
   }, []);
   return async () => {

@@ -1,6 +1,6 @@
 # 1.0 までの予定
 
-0.9.0（a4fa672）への外部レビュー3本を、2027-01-01 にコードと照らし合わせた。挙がった機能追加案は、すべて 1.0 に入れると決めた。終わった項目はここから消し、仕様は [development.md](development.md) に書く。
+0.9.0（a4fa672）への外部レビュー3本を、2027-01-01 にコードと照らし合わせた。挙がった機能追加案は、すべて 1.0 に入れると決めた。その後、Apple Watch だけは外した（理由は「1.0 の後に回すもの」）。終わった項目はここから消し、仕様は [development.md](development.md) に書く。
 
 段階は番号の順に進める。データの形を変えるものを段階2に集め、データベースの移行とバックアップの版上げを何度も繰り返さないようにする。
 
@@ -32,14 +32,16 @@
 
 ウィジェットとショートカットは実装済み。仕様は [development.md](development.md) に書いた。[device-checklist.md](device-checklist.md) での確認が残っている。
 
-- **Apple Watch**：次の誕生日と記念日。Expo の外で Swift の対象を足すことになり、実機の Watch も要る。
-
 ## 段階8：公開の前
 
 - [device-checklist.md](device-checklist.md) に新しい機能を足し、すべて実機で確かめる。
 - README、アプリ内のプライバシーの説明、スクリーンショットを、実際の動きに合わせる。
 - 暗号化したバックアップがあるので、App Store に出すなら、輸出規制の質問への答え（`ITSAppUsesNonExemptEncryption`）を確かめる。
 - 設定と画面が増えるので、4つのタブのまま、初めての人が迷わないかを見直す。
+
+## 1.0 の後に回すもの
+
+- **Apple Watch**：次の誕生日と記念日。Sideloadly 0.80 は、無料の Apple ID では Watch アプリを取り除いてから入れるため、実機で確かめられない（2027-01-01 に試作で確認）。有料の Apple Developer Program に入るか、Mac の Xcode から入れられるか、Sideloadly が無料の Apple ID に対応したら再開する。試作は `watch-trial` ブランチにある。キーチェーンは Watch と共有できないので、内容は WatchConnectivity で送る。
 
 ## 入れないもの
 

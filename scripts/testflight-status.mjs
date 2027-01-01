@@ -10,13 +10,14 @@ function report(message) {
   if (GITHUB_STEP_SUMMARY) appendFileSync(GITHUB_STEP_SUMMARY, message + '\n');
 }
 
-function token() {
+function token(url) {
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const header = encode({ alg: 'ES256', kid: ASC_KEY_ID, typ: 'JWT' });
   const now = Math.floor(Date.now() / 1000);
   const body = encode({
     iss: ASC_ISSUER_ID, aud: 'appstoreconnect-v1', iat: now, exp: now + 120,
-    scope: ['GET /v1/apps', 'GET /v1/builds'],
+    // Apple はフィルターや取得項目も照合する。この1回の GET だけを許可する。
+    scope: ['GET ' + url.pathname + decodeURIComponent(url.search)],
   });
   const data = header + '.' + body;
   const signature = sign('sha256', Buffer.from(data), { key: ASC_KEY_P8, dsaEncoding: 'ieee-p1363' });
@@ -27,7 +28,7 @@ async function get(resource, params) {
   const url = new URL('https://api.appstoreconnect.apple.com/v1/' + resource);
   url.search = new URLSearchParams(params).toString();
   const response = await fetch(url, {
-    headers: { Authorization: 'Bearer ' + token() }, redirect: 'error', signal: AbortSignal.timeout(30000),
+    headers: { Authorization: 'Bearer ' + token(url) }, redirect: 'error', signal: AbortSignal.timeout(30000),
   });
   if (!response.ok) {
     report('照会に失敗しました（' + resource + ' HTTP ' + response.status + '）');

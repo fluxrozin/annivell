@@ -79,7 +79,7 @@ export function AnniversariesScreen() {
 
   const existing = useMemo(() => events.map((e) => e.id), [events]);
   const visible = useMemo(() => sections.flatMap(({ data }) => data.map(({ event }) => event.id)), [sections]);
-  const selection = useSelection(existing, visible);
+  const selection = useSelection(existing, visible, anniversaries.status === 'ready');
   const { active: selecting, selected } = selection;
 
   // 写真を使っていない、または設定で隠していれば、題名の幅を広く取る。
@@ -98,8 +98,12 @@ export function AnniversariesScreen() {
     { label: s.handOver, onSelect: () => handOver([event.id]) },
     { label: s.deleteAnniversary, destructive: true, onSelect: () => confirmDeleteAnniversary(s, () => removeEvent(event)) },
   ]);
+  const chosenEvents = events.filter((e) => selected.has(e.id));
+  // 選んだすべてに付いていれば、外す操作に替える。
+  const allFavorite = chosenEvents.length > 0 && chosenEvents.every((e) => e.favorite);
+  const allMuted = chosenEvents.length > 0 && chosenEvents.every((e) => !e.notify);
   const changeSelected = (part: Partial<Anniversary>) => {
-    if (saveAll(events.filter((e) => selected.has(e.id)).map((e) => ({ ...e, ...part })))) selection.finish();
+    if (saveAll(chosenEvents.map((e) => ({ ...e, ...part })))) selection.finish();
     else Alert.alert(s.saveFailed);
   };
   const removeSelected = () => {
@@ -229,9 +233,15 @@ export function AnniversariesScreen() {
               label: s.delete, description: s.deleteAnniversary, destructive: true,
               onPress: () => confirmDeleteAnniversary(s, removeSelected, undefined, selected.size, selection.outOfSight),
             },
-            { label: s.favorite, description: s.addFavorite, onPress: () => changeSelected({ favorite: true }) },
+            {
+              label: allFavorite ? s.unfavorite : s.favorite, description: allFavorite ? s.removeFavorite : s.addFavorite,
+              onPress: () => changeSelected({ favorite: !allFavorite }),
+            },
             ...(notifiesEvents(settings)
-              ? [{ label: s.mute, description: s.turnOffNotice, onPress: () => changeSelected({ notify: false }) }] : []),
+              ? [{
+                label: allMuted ? s.unmute : s.mute, description: allMuted ? s.turnOnNotice : s.turnOffNotice,
+                onPress: () => changeSelected({ notify: allMuted }),
+              }] : []),
             { label: s.handOver, description: s.handOverTitle, onPress: () => { handOver([...selected]); selection.finish(); } },
           ]}
         />

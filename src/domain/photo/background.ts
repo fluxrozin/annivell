@@ -1,7 +1,7 @@
 /** 写真のない記念日の背景。明るいパステル調の色から、白い文字を載せる少し濃い色へ変わる。 */
 export type Background = Readonly<{ top: string; bottom: string }>;
 
-/** 明るさを優先し、下の色と白い文字のコントラスト比は2.6以上とする。文字には影を付けて補う。 */
+/** 明るさを優先し、白い文字の後ろには TEXT_SHADE の濃さの黒を重ねる。 */
 export const BACKGROUNDS = {
   coral: { top: '#fae2df', bottom: '#ca857e' },
   apricot: { top: '#fbe8d9', bottom: '#ca8f61' },
@@ -16,6 +16,10 @@ export const BACKGROUNDS = {
   pink: { top: '#fbe2ec', bottom: '#cd80a2' },
   gray: { top: '#eaecee', bottom: '#8f969c' },
 } as const satisfies Record<string, Background>;
+
+/** 文字の後ろに重ねる黒の濃さ。どの色でも、白い文字のコントラスト比が4.5以上になる。CounterWidget.swift と同じにする */
+export const TEXT_SHADE = 0.45;
+
 export type BackgroundName = keyof typeof BACKGROUNDS;
 export const BACKGROUND_NAMES = Object.keys(BACKGROUNDS) as BackgroundName[];
 

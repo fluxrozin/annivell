@@ -12,7 +12,7 @@ const content: AnniversaryContent = {
   photoFraming: { aspect: 1.5, x: 0.4, y: 0.5, zoom: 2, rotation: -12.5 }, background: 'sky', personIds: ['Z:ABPerson', 'A:ABPerson'], favorite: true, tags: ['家族', '旅行'], ...rulesFrom({ yearly: true, dayInterval: 100, exactDays: [777] }),
 };
 
-const EMPTY: Loaded = { events: [], unreadable: [], unreadablePeople: 0, people: [], records: [] };
+const EMPTY: Loaded = { events: [], unreadable: [], unreadablePeople: [], people: [], records: [] };
 
 /** 表を、連絡先にない人と記録を加える前の版に戻す */
 function undoLatest(db: Database): void {
@@ -102,7 +102,7 @@ test('ない日付の人とない年の記録は、消さずに残して一覧�
   for (const year of [2020, 2021]) repository.saveRecord({ owner: { kind: 'person', id: kept }, year, note: 'メモ', photo: '', photoFraming: null, takenOn: null });
   db.exec('UPDATE yearly_records SET year = 0 WHERE year = 2021');
   const { people, unreadablePeople, records } = repository.load();
-  assert.deepEqual([people.map(({ id }) => id), unreadablePeople, records.map(({ year }) => year)], [[kept], 1, [2020]]);
+  assert.deepEqual([people.map(({ id }) => id), unreadablePeople, records.map(({ year }) => year)], [[kept], [broken], [2020]]);
   assert.equal(db.all('SELECT id FROM people').length, 2);
 });
 

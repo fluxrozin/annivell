@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { rulesFrom, type Anniversary, type TargetChoice } from '../anniversaries/index.ts';
-import { civilDate, dayOfWeek, type BirthDate, type CivilDate } from '../date/index.ts';
+import { addDays, civilDate, dayOfWeek, type BirthDate, type CivilDate } from '../date/index.ts';
 import type { Person } from '../people/index.ts';
-import { calendarItems, comingUp, monthWeeks, type CalendarItem } from './index.ts';
+import { calendarItems, comingUp, monthWeeks, type UpcomingItem } from './index.ts';
 
 const today = civilDate(2027, 1, 1);
 const yearRange = (year: number) => [civilDate(year, 1, 1), civilDate(year, 12, 31)] as const;
@@ -16,8 +16,8 @@ const event = (id: string, date: CivilDate, targets: Partial<TargetChoice> = {},
   background: null, personIds: [], favorite: false, tags: [], units: { years: false, months: false, weeks: false },
   ...rulesFrom({ yearly: true, dayInterval: undefined, exactDays: [], ...targets }), ...rest,
 });
-const brief = (items: readonly CalendarItem[]) =>
-  items.map((i) => [i.kind === 'birthday' ? i.person.id : i.event.id, `${i.date.year}-${i.date.month}-${i.date.day}`]);
+const brief = (items: readonly UpcomingItem[]) =>
+  items.map((i) => [i.kind === 'event' ? i.event.id : i.person.id, `${i.date.year}-${i.date.month}-${i.date.day}`]);
 
 test('期間の両端を含め、同じ日は誕生日を先に、過ぎた年も並べる', () => {
   const people = [person('last', { month: 1, day: 31 }), person('first', { year: 2000, month: 1, day: 1 }), person('out', { month: 2, day: 1 })];
@@ -50,6 +50,12 @@ test('近日。今日、7日以内、30日以内に分け、同じ記念日は3�
   const daily = comingUp([], [event('daily', civilDate(2026, 1, 15), { dayInterval: 1 })], today, 'feb28');
   assert.deepEqual(daily.map(({ items }) => items.length), [1, 2]);
   assert.deepEqual(comingUp([], [], today, 'feb28'), []);
+});
+
+test('近日には、生まれて10,000日ごとの節目も、日付順に並べる', () => {
+  const people = [person('old', addDays(today, 3 - 10_000)), person('later', addDays(today, 31 - 10_000)), person('b', { month: 1, day: 3 })];
+  const items = comingUp(people, [], today, 'feb28').flatMap((section) => section.items);
+  assert.deepEqual(items.map((i) => [i.kind, ...brief([i])[0]!]), [['birthday', 'b', '2027-1-3'], ['personDays', 'old', '2027-1-4']]);
 });
 
 test('月の並び。週の始まりを変えられ、すべての日が正しい曜日の列に入る', () => {

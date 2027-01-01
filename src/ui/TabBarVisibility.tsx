@@ -31,16 +31,16 @@ export function useHideTabBar(): void {
   }, [focused, setHidden]);
 }
 
-/** 暗い写真の上にタブバーが重なっているか */
+/** 暗い背景の上にタブバーが重なっているか */
 export const useTabBarOverDark = (): boolean => useContext(DarkContext);
 
-/** この画面が見えている間だけ、選択中のタブを暗い背景用の色にする。ライトの色は、暗い写真の上で読みにくい。 */
-export function useDarkBehindTabBar(dark: boolean): void {
+/** この画面が見えている間だけ、選択中のタブを暗い背景用の色にする。ライトの色は、暗い背景の上で読みにくい。 */
+export function useDarkBehindTabBar(): void {
   const setDark = useContext(SetDarkContext);
   const focused = useIsFocused();
   useEffect(() => {
-    if (!focused || !dark) return undefined;
+    if (!focused) return undefined;
     setDark(true);
     return () => setDark(false);
-  }, [focused, dark, setDark]);
+  }, [focused, setDark]);
 }

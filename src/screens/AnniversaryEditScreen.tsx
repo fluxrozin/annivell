@@ -89,7 +89,14 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
   const usedTags = useMemo(() => (anniversaries.status === 'ready' ? tagsOf(anniversaries.events) : []), [anniversaries]);
   const [choosingPerson, setChoosingPerson] = useState(false);
   const onSave = () => {
-    if (!('content' in parsed)) return;
+    if ('errors' in parsed) {
+      const reasons = {
+        title: s.titleNeeded, date: s.dateNeeded, endDate: s.dateNeeded,
+        dayInterval: `${s.dayInterval}: ${s.invalidDays}`, exactDays: `${s.exactDays}: ${s.invalidDays}`,
+      };
+      Alert.alert(s.cannotSaveYet, [...new Set(parsed.errors.map((error) => reasons[error]))].join('\n'));
+      return;
+    }
     if (!save(parsed.content, id)) {
       Alert.alert(s.saveFailed);
       return;
@@ -102,7 +109,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
       router.dismissTo('/anniversaries');
       return;
     }
-    router.dismiss(dismissCount(navigation.getState()?.routes ?? [], deleted));
+    router.dismiss(dismissCount(navigation.getState()?.routes ?? [], 'anniversary', deleted));
   };
   const onDelete = (target: string) => confirmDeleteAnniversary(s, () => {
     if (remove(target)) leave(() => closeDeleted(target));
@@ -202,8 +209,8 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
           <InputRow
             label={s.exactDays} name={s.exactDays} placeholder={s.exactDaysExample} keyboardType="numbers-and-punctuation"
             value={draft.exactDays} onChangeText={(exactDays) => change({ exactDays })}
-            // 「1,300」が1日と300日になるので、複数なら読み取った日数を見せる。
-            note={exactDays.length > 1 ? joinNames(exactDays.map(s.days)) : undefined}
+            // カンマは桁区切りにも区切りにもなるので、どう読み取ったかを見せる。
+            note={exactDays.length > 1 || (exactDays.length === 1 && /[,，]/.test(draft.exactDays)) ? joinNames(exactDays.map(s.days)) : undefined}
             error={errors.includes('exactDays') ? s.invalidDays : undefined}
           />
           {next && nextName !== undefined &&
@@ -243,7 +250,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
         <Stack.Toolbar.Button onPress={() => router.back()}>{s.cancel}</Stack.Toolbar.Button>
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button variant="done" disabled={errors.length > 0} onPress={onSave}>{s.save}</Stack.Toolbar.Button>
+        <Stack.Toolbar.Button variant="done" onPress={onSave}>{s.save}</Stack.Toolbar.Button>
       </Stack.Toolbar>
     </>
   );

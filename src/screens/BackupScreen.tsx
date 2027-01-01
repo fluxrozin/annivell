@@ -8,6 +8,7 @@ import { countMissingPhotos, createBackup, discardOpened, discardPicked, openBac
 import { BackupError, type MarkedPeople } from '../backup/format.ts';
 import { lastBackupAt, recordBackup } from '../backup/lastBackup.ts';
 import { MIN_PASSPHRASE } from '../backup/sealed.ts';
+import { useAddData } from '../backup/useAddData.ts';
 import { useReplaceData } from '../backup/useReplaceData.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { readMarkedPeople } from '../contacts/readStoredPeople.ts';
@@ -32,7 +33,8 @@ export function BackupScreen() {
   const { space } = useTextScale();
   const { i18n } = useSettings();
   const { s } = i18n;
-  const { anniversaries, restore } = useAnniversaries();
+  const { anniversaries } = useAnniversaries();
+  const addData = useAddData();
   const replaceData = useReplaceData();
   const [busy, setBusy] = useState<Busy>();
   const [opened, setOpened] = useState<OpenedBackup>();
@@ -68,9 +70,9 @@ export function BackupScreen() {
   const addedPeople = opened?.backup.localPeople.filter((p) => !stored.people.some(({ id }) => id === p.id)) ?? [];
   const addedRecords = opened?.backup.records.filter((r) => !stored.records.some((now) => sameRecord(now, r))) ?? [];
   const unreadable = anniversaries.status === 'ready' ? anniversaries.unreadable : [];
-  const unreadablePeople = anniversaries.status === 'ready' ? anniversaries.unreadablePeople : 0;
+  const unreadablePeople = anniversaries.status === 'ready' ? anniversaries.unreadablePeople : [];
   /** 足すと、アプリ内にある読み取れない内容と入れ替わるもの */
-  const overwritten = added.filter((e) => unreadable.includes(e.id)).length;
+  const overwritten = added.filter((e) => unreadable.includes(e.id)).length + addedPeople.filter((p) => unreadablePeople.includes(p.id)).length;
 
   const run = async <T,>(task: Busy['task'], action: (onProgress: (done: number, total: number) => void) => Promise<T>): Promise<T> => {
     setBusy({ task, done: 0, total: 0 });
@@ -157,9 +159,9 @@ export function BackupScreen() {
     discardOpened();
     Alert.alert(title, body);
   };
-  const onAdd = ({ photos }: OpenedBackup) => {
+  const onAdd = ({ backup, photos }: OpenedBackup) => {
     const add = () => {
-      if (restore({ events: added, people: addedPeople, records: addedRecords }, photos, false)) finish(s.restored);
+      if (addData({ events: added, people: addedPeople, records: addedRecords }, backup.people, photos)) finish(s.restored);
       else Alert.alert(s.restoreFailed, s.restoreFailedBody);
     };
     if (overwritten === 0) {
@@ -171,7 +173,7 @@ export function BackupScreen() {
       { text: s.replace, style: 'destructive', onPress: add },
     ]);
   };
-  const onReplace = ({ backup, photos }: OpenedBackup) => Alert.alert(s.replaceTitle, s.replaceBody(events.length + unreadable.length, stored.records.length, stored.people.length), [
+  const onReplace = ({ backup, photos }: OpenedBackup) => Alert.alert(s.replaceTitle, s.replaceBody(events.length + unreadable.length, stored.records.length, stored.people.length + unreadablePeople.length), [
     { text: s.cancel, style: 'cancel' },
     {
       text: s.replace, style: 'destructive',
@@ -196,7 +198,7 @@ export function BackupScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
-        <Group title={s.createBackupTitle} footer={[encrypts ? s.encryptedNote : s.backupNote, unreadable.length > 0 && s.backupUnreadable(unreadable.length), unreadablePeople > 0 && s.backupUnreadablePeople(unreadablePeople)].filter(Boolean).join('\n')}>
+        <Group title={s.createBackupTitle} footer={[encrypts ? s.encryptedNote : s.backupNote, unreadable.length > 0 && s.backupUnreadable(unreadable.length), unreadablePeople.length > 0 && s.backupUnreadablePeople(unreadablePeople.length)].filter(Boolean).join('\n')}>
           <ValueRow
             label={s.lastBackup}
             value={last ? s.sinceBackup(Math.max(0, diffDays(localToday(() => last), today))) : s.neverBackedUp}

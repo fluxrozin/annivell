@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { BACKGROUNDS, TEXT_SHADE } from '../domain/photo/background.ts';
 import { ACCENTS, themeOf } from './palette.ts';
 
 /** WCAG の明るさの比 */
@@ -20,4 +22,21 @@ test('どのテーマカラーでも、明るい画面と暗い画面の文字�
     const pairs = [[t.accent, t.card], [t.accent, t.background], [t.accentText, t.accent], [t.text, t.avatar], [t.placeholder, t.card]] as const;
     for (const [text, behind] of pairs) assert.ok(contrast(text, behind) >= 4.5, `${accent} ${scheme}: ${text} / ${behind}`);
   }
+});
+
+test('写真のない記念日の、どの色でも白い文字が読める', () => {
+  const channels = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  for (const [name, { top, bottom }] of Object.entries(BACKGROUNDS)) {
+    // 文字は、画面でもウィジェットでも、上の色から下の色へ4割以上変わったところから下に載る。
+    for (const at of [0.4, 0.7, 1]) {
+      const behind = channels(top).map((from, i) => Math.round((from + (channels(bottom)[i]! - from) * at) * (1 - TEXT_SHADE)));
+      const color = `#${behind.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+      assert.ok(contrast('#ffffff', color) >= 4.5, `${name} ${at}: ${contrast('#ffffff', color)}`);
+    }
+  }
+});
+
+test('ウィジェットの背景も、同じ濃さで暗くする', () => {
+  const swift = readFileSync(new URL('../../targets/widget/CounterWidget.swift', import.meta.url), 'utf8');
+  assert.ok(swift.includes(`.black.opacity(${TEXT_SHADE}), location: 0.4`));
 });

@@ -11,7 +11,7 @@ export function MemorialCard({ source, caption, width, height, ref, onReady, onE
       <View style={StyleSheet.absoluteFill}>
         <AnniversaryBackdrop event={source} width={width} height={height} onReady={onReady} onError={onError} />
       </View>
-      <PhotoCaption {...caption} shaded={hasPhoto(source)} bottom={32} />
+      <PhotoCaption {...caption} onPhoto={hasPhoto(source)} bottom={32} />
     </View>
   );
 }

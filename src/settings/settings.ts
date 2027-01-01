@@ -64,10 +64,12 @@ export type Settings = Readonly<{
   notifyMilestones: boolean;
   /** 通知に、名前、題名、年齢を書かない */
   hideNamesInNotices: boolean;
-  /** ここから9個は、記念画像に載せる項目。和暦と季節は日本語で表示しているときだけ */
+  /** ここから10個は、記念画像に載せる項目。和暦と季節は日本語で表示しているときだけ */
   cardTitle: boolean;
   cardNames: boolean;
   cardCount: boolean;
+  /** 人物のお祝いの画像に載せる年齢 */
+  cardAge: boolean;
   cardDate: boolean;
   cardJapaneseYear: boolean;
   cardAgeThen: boolean;
@@ -123,6 +125,7 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   cardTitle: [true, false],
   cardNames: [true, false],
   cardCount: [true, false],
+  cardAge: [true, false],
   cardDate: [true, false],
   cardJapaneseYear: [false, true],
   cardAgeThen: [false, true],
@@ -140,7 +143,8 @@ export function parseSettings(json: string | null): Settings {
   let saved: Record<string, unknown> = {};
   try {
     const value: unknown = json === null ? {} : JSON.parse(json);
-    if (typeof value === 'object' && value !== null) saved = value as Record<string, unknown>;
+    // 前の版では、お祝いの画像の年齢も cardCount で決めていた。
+    if (typeof value === 'object' && value !== null) saved = { cardAge: (value as Record<string, unknown>)['cardCount'], ...value };
   } catch {
     // 読めない内容は既定値で置き換える
   }

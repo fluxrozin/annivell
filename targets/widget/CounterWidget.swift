@@ -125,6 +125,9 @@ struct CounterView: View {
         .overlay(LinearGradient(colors: [.clear, .black.opacity(0.5)], startPoint: .center, endPoint: .bottom))
     } else if let event = entry.event {
       LinearGradient(colors: [Color(hex: event.top), Color(hex: event.bottom)], startPoint: .top, endPoint: .bottom)
+        // 白い文字を読めるようにする。濃さは src/domain/photo/background.ts の TEXT_SHADE と同じ。
+        .overlay(LinearGradient(
+          stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.45), location: 0.4)], startPoint: .top, endPoint: .bottom))
     } else {
       Rectangle().fill(.background)
     }

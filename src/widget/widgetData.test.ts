@@ -35,7 +35,7 @@ test('選んでいないものは渡さない。今日の暦は渡す', () => {
   assert.equal(data.days[0]?.year, '令和9年');
   assert.ok(data.days.every(({ season, phase }) => !/[()]/.test(season + phase))); // 読み方は省く
   const onlyPeople = content({ widgetPeople: true })!.data;
-  assert.deepEqual(onlyPeople.upcoming.map(({ title }) => title), ['架空花']);
+  assert.deepEqual(new Set(onlyPeople.upcoming.map(({ title }) => title)), new Set(['架空花']));
   assert.doesNotMatch(JSON.stringify(onlyPeople), /開店|旅行/);
 });
 
@@ -47,10 +47,16 @@ test('近い順に、日ごとの文を渡す', () => {
     [3, '架空花', '60歳 · 還暦', `/person/${encodeURIComponent('架空花')}`],
   ]);
   assert.deepEqual(data.until.slice(0, 3), ['今日', '明日', 'あと2日']);
-  assert.ok(data.upcoming.every(({ day }) => data.until[day - data.start] !== undefined));
+  assert.equal(data.until.length, 367); // 1年先まで。それより先の予定は、後の日のために渡す
   assert.deepEqual(data.events.map(({ title }) => title), ['旅行', '開店']); // お気に入りが先
   assert.deepEqual(data.events[0]?.counts.slice(0, 2), ['10日', '11日']);
   assert.deepEqual(photos.map(({ name }) => name), [data.events[0]?.photo]);
+});
+
+test('記念日が多くても、経過日数のウィジェットで選べる', () => {
+  const many = Array.from({ length: 150 }, (_, i) => event(`e${i}`, { year: 2016, month: 1, day: 3 }));
+  const { data } = content({ widgetEvents: true }, { events: many })!;
+  assert.deepEqual(new Set(data.events.map(({ id }) => id)), new Set(many.map(({ id }) => id)));
 });
 
 test('短い間隔の節目だけでも、渡す日数のどの日でも3件を出せる。ほかの予定は押し出さない', () => {
@@ -104,6 +110,28 @@ test('先の日の文は、その日に計算し直したものと同じ', () =>
   assert.deepEqual(first.data.events.map(({ counts }) => counts[tenth]), later.data.events.map(({ counts }) => counts[0]));
   assert.deepEqual(first.data.days[tenth], later.data.days[0]);
   assert.equal(first.answers![tenth], later.answers![0]);
+});
+
+test('次の予定とショートカットの答えは、渡す日数のどの日に見ても、その日に計算し直したものと同じ', () => {
+  const often = (dayInterval: number) => event('often', { year: 2017, month: 1, day: 15 }, rulesFrom({ yearly: false, dayInterval, exactDays: [] }));
+  const many = (count: number) => Array.from({ length: count }, (_, i) => { const { month, day } = addDays(today, i % 365); return person(`p${i}`, { month, day }); });
+  const near = [person('a', { month: 1, day: 5 })];
+  const cases: readonly Readonly<{ people: readonly Person[]; events: readonly Anniversary[] }>[] = [
+    { people: near, events: [] }, { people: [person('leap', { year: 2000, month: 2, day: 29 })], events: [] },
+    { people: many(200), events: [often(1)] }, { people: many(2000), events: [] },
+    ...[1, 7, 8, 10, 30].flatMap((days) => [{ people: near, events: [often(days)] }, { people: [person('far', { month: 12, day: 1 })], events: [often(days)] }]),
+  ];
+  const on = { widgetPeople: true, widgetEvents: true };
+  for (const [index, source] of cases.entries()) {
+    const first = content(on, source)!;
+    for (let day = 0; day < WIDGET_DAYS; day++) {
+      const later = content(on, { ...source, now: new Date(2027, 0, 1 + day, 9) })!;
+      // WidgetData.swift の next(from:) と同じ絞り方
+      const shown = ({ data }: typeof first, from: number) => data.upcoming.filter((item) => data.until[item.day - from] !== undefined).slice(0, 3);
+      assert.deepEqual(shown(first, later.data.start), shown(later, later.data.start), `${index}番目の${day}日目`);
+      assert.equal(first.answers![day], later.answers![0], `${index}番目の${day}日目の答え`);
+    }
+  }
 });
 
 test('写真の切り出しは、画像の中に収まる', () => {

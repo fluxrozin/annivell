@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
-import { createBackup, createExportFile } from '../backup/files.ts';
+import { countMissingPhotos, createBackup, createExportFile } from '../backup/files.ts';
 import { EMPTY_CONTENT } from '../backup/useReplaceData.ts';
 import { selectionContent } from '../backup/selection.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
@@ -47,9 +47,19 @@ export function AnniversaryExportScreen() {
     }
   };
   const onCalendar = () => run(async () => createExportFile('ics', toCalendarFile(events, { notes, policy, now: new Date() })));
-  const onAnnivell = () => run(() => createBackup(
-    { ...EMPTY_CONTENT, selection: true, ...selectionContent(events, stored.records, { labels, notes, photos, records }) }, undefined, () => {},
-  ));
+  const onAnnivell = () => {
+    const content = selectionContent(events, stored.records, { labels, notes, photos, records });
+    const create = () => void run(() => createBackup({ ...EMPTY_CONTENT, selection: true, ...content }, undefined, () => {}));
+    const missing = countMissingPhotos([...content.anniversaries, ...content.records]);
+    if (missing === 0) {
+      create();
+      return;
+    }
+    Alert.alert(s.photosMissingTitle(missing), s.photosMissingBody, [
+      { text: s.cancel, style: 'cancel' },
+      { text: s.createAnyway, onPress: create },
+    ]);
+  };
   return (
     <>
       <ScrollView
@@ -70,7 +80,7 @@ export function AnniversaryExportScreen() {
               {events.some(({ countLabel }) => countLabel !== '') && <SwitchRow label={s.countLabel} value={labels} onChange={setLabels} />}
               <SwitchRow label={s.photo} value={photos} onChange={setPhotos} />
               <SwitchRow label={s.yearlyRecords} value={records} onChange={setRecords} />
-              <LinkRow label={s.shareAnnivellFile} onPress={() => void onAnnivell()} />
+              <LinkRow label={s.shareAnnivellFile} onPress={onAnnivell} />
             </Group>
           </>
         )}

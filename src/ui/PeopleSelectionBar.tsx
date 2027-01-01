@@ -12,13 +12,16 @@ import type { Selection } from './useSelection.ts';
 /** 誕生日と生年月日の一覧で選んだ人への一括操作。 */
 export function PeopleSelectionBar({ selection }: { selection: Selection }) {
   const { settings, i18n: { s, japaneseCustoms } } = useSettings();
-  const { setPersonFavorite } = useMarkedPeople();
+  const { favoritePeople, setPersonFavorite } = useMarkedPeople();
   const hidePeople = useHidePeople();
   const chooseUnlucky = useUnluckyMenu();
-  const { setPersonMuted } = useNotifications();
+  const { mutedPeople, setPersonMuted } = useNotifications();
   const ids = [...selection.selected];
-  const apply = (mark: (ids: readonly string[], on: boolean) => void) => {
-    mark(ids, true);
+  // 選んだ全員に付いていれば、外す操作に替える。
+  const allFavorite = ids.length > 0 && ids.every((id) => favoritePeople.has(id));
+  const allMuted = ids.length > 0 && ids.every((id) => mutedPeople.has(id));
+  const apply = (mark: (ids: readonly string[], on: boolean) => void, on: boolean) => {
+    mark(ids, on);
     selection.finish();
   };
   const hide = () => {
@@ -41,8 +44,14 @@ export function PeopleSelectionBar({ selection }: { selection: Selection }) {
       disabled={ids.length === 0}
       actions={[
         { label: s.hide, description: s.hideFromLists, onPress: onHide },
-        { label: s.favorite, description: s.addFavorite, onPress: () => apply(setPersonFavorite) },
-        ...(notifiesPeople(settings) ? [{ label: s.mute, description: s.turnOffNotice, onPress: () => apply(setPersonMuted) }] : []),
+        {
+          label: allFavorite ? s.unfavorite : s.favorite, description: allFavorite ? s.removeFavorite : s.addFavorite,
+          onPress: () => apply(setPersonFavorite, !allFavorite),
+        },
+        ...(notifiesPeople(settings) ? [{
+          label: allMuted ? s.unmute : s.mute, description: allMuted ? s.turnOnNotice : s.turnOffNotice,
+          onPress: () => apply(setPersonMuted, !allMuted),
+        }] : []),
         ...(japaneseCustoms ? [{ label: s.unlucky, description: s.chooseUnlucky, onPress: () => chooseUnlucky(ids, selection.finish) }] : []),
       ]}
     />

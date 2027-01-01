@@ -46,16 +46,20 @@ enum SharedGroup {
     return query
   }
 
-  /// 使える最初の名前で書く。どれにも書けなければ false。
+  /// 使える最初の名前で書く。どれにも書けなければ false で、前の内容を残す。
   static func write(_ value: Data, account: String) -> Bool {
-    remove(account: account)
-    return groups.contains { group in
-      var item = query(group, account)
-      item[kSecValueData] = value
-      // ロック中の更新でも読めるようにし、ほかの端末やバックアップの復元先には移さない。
-      item[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-      return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    // ロック中の更新でも読めるようにし、ほかの端末やバックアップの復元先には移さない。
+    let content: [CFString: Any] = [kSecValueData: value, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+    let written = groups.first { group in
+      let item = query(group, account)
+      let status = SecItemUpdate(item as CFDictionary, content as CFDictionary)
+      guard status == errSecItemNotFound else { return status == errSecSuccess }
+      return SecItemAdd(item.merging(content) { $1 } as CFDictionary, nil) == errSecSuccess
     }
+    guard let written else { return false }
+    // 前にほかの名前で書いた古い内容を、先に読まないようにする。
+    for group in groups where group != written { SecItemDelete(query(group, account) as CFDictionary) }
+    return true
   }
 
   static func read(account: String) -> Data? {
@@ -72,15 +76,25 @@ enum SharedGroup {
     for group in groups { SecItemDelete(query(group, account) as CFDictionary) }
   }
 
-  static func accounts() -> [String] {
-    let all = groups.flatMap { group -> [String] in
+  /// 保存してある名前のすべて。調べられなければ nil で、空とは区別する。
+  static func accounts() -> [String]? {
+    var found = Set<String>()
+    var answered = false
+    for group in groups {
       var item = query(group)
       item[kSecMatchLimit] = kSecMatchLimitAll
       item[kSecReturnAttributes] = true
-      var found: CFTypeRef?
-      guard SecItemCopyMatching(item as CFDictionary, &found) == errSecSuccess, let list = found as? [[CFString: Any]] else { return [] }
-      return list.compactMap { $0[kSecAttrAccount] as? String }
+      var result: CFTypeRef?
+      let status = SecItemCopyMatching(item as CFDictionary, &result)
+      // ロック中などで読めない場所には、内容が残っていることがある。
+      if status == errSecInteractionNotAllowed || status == errSecNotAvailable { return nil }
+      // 署名に合わない名前は、いつも断られる。ほかの名前で調べられればよい。
+      guard status == errSecSuccess || status == errSecItemNotFound else { continue }
+      answered = true
+      for attributes in result as? [[CFString: Any]] ?? [] {
+        if let account = attributes[kSecAttrAccount] as? String { found.insert(account) }
+      }
     }
-    return Array(Set(all))
+    return answered ? Array(found) : nil
   }
 }

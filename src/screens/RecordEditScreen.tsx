@@ -72,7 +72,10 @@ export function RecordEditScreen() {
     return compareDates(date, today) > 0 ? today : date;
   };
   const onSave = () => {
-    if (!canSave) return;
+    if (!canSave) {
+      Alert.alert(s.cannotSaveYet, taken ? s.recordYearTaken : kind === 'person' ? s.recordNoteNeeded : s.recordContentNeeded);
+      return;
+    }
     const { photo: name, photoFraming, takenOn } = draft;
     const record = { owner, year, note, photo: name, photoFraming, takenOn: name === '' ? null : takenOn };
     if (saveRecord(record, previousYear)) leave(() => router.back());
@@ -147,7 +150,7 @@ export function RecordEditScreen() {
         <Stack.Toolbar.Button onPress={() => router.back()}>{s.cancel}</Stack.Toolbar.Button>
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button variant="done" disabled={!canSave} onPress={onSave}>{s.save}</Stack.Toolbar.Button>
+        <Stack.Toolbar.Button variant="done" onPress={onSave}>{s.save}</Stack.Toolbar.Button>
       </Stack.Toolbar>
     </>
   );

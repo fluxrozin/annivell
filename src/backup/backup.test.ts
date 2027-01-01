@@ -5,6 +5,7 @@ import { rulesFrom, type Anniversary } from '../domain/anniversaries/index.ts';
 import { civilDate } from '../domain/date/index.ts';
 import { parseSettings } from '../settings/settings.ts';
 import { BackupError, formatBackup, parseBackup, type Backup } from './format.ts';
+import { marksOf } from './marks.ts';
 import { crc32, readEntry, readZip, startsAsZip, writeZip, type ZipReader } from './zip.ts';
 
 const text = (value: string) => new TextEncoder().encode(value);
@@ -121,4 +122,9 @@ test('版1のバックアップも読める。1人だけの関連付けを引き
   assert.deepEqual(read.anniversaries, [{ ...event, personIds: ['ABC'], endDate: null, countLabel: '', memorial: false }]);
   assert.deepEqual([read.localPeople, read.records, read.people], [[], [], { favorite: ['A'], hidden: [], muted: [], growth: [], unluckyMen: [], unluckyWomen: [], self: '' }]);
   assert.deepEqual(parseBackup(json('')).anniversaries[0]!.personIds, []);
+});
+
+test('足す人の印だけを選び、「自分」は含めない', () => {
+  const people = { self: 'a', favorite: ['a', 'x'], hidden: ['x', 'b'], muted: ['a'], growth: [], unluckyMen: ['b'], unluckyWomen: ['x'] };
+  assert.deepEqual(marksOf(people, ['a', 'b']), { favorite: ['a'], hidden: ['b'], muted: ['a'], growth: [], unluckyMen: ['b'], unluckyWomen: [] });
 });

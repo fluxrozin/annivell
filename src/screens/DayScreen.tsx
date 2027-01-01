@@ -98,7 +98,7 @@ export function DayScreen() {
           <View style={[styles.header, { gap: space(20) }]}>
             <Group><DateRow label={s.date} value={day} onChange={setDay} /></Group>
             <Group>
-              <ValueRow label={s.date} value={i18n.fullDate(day)} note={i18n.japaneseYearMonth?.(day)} />
+              <ValueRow label={s.weekday} value={i18n.weekday(day)} note={i18n.japaneseYearMonth?.(day)} />
               {i18n.japaneseCustoms && <ValueRow label={s.season} value={seasonOf(day).term} note={seasonOf(day).phase} />}
               <ValueRow label={s.moon} value={s.moonPhases[moon.phase]} symbol={moonSymbol(moon.phase)} note={s.moonAge(moon.age)} />
             </Group>

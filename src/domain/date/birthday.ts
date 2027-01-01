@@ -31,16 +31,17 @@ export function knownBirthDate(birth: BirthDate, today: CivilDate): CivilDate | 
   return compareDates(date, today) <= 0 ? date : undefined;
 }
 
-/** 今日が誕生日なら今日を返す。 */
+/** 今日が誕生日なら今日を返す。生年月日が未来なら、生まれる日より前の年は数えず、その日を返す。 */
 export function nextBirthday(
   birth: BirthDate, today: CivilDate, policy: LeapDayPolicy = DEFAULT_LEAP_DAY_POLICY,
 ): NextBirthday {
   assertValid(birth);
-  const thisYear = dateInYear(today.year, birth.month, birth.day, policy);
-  const date = compareDates(thisYear, today) >= 0
-    ? thisYear
-    : dateInYear(today.year + 1, birth.month, birth.day, policy);
   const known = knownBirthDate(birth, today);
+  const from = birth.year === undefined || known ? today : { ...birth, year: birth.year };
+  const sameYear = dateInYear(from.year, birth.month, birth.day, policy);
+  const date = compareDates(sameYear, from) >= 0
+    ? sameYear
+    : dateInYear(from.year + 1, birth.month, birth.day, policy);
   return { date, daysUntil: diffDays(today, date), turningAge: known && date.year - known.year };
 }
 

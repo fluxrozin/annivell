@@ -40,7 +40,7 @@ function agesText({ date, memorial }: Anniversary, birth: BirthDate, day: CivilD
 export function occasionCard(occasion: Occasion, name: string, settings: Settings, i18n: I18n): Caption {
   const { s } = i18n;
   const { date } = occasion;
-  const age = settings.cardCount && occasion.kind !== 'days' && occasion.age !== undefined ? s.ageYears(occasion.age) : undefined;
+  const age = settings.cardAge && occasion.kind !== 'days' && occasion.age !== undefined ? s.ageYears(occasion.age) : undefined;
   const [count, label] = occasion.kind === 'days' ? [s.daysFromBirth(occasion.days), undefined]
     : occasion.kind === 'longevity' ? [occasion.name, age]
       : age === undefined ? [s.birthday, undefined] : [age, s.birthday];

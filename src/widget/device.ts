@@ -8,6 +8,7 @@ import type { WidgetContent, WidgetPhoto } from './widgetData.ts';
 
 /** ウィジェットと共有する保管場所（modules/shared-store）。同じ内容を書いたときは false を返す。 */
 type SharedStore = Readonly<{
+  /** 調べられなければ例外を投げる */
   names: () => string[];
   write: (name: string, value: Uint8Array) => boolean;
   remove: (name: string) => void;

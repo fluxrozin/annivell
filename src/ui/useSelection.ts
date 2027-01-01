@@ -18,9 +18,11 @@ export type Selection = Readonly<{
 
 const NOTHING: ReadonlySet<string> = new Set();
 
-/** 一覧の複数選択。existing は選べるものすべて、visible は検索や絞り込みの後に見えているもの。 */
-export function useSelection(existing: readonly string[], visible: readonly string[]): Selection {
+/** 一覧の複数選択。existing は選べるものすべて、visible は検索や絞り込みの後に見えているもの。available は、一覧を出せているか。 */
+export function useSelection(existing: readonly string[], visible: readonly string[], available: boolean): Selection {
   const [chosen, setChosen] = useState<ReadonlySet<string>>();
+  // 途中で連絡先などを読めなくなると「完了」のボタンも消えるので、選択を終える。
+  if (!available && chosen) setChosen(undefined);
   // 選んだ後で削除されたり、非表示になったりしたものは数えない。
   const selected = useMemo(() => (chosen ? new Set(existing.filter((id) => chosen.has(id))) : NOTHING), [chosen, existing]);
   const outOfSight = useMemo(() => countOutOfSight(selected, visible), [selected, visible]);

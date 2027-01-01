@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 
@@ -9,6 +9,7 @@ import { usePeople } from '../contacts/PeopleProvider.tsx';
 import { NAME_FIELDS, newPersonDraft, parsePersonDraft, personDraftOf, type PersonDraft } from '../domain/people/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { BirthRow } from '../ui/BirthRow.tsx';
+import { dismissCount } from '../ui/dismissCount.ts';
 import { personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
 import { Group, InputRow, LinkRow } from '../ui/Rows.tsx';
@@ -36,6 +37,7 @@ export function PersonEditScreen() {
 
 function Editor({ id, initial }: { id: string | undefined; initial: PersonDraft }) {
   const router = useRouter();
+  const navigation = useNavigation();
   const { savePerson } = useAnniversaries();
   const { remove } = usePersonChanges();
   const { today } = useContacts();
@@ -51,7 +53,11 @@ function Editor({ id, initial }: { id: string | undefined; initial: PersonDraft 
 
   const parsed = parsePersonDraft(draft);
   const onSave = () => {
-    if (!('content' in parsed)) return;
+    if ('errors' in parsed) {
+      const reasons = { name: s.nameNeeded, birth: s.birthNeeded };
+      Alert.alert(s.cannotSaveYet, parsed.errors.map((error) => reasons[error]).join('\n'));
+      return;
+    }
     if (savePerson(parsed.content, id)) leave(() => router.back());
     else Alert.alert(s.saveFailed);
   };
@@ -61,8 +67,7 @@ function Editor({ id, initial }: { id: string | undefined; initial: PersonDraft 
     {
       text: s.delete, style: 'destructive',
       onPress: () => {
-        // 編集は人物の画面からだけ開くので、消した人の画面も一緒に閉じる。
-        if (remove(target)) leave(() => router.dismiss(2));
+        if (remove(target)) leave(() => router.dismiss(dismissCount(navigation.getState()?.routes ?? [], 'person', target)));
         else Alert.alert(s.deleteFailed);
       },
     },
@@ -96,7 +101,7 @@ function Editor({ id, initial }: { id: string | undefined; initial: PersonDraft 
         <Stack.Toolbar.Button onPress={() => router.back()}>{s.cancel}</Stack.Toolbar.Button>
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button variant="done" disabled={'errors' in parsed} onPress={onSave}>{s.save}</Stack.Toolbar.Button>
+        <Stack.Toolbar.Button variant="done" onPress={onSave}>{s.save}</Stack.Toolbar.Button>
       </Stack.Toolbar>
     </>
   );

@@ -11,14 +11,15 @@ import { themeOf } from '../ui/palette.ts';
 
 /** アプリを開かなくても表示できる日数 */
 export const WIDGET_DAYS = 45;
-/** 次の予定を探す日数と、渡す件数 */
+/** それぞれの日から見て、次の予定を探す日数と、渡す件数 */
 const AHEAD_DAYS = 366;
 const MAX_UPCOMING = 60;
 /** 「10日ごと」などで埋まらないよう、同じ記念日は近い順にここまで */
 const MAX_SAME_EVENT = 5;
 /** 中サイズのウィジェットに並ぶ件数 */
 const SHOWN_AT_ONCE = 3;
-const MAX_EVENTS = 40;
+/** 経過日数のウィジェットで選べる記念日の数。外れると選び直しになるので、ふつうは届かない数にする */
+const MAX_EVENTS = 200;
 const MAX_PHOTOS = 10;
 
 /**
@@ -75,7 +76,8 @@ export function widgetContent({ settings, i18n, contactsStatus, people, events, 
   if ((widgetPeople && !(contactsRead && events)) || (widgetEvents && !events)) return undefined;
   const { s } = i18n;
   const today = localToday(() => now);
-  const until = addDays(today, AHEAD_DAYS);
+  // 最後の日から見ても、1年先までの予定がそろうようにする。
+  const until = addDays(today, WIDGET_DAYS - 1 + AHEAD_DAYS);
   const days = Array.from({ length: WIDGET_DAYS }, (_, i) => addDays(today, i));
   const shown = widgetEvents ? [...(events ?? [])].sort((a, b) => Number(b.favorite) - Number(a.favorite)).slice(0, MAX_EVENTS) : [];
   const withPhoto = shown.filter((e) => e.photo !== '').slice(0, MAX_PHOTOS).map((event) => ({ name: photoName(event), event }));
@@ -113,19 +115,13 @@ function photoName({ id, photo, photoFraming }: Anniversary): string {
   return `photo-${id}-${hash}`;
 }
 
-/** 近い順に件数を絞る。ただし、渡す日数のどの日に見ても、出せる件数が足りなくならないようにする。 */
+/** 近い順に件数を絞る。ただし、渡す日数のどの日に見ても、その日から近い順に出せるよう、先頭の分は必ず残す。 */
 function limited(items: readonly CalendarItem[], today: CivilDate): readonly CalendarItem[] {
   const kept = new Set(firstOfEach(items));
   let at = 0;
   for (let day = 0; day < WIDGET_DAYS; day++) {
     for (let item = items[at]; item && diffDays(today, item.date) < day; item = items[at]) at += 1;
-    let left = [...kept].filter(({ date }) => diffDays(today, date) >= day).length;
-    for (let i = at; left < SHOWN_AT_ONCE && i < items.length; i++) {
-      const item = items[i]!;
-      if (kept.has(item)) continue;
-      kept.add(item);
-      left += 1;
-    }
+    for (const item of items.slice(at, at + SHOWN_AT_ONCE)) kept.add(item);
   }
   return items.filter((item) => kept.has(item));
 }
@@ -165,7 +161,7 @@ function answers(items: readonly CalendarItem[], today: CivilDate, settings: Set
   };
   const list = (found: readonly CalendarItem[]) => found.map(textOf).join(s.answerSeparator);
   return Array.from({ length: WIDGET_DAYS }, (_, i) => {
-    const left = items.filter(({ date }) => diffDays(today, date) >= i);
+    const left = items.filter(({ date }) => diffDays(today, date) >= i && diffDays(today, date) <= i + AHEAD_DAYS);
     const [next] = left;
     if (!next) return s.answerNothing;
     const sameDay = left.filter(({ date }) => diffDays(next.date, date) === 0);

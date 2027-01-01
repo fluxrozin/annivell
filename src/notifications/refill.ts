@@ -1,4 +1,4 @@
-import { BackgroundTaskResult, registerTaskAsync, unregisterTaskAsync } from 'expo-background-task';
+import { BackgroundTaskResult, registerTaskAsync } from 'expo-background-task';
 import { getLocales } from 'expo-localization';
 import { getPermissionsAsync } from 'expo-notifications';
 import Storage from 'expo-sqlite/kv-store';
@@ -51,10 +51,13 @@ defineTask(TASK, async () => {
   }
 });
 
-/** 通知かウィジェットを使っている間だけ、補充を iOS に頼む。頼めなくても、アプリを開けば補充される。 */
-export async function setBackgroundRefill(on: boolean): Promise<void> {
+/**
+ * 補充を iOS に頼む。頼めなくても、アプリを開けば補充される。
+ * 今日の暦とショートカットは設定によらず使えるので、いつも頼む。
+ */
+export async function requestBackgroundRefill(): Promise<void> {
   try {
-    await (on ? registerTaskAsync(TASK, { minimumInterval: INTERVAL_MINUTES }) : unregisterTaskAsync(TASK));
+    await registerTaskAsync(TASK, { minimumInterval: INTERVAL_MINUTES });
   } catch {
     // 通知切れの予告があるので、知らせない
   }

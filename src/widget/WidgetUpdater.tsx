@@ -15,8 +15,10 @@ export function WidgetUpdater() {
   const { hiddenUnread } = useMarkedPeople();
   const { attempt } = useWidgetUpdateStatus();
   const { anniversaries } = useAnniversaries();
-  const { settings, i18n } = useSettings();
+  const { settings, unread: settingsUnread, i18n } = useSettings();
   useEffect(() => {
+    // 読めていなければ既定値（渡さない）になっているので、今の内容を消さない。
+    if (settingsUnread) return;
     const content = widgetContent({
       settings, i18n, people: listed,
       // 非表示の人を読めなければ、その人まで出さないよう、連絡先を読めないときと同じに扱う。
@@ -25,6 +27,6 @@ export function WidgetUpdater() {
     });
     if (content) updateWidgets(content).then(() => reportWidgetUpdate(false), () => reportWidgetUpdate(true)); // 次に開いたときにもやり直す
     // today は、日付が変わったときに計算し直すために見る。
-  }, [settings, i18n, contacts, listed, hiddenUnread, anniversaries, today, attempt]);
+  }, [settings, settingsUnread, i18n, contacts, listed, hiddenUnread, anniversaries, today, attempt]);
   return null;
 }

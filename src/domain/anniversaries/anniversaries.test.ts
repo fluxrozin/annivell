@@ -130,8 +130,11 @@ test('「100日ごと」と好きな日数の100日は、1件にまとめる', (
   assert.deepEqual(amounts(civilDate(2027, 4, 10)), [200, 300]);
 });
 
-test('好きな日数は、桁区切りのカンマでも別々の日数として読む', () => {
-  assert.deepEqual(parseExactDays('1,300'), [1, 300]);
+test('好きな日数は、桁区切りのカンマを1つの日数として読み、ほかのカンマは区切りとして読む', () => {
+  for (const [text, days] of [
+    ['1,234', [1234]], ['1，０００', [1000]], ['10,000', [10_000]], ['1,000、10,000', [1000, 10_000]], ['1,000, 777', [1000, 777]],
+    ['777,1111', [777, 1111]], ['100,200', [100, 200]], ['1, 300', [1, 300]], ['1,100,365', [1, 100, 365]],
+  ] as const) assert.deepEqual(parseExactDays(text), days, text);
   assert.deepEqual(parseExactDays('777、１１１１ x'), [777, 1111, undefined]);
   assert.deepEqual(parseExactDays(' '), []);
 });

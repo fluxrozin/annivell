@@ -67,8 +67,12 @@ function parseDays(text: string): number | undefined {
   return value >= 1 && value <= MAX_DAYS ? value : undefined;
 }
 
-/** 「好きな日数」の欄を、区切りごとに読む。読めないものは undefined。「1,300」は1日と300日になる。 */
-export const parseExactDays = (text: string): readonly (number | undefined)[] => text.split(/[\s,，、]+/).filter(Boolean).map(parseDays);
+/** 「1,234」「10,000」。区切りごとに読むと1日と234日になるので、桁区切りとみなす。「100,200」は2つの日数と読む */
+const GROUPED = /^[1-9]\d?,\d{3}$/;
+
+/** 「好きな日数」の欄を、区切りごとに読む。読めないものは undefined。 */
+export const parseExactDays = (text: string): readonly (number | undefined)[] => text.normalize('NFKC').split(/[,、]*[\s、]+|,+$/)
+  .flatMap((part) => (GROUPED.test(part) ? [part.replace(',', '')] : part.split(','))).filter(Boolean).map(parseDays);
 
 export type DraftError = 'title' | 'date' | 'endDate' | 'dayInterval' | 'exactDays';
 

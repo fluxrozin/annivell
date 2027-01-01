@@ -189,7 +189,10 @@ test('生年不明・未来の生年では年齢を出さない', () => {
   assert.deepEqual(nextBirthday(noYear, today), { date: d('2027-02-14'), daysUntil: 46, turningAge: undefined });
   assert.equal(currentAge(noYear, today), undefined);
   const future = { year: 2030, month: 2, day: 14 };
-  assert.equal(nextBirthday(future, today).turningAge, undefined);
+  // 生まれる前の年の同じ月日は、誕生日に数えない。
+  assert.deepEqual(nextBirthday(future, today), { date: d('2030-02-14'), daysUntil: 1142, turningAge: undefined });
+  const leap = { year: 2028, month: 2, day: 29 };
+  for (const policy of ['feb28', 'mar1'] as const) assert.deepEqual(nextBirthday(leap, today, policy).date, d('2028-02-29'));
   assert.equal(currentAge(future, today), undefined);
   assert.ok(isValidBirthDate({ month: 2, day: 29 }));
   assert.ok(!isValidBirthDate({ year: 2025, month: 2, day: 29 }));

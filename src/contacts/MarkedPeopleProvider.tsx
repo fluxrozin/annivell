@@ -4,19 +4,19 @@ import type { MarkedPeople } from '../backup/format.ts';
 import type { UnluckyKind } from '../domain/insights/index.ts';
 import type { Person } from '../domain/people/index.ts';
 import { usePeople } from './PeopleProvider.tsx';
-import { useStoredPeople } from './storedPeople.ts';
+import { useStoredPeople, type MarkPeople } from './storedPeople.ts';
 
 type Value = Readonly<{
   favoritePeople: ReadonlySet<string>;
-  setPersonFavorite: (ids: string | readonly string[], favorite: boolean) => void;
+  setPersonFavorite: MarkPeople;
   /** 誕生日と生年月日の一覧に出さず、誕生日も通知しない人 */
   hiddenPeople: ReadonlySet<string>;
   /** 非表示の人を読めていない。この間は、通知やウィジェットに人物を出してはならない */
   hiddenUnread: boolean;
-  setPersonHidden: (ids: string | readonly string[], hidden: boolean) => void;
+  setPersonHidden: MarkPeople;
   /** 日本の成長の節目を出す人 */
   growthPeople: ReadonlySet<string>;
-  setPersonGrowth: (ids: string | readonly string[], on: boolean) => void;
+  setPersonGrowth: MarkPeople;
   /** 厄年を出す人。男女で年齢が違うので、どちらで数えるかを選ぶ */
   unluckyPeople: Readonly<Record<UnluckyKind, ReadonlySet<string>>>;
   setPersonUnlucky: (ids: string | readonly string[], kind: UnluckyKind | undefined) => void;

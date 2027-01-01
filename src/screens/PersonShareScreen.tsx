@@ -59,7 +59,7 @@ function PersonImage({ id, name, birth }: { id: string; name: string; birth: Bir
         <Group title={s.imageContents}>
           <SwitchRow label={s.personNames} value={settings.cardNames} onChange={(cardNames) => update({ cardNames })} />
           {occasion.kind !== 'days' && occasion.age !== undefined &&
-            <SwitchRow label={s.age} value={settings.cardCount} onChange={(cardCount) => update({ cardCount })} />}
+            <SwitchRow label={s.age} value={settings.cardAge} onChange={(cardAge) => update({ cardAge })} />}
           <SwitchRow label={s.date} value={settings.cardDate} onChange={(cardDate) => update({ cardDate })} />
           {japaneseCustoms && settings.cardDate &&
             <SwitchRow label={s.japaneseYear} value={settings.cardJapaneseYear} onChange={(cardJapaneseYear) => update({ cardJapaneseYear })} />}

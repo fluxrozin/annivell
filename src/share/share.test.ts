@@ -19,7 +19,7 @@ const event = (date: CivilDate, extra: Partial<Anniversary> = {}): Anniversary =
 const settings = (change: Partial<Settings> = {}): Settings => ({ ...parseSettings(null), ...change });
 const ja = createI18n(['ja-JP']);
 const EVERYTHING = { cardJapaneseYear: true, cardAgeThen: true, cardAgeNow: true, cardSeason: true, cardMoon: true } as const;
-const NOTHING = { cardTitle: false, cardNames: false, cardCount: false, cardDate: false } as const;
+const NOTHING = { cardTitle: false, cardNames: false, cardCount: false, cardAge: false, cardDate: false } as const;
 
 test('記念画像：初めは題名、日数、日付だけ。選んだものを足せる', () => {
   const met = event(civilDate(2015, 11, 20));
@@ -62,6 +62,8 @@ test('人物の画像：過ぎたばかりのものと次のものを、早い�
   assert.deepEqual([birthday.title, birthday.count, birthday.period], ['花子', '60歳', '誕生日 · 2027年1月5日 (火)']);
   const hidden = occasionCard(occasion.find((o) => o.kind === 'birthday')!, '花子', settings(NOTHING), ja);
   assert.deepEqual([hidden.title, hidden.count, hidden.period], ['', '誕生日', '']);
+  // 記念日の日数を隠しても、年齢は変わらない
+  assert.equal(occasionCard(occasion.find((o) => o.kind === 'birthday')!, '花子', settings({ cardCount: false }), ja).count, '60歳');
 });
 
 test('月の形：満ちる間は右、欠ける間は左が光り、新月は細く、満月は丸い', () => {

@@ -57,7 +57,7 @@ export function BirthdatesScreen() {
   );
   const existing = useMemo(() => listed.map((p) => p.id), [listed]);
   const visible = useMemo(() => sections.flatMap(({ data }) => data.map(({ person }) => person.id)), [sections]);
-  const selection = useSelection(existing, visible);
+  const selection = useSelection(existing, visible, ready);
   const { active: selecting, selected } = selection;
   const openMenu = usePersonMenu();
   const hide = useHidePeople();

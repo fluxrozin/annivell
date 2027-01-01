@@ -6,8 +6,9 @@ public final class SharedStoreModule: Module {
   public func definition() -> ModuleDefinition {
     Name("SharedStore")
 
-    Function("names") { () -> [String] in
-      SharedGroup.accounts()
+    Function("names") { () throws -> [String] in
+      guard let names = SharedGroup.accounts() else { throw ReadFailed() }
+      return names
     }
 
     // 同じ内容なら書かずに false を返す。描き直せる回数には限りがある。
@@ -29,6 +30,12 @@ public final class SharedStoreModule: Module {
     Function("setAnswers") { (start: Int, answers: [String]) in
       UserDefaults.standard.set(["start": start, "answers": answers] as [String: Any], forKey: "shortcutAnswers")
     }
+  }
+}
+
+private final class ReadFailed: Exception {
+  override var reason: String {
+    "The keychain could not be read"
   }
 }
 

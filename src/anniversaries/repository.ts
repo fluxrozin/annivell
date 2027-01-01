@@ -92,8 +92,8 @@ export type Stored = Readonly<{
 export type Loaded = Stored & Readonly<{
   /** 内容を読み取れなかった記念日の id。消さずに残し、件数だけを知らせる。 */
   unreadable: readonly string[];
-  /** 誕生日を読み取れなかった、連絡先にない人の数。同じように残す。 */
-  unreadablePeople: number;
+  /** 誕生日を読み取れなかった、連絡先にない人の id。同じように残す。 */
+  unreadablePeople: readonly string[];
 }>;
 
 export type AnniversaryRepository = Readonly<{
@@ -175,10 +175,15 @@ export function createRepository(db: Database, now: () => number = Date.now): An
         if (event) events.push(event);
         else unreadable.push(String(row['id']));
       }
-      const people = db.all('SELECT * FROM people ORDER BY rowid').map(toLocalPerson);
-      const readable = people.filter((p) => p !== undefined);
+      const people: LocalPerson[] = [];
+      const unreadablePeople: string[] = [];
+      for (const row of db.all('SELECT * FROM people ORDER BY rowid')) {
+        const person = toLocalPerson(row);
+        if (person) people.push(person);
+        else unreadablePeople.push(String(row['id']));
+      }
       return {
-        events, unreadable, people: readable, unreadablePeople: people.length - readable.length,
+        events, unreadable, people, unreadablePeople,
         records: db.all('SELECT * FROM yearly_records ORDER BY owner_kind, owner_id, year').map(toRecord).filter((r) => r !== undefined),
       };
     },

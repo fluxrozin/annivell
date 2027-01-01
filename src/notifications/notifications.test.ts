@@ -176,13 +176,13 @@ test('大きな節目は前日と当日。誕生日や記念日として知ら�
   assert.deepEqual(day.slice(0, 2).map(({ body }) => body), ['明日 · 還暦', '今日 · 誕生日 · 60歳になる · 還暦']);
 });
 
-test('大きな節目を押すと、1件なら人物、カレンダーに出ない節目が混ざれば一覧を開く', () => {
+test('大きな節目を押すと、1件なら人物、ほかの知らせと混ざれば、すべてが並ぶ近日を開く', () => {
   const old = person('p', addDays(from, -10_000));
   const paths = (input: Partial<NoticePlanInput>) => notify({ birthdayLeadDays: [0], ...input }).filter(({ id }) => id === 'day-2026-12-30').map(({ body, path }) => [body, path]);
   assert.deepEqual(paths(milestones({ people: [old] })), [['今日 · 生まれて10,000日', '/person/p']]);
   const birthday = person('b', { month: 12, day: 30 });
-  assert.equal(paths({ people: [birthday], ...milestones({ people: [old] }) })[0]?.[1], '/settings/milestones');
-  // 10周年はカレンダーに出る
+  assert.equal(paths({ people: [birthday], ...milestones({ people: [old] }) })[0]?.[1], '/calendar?view=upcoming');
+  assert.equal(paths(milestones({ people: [old, { ...old, id: 'q' }] }))[0]?.[1], '/settings/milestones');
   assert.equal(paths({ people: [birthday], ...milestones({ events: [event('x', civilDate(2016, 12, 30), { yearly: true })] }) })[0]?.[1], '/calendar?view=upcoming');
 });
 

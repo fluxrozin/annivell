@@ -7,7 +7,7 @@ const defaults = {
   showJapaneseYear: true, showTraditionalAge: true, showNextMilestone: true, showLongevity: true, showBirthstone: true, showSeason: true, showMoon: true,
   showZodiac: true, showChineseZodiac: true, showDaysSinceBirth: true, showContactMethods: true, showMemorialServices: true,
   notifyMilestones: false, hideNamesInNotices: false, widgetPeople: false, widgetEvents: false, hideNamesOnLock: true,
-  cardTitle: true, cardNames: true, cardCount: true, cardDate: true, cardJapaneseYear: false, cardAgeThen: false, cardAgeNow: false, cardSeason: false, cardMoon: false,
+  cardTitle: true, cardNames: true, cardCount: true, cardAge: true, cardDate: true, cardJapaneseYear: false, cardAgeThen: false, cardAgeNow: false, cardSeason: false, cardMoon: false,
   birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc', birthdateYearKind: 'calendar',
   anniversaryView: 'elapsed', elapsedOrder: 'desc', upcomingRange: 'year', upcomingOrder: 'asc',
   notifyBirthdays: false, birthdayLeadDays: '1,0', notifyAnniversaries: false, anniversaryLeadDays: '1,0', notifyMinutes: 540,
@@ -26,6 +26,11 @@ test('正しい項目だけを引き継ぐ', () => {
 
 test('廃止した表示言語の設定は読み飛ばす', () => {
   assert.deepEqual(parseSettings(JSON.stringify({ languageMode: 'en', birthdayOrder: 'desc' })), { ...defaults, birthdayOrder: 'desc' });
+});
+
+test('お祝いの画像の年齢は、分ける前に日数と一緒に隠していれば、隠したままにする', () => {
+  const ages = (saved: object) => { const { cardCount, cardAge } = parseSettings(JSON.stringify(saved)); return [cardCount, cardAge]; };
+  assert.deepEqual([ages({ cardCount: false }), ages({ cardCount: false, cardAge: true }), ages({ cardAge: false })], [[false, false], [false, true], [true, false]]);
 });
 
 test('知らせる日の組み合わせは、どれも保存して読み直せる', () => {

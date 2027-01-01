@@ -30,7 +30,7 @@ export function PeopleList<Item extends { person: Person }>({ sections, renderIt
 
   const limited = ready && contacts.limited;
   const unsupportedCount = ready ? contacts.unsupported.length : 0;
-  const unreadable = anniversaries.status === 'ready' ? anniversaries.unreadablePeople : 0;
+  const unreadable = anniversaries.status === 'ready' ? anniversaries.unreadablePeople.length : 0;
   const empty = people.length === 0
     ? { title: s.emptyTitle, body: s.emptyBody }
     : { title: s.noResultsTitle, body: s.noResultsBody };

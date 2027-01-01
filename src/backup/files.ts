@@ -64,11 +64,26 @@ export const countMissingPhotos = (items: readonly { photo: string }[]): number 
   new Set(items.map(({ photo }) => photo).filter((photo) => photo !== '' && photoFiles(photo).length === 0)).size;
 
 /** 共有するための、文字だけのファイルを作る。 */
-export function createExportFile(extension: string, text: string): File {
+export async function createExportFile(extension: string, text: string): Promise<File> {
   const file = newExportFile('selected', extension, new Date());
-  file.write(text);
+  try {
+    await file.write(text);
+  } catch (error) {
+    discardExports();
+    throw error;
+  }
   return file;
 }
+
+/** ほかの部品が作ったファイルを、共有用の一時フォルダーへ移す。前の分は消える。 */
+export async function moveToExports(from: File, name: string): Promise<File> {
+  const file = new File(emptied(exportFolder()), name);
+  await from.move(file);
+  return file;
+}
+
+/** 共有のために作った分を消す。 */
+export const discardExports = (): void => remove(exportFolder());
 
 function newExportFile(kind: string, extension: string, now: Date): File {
   const pad = (value: number) => String(value).padStart(2, '0');
@@ -151,7 +166,7 @@ export const discardOpened = (): void => remove(openedPhotos());
 
 /** 共有のために作り、アプリ内に残っている分も消す。 */
 export function discardBackups(): void {
-  remove(exportFolder());
+  discardExports();
   discardOpened();
 }
 

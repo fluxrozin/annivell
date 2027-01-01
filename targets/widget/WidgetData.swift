@@ -52,7 +52,8 @@ struct WidgetData: Decodable {
     SharedGroup.read(account: "data").flatMap { try? JSONDecoder().decode(WidgetData.self, from: $0) }
   }
 
-  func next(from day: Int) -> [Upcoming] { upcoming.filter { $0.day >= day } }
+  /// その日から1年先までの予定。それより先の分は、後の日のために渡されている
+  func next(from day: Int) -> [Upcoming] { upcoming.filter { until.indices.contains($0.day - day) } }
 
   func untilText(_ item: Upcoming, from day: Int) -> String {
     let days = item.day - day

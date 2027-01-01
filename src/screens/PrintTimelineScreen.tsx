@@ -1,10 +1,11 @@
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { printAsync, printToFileAsync } from 'expo-print';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
+import { discardExports, moveToExports } from '../backup/files.ts';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { usePeople } from '../contacts/PeopleProvider.tsx';
@@ -84,11 +85,9 @@ export function PrintTimelineScreen() {
   });
   const onShare = () => run(async (options) => {
     const { uri } = await printToFileAsync(options);
-    const file = new File(uri);
-    const named = new File(Paths.cache, 'Annivell-timeline.pdf');
-    if (named.exists) named.delete();
-    await file.move(named);
-    await shareFile(named.uri);
+    const file = await moveToExports(new File(uri), 'Annivell-timeline.pdf');
+    await shareFile(file.uri);
+    discardExports(); // 名前と生年月日が入っているので、残さない
   });
 
   return (

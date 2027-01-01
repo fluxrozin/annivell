@@ -23,7 +23,7 @@ type Props = Readonly<{
 export function PhotoAnniversary({ event, caption, onShare, onDetails, onEdit }: Props) {
   const { s } = useSettings().i18n;
   const focused = useIsFocused();
-  useDarkBehindTabBar(hasPhoto(event)); // 写真の下側は文字のために暗くしてある
+  useDarkBehindTabBar(); // 下側は文字のために暗くしてある
   const { width, height } = useWindowDimensions();
   const bottom = Math.max(useSafeAreaInsets().bottom + 24, CAPTION_BOTTOM);
 
@@ -31,7 +31,7 @@ export function PhotoAnniversary({ event, caption, onShare, onDetails, onEdit }:
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill}><AnniversaryBackdrop event={event} width={width} height={height} /></View>
       <View pointerEvents="none" style={[styles.topShade, !hasPhoto(event) && styles.lightShade]} />
-      <PhotoCaption {...caption} shaded={hasPhoto(event)} bottom={bottom} />
+      <PhotoCaption {...caption} onPhoto={hasPhoto(event)} bottom={bottom} />
       {/* 詳細や別のタブへ移っても画面は残るため、見えている間だけ時刻などを白くする。 */}
       {focused && <StatusBar style="light" />}
       <Stack.Screen options={{ title: '', headerTransparent: true, headerTintColor: WHITE }} />

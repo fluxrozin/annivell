@@ -105,9 +105,8 @@ function pathOf(notices: DailyNotice['notices']): string {
     const subject = first.kind === 'milestone' ? first.milestone : first;
     return 'person' in subject ? `/person/${encodeURIComponent(subject.person.id)}` : `/anniversaries/${encodeURIComponent(subject.event.id)}`;
   }
-  // 生まれて10,000日などはカレンダーに出ないので、ほかと混ざっていても、大きな節目の一覧を開く。
-  if (notices.every((n) => n.kind === 'milestone') || notices.some((n) => n.kind === 'milestone' && n.milestone.kind === 'days')) return '/settings/milestones';
+  if (notices.every((n) => n.kind === 'milestone')) return '/settings/milestones';
   const birthdays = notices.filter((n) => n.kind === 'birthday').length;
-  // 誕生日と記念日が混ざっていれば、両方が並ぶ一覧を開く。
+  // 種類が混ざっていれば、すべてが並ぶカレンダーの近日を開く。
   return notices.every((n) => n.kind === 'anniversary') ? '/anniversaries' : birthdays === notices.length ? '/' : '/calendar?view=upcoming';
 }

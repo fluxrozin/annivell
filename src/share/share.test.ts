@@ -9,7 +9,7 @@ import { createI18n } from '../i18n/i18n.ts';
 import { parseSettings, type Settings } from '../settings/settings.ts';
 import { eventCard, occasionCard } from '../ui/cardText.ts';
 import { toCalendarFile } from './calendarFile.ts';
-import { printedTextSize, timelineHtml } from './timelineHtml.ts';
+import { printedRowSize, timelineHtml, type PrintedRow } from './timelineHtml.ts';
 
 const event = (date: CivilDate, extra: Partial<Anniversary> = {}): Anniversary => ({
   id: 'a'.repeat(32), title: '出会った日', note: '秘密のメモ', date, endDate: null, countLabel: '', memorial: false, countStartMode: 'zeroBased',
@@ -92,16 +92,25 @@ test('カレンダー用のファイル：周年は毎年くり返し、メモ�
   assert.ok(folded.replaceAll('\r\n ', '').includes(`SUMMARY:${long}\r\n`));
 });
 
-test('印刷用の年表：入力した文字をタグとして扱わず、はがきは行が多いほど小さくする', () => {
-  const row = { date: '2015年', title: '<img src=x onerror="a">&', note: '' };
-  const html = timelineHtml('postcard', "<b>'", [row], [row], 'ja-JP');
-  assert.doesNotMatch(html, /<img|<b>/);
+test('印刷用の年表：入力した文字をタグとして扱わず、行が多いほど詰める', () => {
+  const row = { year: '2015', era: '', date: '11月20日', title: '<img src=x onerror="a">&', note: '', major: true };
+  const print = (past: readonly PrintedRow[], future: readonly PrintedRow[], title = "<b>'") =>
+    timelineHtml({ title, subtitle: '<i>', past, future, futureLabel: 'これから', language: 'ja-JP' });
+  const html = print([row], [row]);
+  assert.doesNotMatch(html, /<img|<b>|<p><i>/);
   assert.match(html, /&#60;img src=x/);
-  const size = (paper: 'a4' | 'postcard', rows: number, date = '2015年') => printedTextSize(paper, Array.from({ length: rows }, () => ({ date })));
-  assert.deepEqual([size('a4', 200), size('postcard', 5), size('postcard', 500)], [11, 9.5, 5.5]);
-  assert.ok(size('postcard', 30) < 9.5);
-  // 長い日付は、途中で切れないよう小さくする
-  assert.ok(size('postcard', 5, '1990年10月10日 (水) · 平成2年') < 8);
+  // 続く同じ年は省き、「これから」の初めと、元号が変わった行では出し直す
+  const years = (page: string) => page.match(/class="year">\d+/g)?.length;
+  assert.equal(years(print([row, row], [row, row])), 2);
+  assert.equal(years(print([{ ...row, era: '昭和64年' }, { ...row, era: '平成元年' }], [])), 2);
+  // 過ぎた行がなければ区切らず、名前を載せなければ見出しも誕生日も出さない
+  assert.doesNotMatch(print([], [row]), /これから/);
+  assert.doesNotMatch(print([row], [], ''), /<header>/);
+
+  const text = (rows: number) => printedRowSize(rows, true).text;
+  assert.deepEqual([text(5), text(500)], [16, 11.5]);
+  assert.ok(text(25) < 16);
+  assert.ok(printedRowSize(20, true).height * 20 <= 842 - 88 - 118 - 30);
 });
 
 test('渡す記念日から、人物、タグ、選んでいないメモ、写真、記録を除く', () => {

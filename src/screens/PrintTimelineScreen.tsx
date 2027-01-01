@@ -12,16 +12,16 @@ import { anniversariesOf } from '../domain/anniversaries/index.ts';
 import { japaneseYear } from '../domain/date/index.ts';
 import { personTimeline, type TimelineItem } from '../domain/insights/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { PAPERS, timelineHtml, type Paper, type PrintedRow } from '../share/timelineHtml.ts';
+import { PAGE, timelineHtml, type PrintedRow } from '../share/timelineHtml.ts';
 import { personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
-import { Group, LinkRow, Segments, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { Group, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { shareFile } from '../ui/shareFile.ts';
 import { useTheme } from '../ui/theme.ts';
 import { timelineTitle } from '../ui/timelineText.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
 
-/** 1人の年表を、はがきか A4 に印刷するか、PDF にして共有する。 */
+/** 1人の年表を、印刷するか、PDF にして共有する。用紙は印刷の画面で選ぶ。 */
 export function PrintTimelineScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { today } = useContacts();
@@ -32,7 +32,6 @@ export function PrintTimelineScreen() {
   const { s, japaneseCustoms } = i18n;
   const theme = useTheme();
   const { space } = useTextScale();
-  const [paper, setPaper] = useState<Paper>('postcard');
   const [withName, setWithName] = useState(true);
   const [withAge, setWithAge] = useState(true);
   const [withFuture, setWithFuture] = useState(true);
@@ -46,10 +45,14 @@ export function PrintTimelineScreen() {
     policy, longevity: japaneseCustoms && showLongevity, growth: japaneseCustoms && growthPeople.has(id),
   });
   const row = (item: TimelineItem): PrintedRow => ({
-    date: [i18n.fullDate(item.date), withJapaneseYear && japaneseYear(item.date)].filter(Boolean).join(' · '),
+    year: String(item.date.year),
+    era: (japaneseCustoms && withJapaneseYear && japaneseYear(item.date)) || '',
+    date: i18n.monthDay(item.date),
     title: timelineTitle(item, s),
     note: withAge && item.kind !== 'born' && item.age !== undefined ? s.turnedAge(item.age) : '',
+    major: item.kind === 'born' || item.kind === 'eventStart',
   });
+  const born = items.find(({ kind }) => kind === 'born');
   const past = items.filter(({ daysUntil }) => daysUntil < 0).map(row);
   const future = withFuture ? items.filter(({ daysUntil }) => daysUntil >= 0).map(row) : [];
   const rows = past.length + future.length;
@@ -57,8 +60,12 @@ export function PrintTimelineScreen() {
   const run = async (action: (options: { html: string; width: number; height: number; margins: { top: number; right: number; bottom: number; left: number } }) => Promise<void>) => {
     if (busy) return;
     setBusy(true);
-    const { width, height, margin } = PAPERS[paper];
-    const html = timelineHtml(paper, withName ? personName(person, preferNickname, s) : '', past, future, i18n.locale);
+    const { width, height, margin } = PAGE;
+    const html = timelineHtml({
+      past, future, futureLabel: s.futureDates, language: i18n.locale,
+      title: withName ? personName(person, preferNickname, s) : '',
+      subtitle: born ? `${i18n.fullDate(born.date)} ${s.born}` : '',
+    });
     try {
       await action({ html, width, height, margins: { top: margin, right: margin, bottom: margin, left: margin } });
     } catch {
@@ -91,8 +98,7 @@ export function PrintTimelineScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(24) }]}
       >
-        <Segments options={[['postcard', s.postcard], ['a4', 'A4']]} value={paper} onChange={setPaper} />
-        <Group title={s.printContents} footer={paper === 'postcard' ? s.postcardNote : undefined}>
+        <Group title={s.printContents}>
           <SwitchRow label={s.personNames} value={withName} onChange={setWithName} />
           {person.birth?.year !== undefined && <SwitchRow label={s.age} value={withAge} onChange={setWithAge} />}
           {japaneseCustoms && <SwitchRow label={s.japaneseYear} value={withJapaneseYear} onChange={setWithJapaneseYear} />}

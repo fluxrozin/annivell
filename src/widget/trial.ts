@@ -5,5 +5,5 @@ import { Alert } from 'react-native';
 export function writeTrial(): void {
   const store = requireOptionalNativeModule<{ writeTrial?: (value: string) => string }>('SharedStore');
   const result = store?.writeTrial?.(new Date().toLocaleTimeString('ja-JP'));
-  if (result !== undefined) setTimeout(() => Alert.alert('試作 2 (アプリ側)', result), 3000);
+  if (result !== undefined) setTimeout(() => Alert.alert('試作 3 (アプリ側)', result), 3000);
 }

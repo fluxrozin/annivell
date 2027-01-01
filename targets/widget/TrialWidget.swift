@@ -21,7 +21,8 @@ struct TrialProvider: TimelineProvider {
     return TrialEntry(date: Date(), lines: [
       SharedGroup.summary,
       "領域: \(group == nil ? "なし" : shared ?? "空")",
-      "鍵: \(SharedGroup.readKeychain() ?? "なし")",
+      "鍵: \(SharedGroup.readKeychain(account: "trial").map { String(decoding: $0, as: UTF8.self) } ?? "なし")",
+      "200KB: \(SharedGroup.readKeychain(account: "large").map { "\($0.count)" } ?? "なし")",
       "連絡先: \(contacts())",
     ])
   }
@@ -48,7 +49,7 @@ struct TrialView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text("試作 2").font(.headline)
+      Text("試作 3").font(.headline)
       ForEach(entry.lines, id: \.self) { Text($0).lineLimit(1).minimumScaleFactor(0.6) }
     }
     .font(.caption)

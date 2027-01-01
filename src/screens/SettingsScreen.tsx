@@ -125,10 +125,6 @@ export function SettingsScreen() {
             : <LinkRow label={s.openSettings} onPress={() => void Linking.openSettings()} />}
         </Group>
 
-        <Group title={s.language} footer={s.languageNote}>
-          <LinkRow label={s.openSettings} onPress={() => void Linking.openSettings()} />
-        </Group>
-
         <Group title={s.appearance}>
           {appearances.map(([appearance, text]) => (
             <ChoiceRow key={appearance} label={text} selected={settings.appearance === appearance} onPress={() => update({ appearance })} />

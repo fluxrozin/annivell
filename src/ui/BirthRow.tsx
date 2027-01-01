@@ -2,16 +2,15 @@ import { Picker } from '@react-native-picker/picker';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { birthChoices, fitPartialBirth, isChosenBirth, type PartialBirth } from '../domain/people/index.ts';
+import { birthChoices, fitBirth } from '../domain/people/index.ts';
 import { currentAge, type BirthDate, type CivilDate } from '../domain/date/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { birthText } from './format.ts';
 import { ValueRow } from './Rows.tsx';
 import { useTheme } from './theme.ts';
 
-/** ホイールの「----」。年では生年不明、月と日ではまだ選んでいないことを表す */
+/** 年のホイールの「----」。生年不明を表す */
 const NONE = 0;
-const NOTHING: PartialBirth = {};
 
 /** 誕生日を選ぶ行。押すと、「連絡先」アプリと同じく年を「----」にできるホイールが下に開く。標準の日付選択では年を省けない。 */
 export function BirthRow({ value, today, onChange }: Readonly<{
@@ -23,13 +22,11 @@ export function BirthRow({ value, today, onChange }: Readonly<{
   const { settings: { leapDayPolicy }, i18n } = useSettings();
   const { s } = i18n;
   const [open, setOpen] = useState(false);
-  /** 月と日がそろうまでの選びかけ。開いただけの日付を保存できないよう、そろってから渡す */
-  const [choosing, setChoosing] = useState(NOTHING);
   const age = value ? currentAge(value, today, leapDayPolicy) : undefined;
-  const pick = (picked: PartialBirth) => {
-    const birth = fitPartialBirth(picked, today);
-    if (isChosenBirth(birth)) onChange(birth);
-    else setChoosing(birth);
+  const toggle = () => {
+    // 「連絡先」アプリと同じく、まだ選んでいなければ、年なしの今日から始める。
+    if (!open && !value) onChange({ month: today.month, day: today.day });
+    setOpen(!open);
   };
   return (
     <>
@@ -37,19 +34,19 @@ export function BirthRow({ value, today, onChange }: Readonly<{
         label={s.birthday}
         value={value ? birthText(value, i18n) : s.notSet}
         note={!value ? undefined : age === undefined ? s.birthYearUnknown : s.ageValue(age)}
-        onPress={() => setOpen(!open)}
+        onPress={toggle}
       />
-      {open && <Wheels value={value ?? choosing} today={today} onChange={pick} />}
+      {open && value && <Wheels value={value} today={today} onChange={(birth) => onChange(fitBirth(birth, today))} />}
     </>
   );
 }
 
-function Wheels({ value, today, onChange }: Readonly<{ value: PartialBirth; today: CivilDate; onChange: (birth: PartialBirth) => void }>) {
+function Wheels({ value, today, onChange }: Readonly<{ value: BirthDate; today: CivilDate; onChange: (birth: BirthDate) => void }>) {
   const { i18n } = useSettings();
   const { s } = i18n;
   const theme = useTheme();
-  const { years, months, days } = birthChoices({ ...value, month: value.month ?? 1, day: value.day ?? 1 }, today);
-  const wheel = (label: string, selected: number | undefined, items: readonly (readonly [number, string])[], pick: (picked: number) => PartialBirth) => (
+  const { years, months, days } = birthChoices(value, today);
+  const wheel = (label: string, selected: number | undefined, items: readonly (readonly [number, string])[], pick: (picked: number) => BirthDate) => (
     <Picker
       key={label}
       accessibilityLabel={label}
@@ -61,19 +58,13 @@ function Wheels({ value, today, onChange }: Readonly<{ value: PartialBirth; toda
       {items.map(([key, text]) => <Picker.Item key={key} value={key} label={text} color={theme.text} />)}
     </Picker>
   );
-  const none = [NONE, '----'] as const;
   const { year: _, ...monthDay } = value;
   const year = wheel(
-    s.yearField, value.year, [...years.map((y) => [y, i18n.year(y)] as const), none],
+    s.yearField, value.year, [...years.map((y) => [y, i18n.year(y)] as const), [NONE, '----']],
     (picked) => (picked === NONE ? monthDay : { ...value, year: picked }),
   );
-  // 一度選んだ月と日は、選んでいない状態へは戻せない。
-  const part = (label: string, key: 'month' | 'day', choices: readonly number[], text: (choice: number) => string) => wheel(
-    label, value[key], [...choices.map((c) => [c, text(c)] as const), ...(value[key] === undefined ? [none] : [])],
-    (picked) => (picked === NONE ? value : { ...value, [key]: picked }),
-  );
-  const month = part(s.monthField, 'month', months, s.monthName);
-  const day = part(s.dayField, 'day', days, s.dayName);
+  const month = wheel(s.monthField, value.month, months.map((m) => [m, s.monthName(m)] as const), (picked) => ({ ...value, month: picked }));
+  const day = wheel(s.dayField, value.day, days.map((d) => [d, s.dayName(d)] as const), (picked) => ({ ...value, day: picked }));
   return <View style={styles.wheels}>{i18n.japaneseCustoms ? [year, month, day] : [month, day, year]}</View>;
 }
 

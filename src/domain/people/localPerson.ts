@@ -57,17 +57,6 @@ const lastMonth = ({ year }: BirthDate, today: CivilDate): number => (year === t
 const lastDayOf = ({ year, month }: BirthDate, today: CivilDate): number =>
   (year === today.year && month === today.month ? today.day : daysInMonth(year ?? LEAP_YEAR, month));
 
-/** ホイールで選んでいる途中の誕生日。まだ選んでいない月と日は undefined */
-export type PartialBirth = Readonly<{ year?: number; month?: number; day?: number }>;
-
-/** 選んだ分だけを、選べる月日に直す。 */
-export function fitPartialBirth(birth: PartialBirth, today: CivilDate): PartialBirth {
-  const { month, day } = fitBirth({ ...birth, month: birth.month ?? 1, day: birth.day ?? 1 }, today);
-  return { ...birth, ...(birth.month === undefined ? {} : { month }), ...(birth.day === undefined ? {} : { day }) };
-}
-
-export const isChosenBirth = (birth: PartialBirth): birth is BirthDate => birth.month !== undefined && birth.day !== undefined;
-
 /** 誕生日のホイールに並べる年、月、日。ない日付と、これから来る日は並べない。 */
 export function birthChoices(birth: BirthDate, today: CivilDate): Readonly<Record<'years' | 'months' | 'days', readonly number[]>> {
   return {

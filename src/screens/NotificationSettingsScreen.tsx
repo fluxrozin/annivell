@@ -68,8 +68,8 @@ export function NotificationSettingsScreen() {
         </Group>
 
         {anyOn && (
-          <Group footer={s.hideNamesNote}>
-            <SwitchRow label={s.hideNames} value={hideNamesInNotices} onChange={(on) => update({ hideNamesInNotices: on })} />
+          <Group>
+            <SwitchRow label={s.countsOnly} value={hideNamesInNotices} onChange={(on) => update({ hideNamesInNotices: on })} />
           </Group>
         )}
 

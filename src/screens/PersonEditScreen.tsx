@@ -16,6 +16,7 @@ import { Group, InputRow, LinkRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useDiscardGuard } from '../ui/useDiscardGuard.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
+import { YearlyRecords } from '../ui/YearlyRecords.tsx';
 
 /** 欧文の並びでは、名を先に入力する。 */
 const GIVEN_NAME_FIRST = ['givenName', 'familyName', 'phoneticGivenName', 'phoneticFamilyName', 'nickname'] as const;
@@ -94,6 +95,7 @@ function Editor({ id, initial }: { id: string | undefined; initial: PersonDraft 
         <Group footer={s.personNote}>
           <BirthRow value={draft.birth} today={today} onChange={(birth) => change({ birth })} />
         </Group>
+        {id !== undefined && <YearlyRecords inEditor owner={{ kind: 'person', id }} />}
         {id !== undefined && <Group><LinkRow destructive label={s.deletePerson} onPress={() => onDelete(id)} /></Group>}
       </ScrollView>
       <Stack.Screen options={{ title: id === undefined ? s.addPerson : s.editPerson }} />

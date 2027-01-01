@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { Linking, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { Group, LinkRow, SwitchRow } from '../ui/Rows.tsx';
@@ -30,9 +30,6 @@ export function WidgetSettingsScreen() {
             <SwitchRow label={s.hideNamesOnLock} value={hideNamesOnLock} onChange={(on) => update({ hideNamesOnLock: on })} />
           </Group>
         )}
-        <Group title={s.shortcuts} footer={s.shortcutsNote}>
-          <LinkRow label={s.openShortcuts} onPress={() => void Linking.openURL('shortcuts://').catch(() => {})} />
-        </Group>
       </ScrollView>
       <Stack.Screen options={{ title: s.widgets }} />
     </>

@@ -11,8 +11,8 @@ import { useRecordYears } from './useRecordYears.ts';
 import { useTabPaths } from './useTabPaths.ts';
 import { useTextScale } from './useTextScale.ts';
 
-/** 1人または1件の、年ごとの記録。押すと編集する。 */
-export function YearlyRecords({ owner }: { owner: RecordOwner }) {
+/** 1人または1件の、年ごとの記録。押すと編集する。inEditor なら、編集画面の上に重ねられない写真の一覧への行を出さない。 */
+export function YearlyRecords({ owner, inEditor = false }: { owner: RecordOwner; inEditor?: boolean }) {
   const router = useRouter();
   const { record: pathname, photos } = useTabPaths();
   const { anniversaries } = useAnniversaries();
@@ -38,7 +38,7 @@ export function YearlyRecords({ owner }: { owner: RecordOwner }) {
           />
         );
       })}
-      {owner.kind === 'anniversary' && records.some(({ photo }) => photo !== '') &&
+      {!inEditor && owner.kind === 'anniversary' && records.some(({ photo }) => photo !== '') &&
         <NavigationRow label={s.yearPhotos} onPress={() => router.push({ pathname: photos, params: { id: owner.id } })} />}
       {years.length > 0 && <LinkRow label={s.addRecord} onPress={() => router.push({ pathname, params })} />}
     </Group>

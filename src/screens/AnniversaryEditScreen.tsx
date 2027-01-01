@@ -28,6 +28,7 @@ import { useTheme } from '../ui/theme.ts';
 import { useDiscardGuard } from '../ui/useDiscardGuard.ts';
 import { useTabPaths } from '../ui/useTabPaths.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
+import { YearlyRecords } from '../ui/YearlyRecords.tsx';
 
 /** 背景の見本の高さ。形は画面に合わせる。 */
 const PREVIEW_HEIGHT = 240;
@@ -148,7 +149,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
           {draft.endDate && <DateRow label={s.endDate} value={draft.endDate} min={draft.date} onChange={(endDate) => change({ endDate })} />}
         </Group>
 
-        <Group title={s.person} footer={s.linkPersonNote}>
+        <Group title={s.linkedPeople}>
           {people.map(({ id: personId, person }) => {
             const name = person === 'loading' ? s.loading : person === 'missing' ? s.personUnavailable : personName(person, preferNickname, s);
             return (
@@ -172,7 +173,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
           {notifiesEvents(settings) && <SwitchRow label={s.notify} value={draft.notify} onChange={(notify) => change({ notify })} />}
         </Group>
 
-        <Group title={s.displayFormat} footer={s.includeStartNote}>
+        <Group title={s.displayFormat}>
           <SwitchRow
             label={s.includeStart} value={draft.countStartMode === 'oneBased'}
             onChange={(on) => change({ countStartMode: on ? 'oneBased' : 'zeroBased' })}
@@ -198,7 +199,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
           {photo !== undefined && <LinkRow destructive label={s.removePhoto} onPress={() => change({ photo: '', photoFraming: null })} />}
         </Group>
 
-        <Group title={s.targets} footer={s.targetsNote}>
+        <Group title={s.targets}>
           <SwitchRow label={s.yearly} value={draft.yearly} onChange={(yearly) => change({ yearly })} />
           <SwitchRow label={s.monthly} value={draft.monthly} onChange={(monthly) => change({ monthly })} />
           <InputRow
@@ -221,6 +222,7 @@ function Editor({ id, initial, today }: { id: string | undefined; initial: Draft
           <InputRow name={s.note} multiline value={draft.note} onChangeText={(note) => change({ note })} />
         </Group>
 
+        {id !== undefined && <YearlyRecords inEditor owner={{ kind: 'anniversary', id }} />}
         {id !== undefined && <Group><LinkRow destructive label={s.deleteAnniversary} onPress={() => onDelete(id)} /></Group>}
       </ScrollView>
       {adjusting && adjustingUri !== undefined && (

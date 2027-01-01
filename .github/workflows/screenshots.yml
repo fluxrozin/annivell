@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   screenshots:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 75
     env:
       TZ: Asia/Tokyo
@@ -26,6 +26,8 @@ jobs:
       MAESTRO_CLI_NO_ANALYTICS: 1
     steps:
       - uses: actions/checkout@v7
+      - id: xcode
+        run: bash scripts/select-xcode.sh
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -35,7 +37,7 @@ jobs:
         id: app
         with:
           path: Hitokoyomi.app
-          key: simulator-app-1-${{ hashFiles('package-lock.json', 'app.json', 'tsconfig.json', 'src/**', 'modules/**', 'assets/**', 'locales/**', 'targets/**', 'plugins/**') }}
+          key: simulator-app-${{ steps.xcode.outputs.build }}-${{ hashFiles('package-lock.json', 'app.json', 'tsconfig.json', 'src/**', 'modules/**', 'assets/**', 'locales/**', 'targets/**', 'plugins/**') }}
       - name: Build for the simulator
         if: steps.app.outputs.cache-hit != 'true'
         run: |

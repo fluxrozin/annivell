@@ -44,6 +44,12 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 
 `ios/` は毎回生成するため、リポジトリに含めない。ネイティブ設定は `app.json` で変更する。
 
+### Xcode と iOS SDK
+
+- 配布と撮影は GitHub Actions の [xcode-27](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) で行う。`scripts/select-xcode.sh` で Xcode 27.2 と iOS 27.2 SDK を指定する。更新時はランナーに同じ版のシミュレータがあることも確認する。撮影用のキャッシュは Xcode のビルドごとに分ける。
+- 対応する最低 OS は本体が iOS 16.4、ウィジェットが iOS 17.0。署名済み IPA で両方の SDK と最低 OS を検査する。送信をオフにした署名検査と、シミュレータでの撮影を行ってから配布に使う。
+- iOS 27 SDK が要求する [UIScene での起動](https://developer.apple.com/documentation/technotes/tn3187-migrating-to-the-uikit-scene-based-life-cycle)は、本体では [Expo SDK 58 の prebuild](https://expo.dev/blog/how-to-upgrade-to-sdk-58) が生成する。撮影用の連絡先を用意する補助アプリには独自の SceneDelegate を置く。
+
 ## 開発（WSL2）
 
 ```bash

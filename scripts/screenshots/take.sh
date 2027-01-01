@@ -12,7 +12,9 @@ app_id=com.hitokoyomi.app
 demo_id=com.hitokoyomi.democontacts
 
 echo '== シミュレータを用意'
-device=$(xcrun simctl create Screenshots "${DEVICE:-iPhone 17}")
+sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+runtime="com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}"
+device=$(xcrun simctl create Screenshots "${DEVICE:-iPhone 17}" "$runtime")
 trap 'xcrun simctl delete "$device" || true' EXIT
 xcrun simctl bootstatus "$device" -b
 xcrun simctl spawn "$device" defaults write -g AppleLanguages -array ja

@@ -20,10 +20,12 @@ jobs:
 
   sign:
     needs: check
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+      - run: bash scripts/select-xcode.sh
+      - run: xcrun --find altool
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -164,7 +166,13 @@ jobs:
           VERSION=$(node -p "require('./app.json').expo.version")
           for bundle in "$APP" "$APP/PlugIns/HitokoyomiWidget.appex"; do
             ID=com.hitokoyomi.app
-            if [[ "$bundle" == *.appex ]]; then ID="$ID.widget"; fi
+            MIN_OS=16.4
+            if [[ "$bundle" == *.appex ]]; then ID="$ID.widget"; MIN_OS=17.0; fi
+            SDK=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$bundle/Info.plist")
+            OS=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$bundle/Info.plist")
+            echo "$ID uses $SDK (minimum iOS $OS)"
+            [ "$SDK" = "iphoneos$IOS_SDK" ] && [ "$OS" = "$MIN_OS" ] \
+              || { echo "::error::Unexpected SDK or deployment target for $ID"; exit 1; }
             [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$bundle/Info.plist")" = "$ID" ] \
               || { echo "::error::Wrong bundle ID for $ID"; exit 1; }
             [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Info.plist")" = "$VERSION" ] \
@@ -193,7 +201,7 @@ jobs:
           mkdir -p "$KEYS"
           trap 'rm -f "$KEYS/AuthKey_$ASC_KEY_ID.p8"' EXIT
           (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$KEYS/AuthKey_$ASC_KEY_ID.p8")
-          # Xcode 26 の altool は、失敗しても終了コードが 0 のことがある。成功の文言が出たかで見分ける。
+          # 終了コードに加えて altool が成功を報告したことも確かめる。
           STATUS=0
           xcrun altool --upload-app -t ios -f "$RUNNER_TEMP/Hitokoyomi.ipa" \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > upload.log 2>&1 || STATUS=$?

@@ -91,7 +91,6 @@ export function SettingsScreen() {
         </Group>
 
         <Group title={s.birthdays}>
-          <SwitchRow label={s.showPhotos} value={settings.showContactPhotos} onChange={(showContactPhotos) => update({ showContactPhotos })} />
           <SwitchRow label={s.preferNickname} value={settings.preferNickname} onChange={(preferNickname) => update({ preferNickname })} />
           <SwitchRow label={s.showContactLists} value={settings.showContactLists} onChange={(showContactLists) => update({ showContactLists })} />
           <NavigationRow label={s.contactCheck} onPress={() => router.push('/settings/check')} />
@@ -105,16 +104,19 @@ export function SettingsScreen() {
             <NavigationRow label={s.missingPeople} value={s.peopleCount(missing.length)} onPress={() => router.push('/settings/missing')} />}
         </Group>
 
-        <Group title={s.leapDay}>
-          <ChoiceRow label={s.leapDayFeb28} selected={settings.leapDayPolicy === 'feb28'} onPress={() => update({ leapDayPolicy: 'feb28' })} />
-          <ChoiceRow label={s.leapDayMar1} selected={settings.leapDayPolicy === 'mar1'} onPress={() => update({ leapDayPolicy: 'mar1' })} />
-        </Group>
-
         {i18n.japaneseCustoms && (
           <Group title={s.anniversaries} footer={s.memorialServicesNote}>
             <SwitchRow label={s.showMemorialServices} value={settings.showMemorialServices} onChange={(showMemorialServices) => update({ showMemorialServices })} />
           </Group>
         )}
+
+        <Group title={s.birthdaysAndAnniversaries}>
+          <SwitchRow label={s.showPhotos} value={settings.showContactPhotos} onChange={(showContactPhotos) => update({ showContactPhotos })} />
+          <NavigationRow
+            label={s.leapDay} value={settings.leapDayPolicy === 'feb28' ? s.leapDayFeb28 : s.leapDayMar1}
+            onPress={() => router.push('/settings/leap-day')}
+          />
+        </Group>
 
         <Group title={s.contactsAccess} footer={contacts.status === 'ready' && contacts.limited ? s.limitedNote : undefined}>
           <ValueRow label={s.accessStatus} value={accessText(contacts, s)} />

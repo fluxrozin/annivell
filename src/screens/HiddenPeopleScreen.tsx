@@ -24,7 +24,7 @@ export function HiddenPeopleScreen() {
   const { s } = i18n;
   const theme = useTheme();
   const { avatar } = useTextScale();
-  const { setPersonHidden } = useMarkedPeople();
+  const { setMark } = useMarkedPeople();
   const { hidden } = useListedPeople();
   const sorted = useMemo(() => [...hidden].sort(compareByName), [hidden]);
 
@@ -49,7 +49,7 @@ export function HiddenPeopleScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={s.unhidePerson(personName(person, settings.preferNickname, s))}
-                  onPress={() => setPersonHidden(person.id, false)}
+                  onPress={() => setMark('hidden', person.id, false)}
                   style={({ pressed }) => [styles.remove, pressed && { backgroundColor: theme.separator }]}
                 >
                   <Text maxFontSizeMultiplier={1.5} style={[styles.cross, { color: theme.secondary }]}>✕</Text>

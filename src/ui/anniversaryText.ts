@@ -1,5 +1,5 @@
-import { countOf, lastDay, type Anniversary, type Count } from '../domain/anniversaries/index.ts';
-import { compareDates, diffDays, type CivilDate, type LeapDayPolicy, type Occurrence, type SpanUnits } from '../domain/date/index.ts';
+import { CONVERSIONS, countOf, lastDay, type Anniversary, type Conversion, type Count } from '../domain/anniversaries/index.ts';
+import { compareDates, diffDays, type CivilDate, type LeapDayPolicy, type Occurrence } from '../domain/date/index.ts';
 import type { I18n } from '../i18n/i18n.ts';
 import type { Strings } from '../i18n/strings.ts';
 import { daysUntilText } from './format.ts';
@@ -53,15 +53,6 @@ export function splitNumbers(count: string): readonly Readonly<{ text: string; i
     return { text: before + text + after, isNumber };
   });
 }
-
-const NO_UNITS: SpanUnits = { years: false, months: false, weeks: false };
-const CONVERSIONS = {
-  days: NO_UNITS,
-  weeksDays: { ...NO_UNITS, weeks: true },
-  monthsDays: { ...NO_UNITS, months: true },
-  yearsMonthsDays: { ...NO_UNITS, years: true, months: true },
-} as const satisfies Record<string, SpanUnits>;
-export type Conversion = keyof typeof CONVERSIONS;
 
 /** 大きく出した日数を、ほかの単位でも示す。大きい表示や日数と同じ表記になるものは省く。 */
 export function conversions(

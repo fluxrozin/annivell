@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { Alert } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
@@ -12,10 +12,9 @@ import { BirthRow } from '../ui/BirthRow.tsx';
 import { dismissCount } from '../ui/dismissCount.ts';
 import { personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { Group, InputRow, LinkRow } from '../ui/Rows.tsx';
-import { useTheme } from '../ui/theme.ts';
 import { useDiscardGuard } from '../ui/useDiscardGuard.ts';
-import { useTextScale } from '../ui/useTextScale.ts';
 import { YearlyRecords } from '../ui/YearlyRecords.tsx';
 
 /** 欧文の並びでは、名を先に入力する。 */
@@ -46,8 +45,6 @@ function Editor({ id, initial }: { id: string | undefined; initial: PersonDraft 
   const { settings: { preferNickname }, i18n } = useSettings();
   const { s } = i18n;
   const names = i18n.japaneseCustoms ? NAME_FIELDS : GIVEN_NAME_FIRST;
-  const theme = useTheme();
-  const { space } = useTextScale();
   const [draft, setDraft] = useState(initial);
   const change = (part: Partial<PersonDraft>) => setDraft((current) => ({ ...current, ...part }));
   const leave = useDiscardGuard((Object.keys(initial) as (keyof PersonDraft)[]).some((key) => draft[key] !== initial[key]));
@@ -76,14 +73,7 @@ function Editor({ id, initial }: { id: string | undefined; initial: PersonDraft 
 
   return (
     <>
-      <ScrollView
-        automaticallyAdjustKeyboardInsets
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardDismissMode="interactive"
-        keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.content, { gap: space(28) }]}
-      >
+      <PageScroll form gap={28}>
         <Group footer={s.nameNote}>
           {names.map((field) => (
             <InputRow
@@ -97,7 +87,7 @@ function Editor({ id, initial }: { id: string | undefined; initial: PersonDraft 
         </Group>
         {id !== undefined && <YearlyRecords inEditor owner={{ kind: 'person', id }} />}
         {id !== undefined && <Group><LinkRow destructive label={s.deletePerson} onPress={() => onDelete(id)} /></Group>}
-      </ScrollView>
+      </PageScroll>
       <Stack.Screen options={{ title: id === undefined ? s.addPerson : s.editPerson }} />
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button onPress={() => router.back()}>{s.cancel}</Stack.Toolbar.Button>
@@ -108,5 +98,3 @@ function Editor({ id, initial }: { id: string | undefined; initial: PersonDraft 
     </>
   );
 }
-
-const styles = StyleSheet.create({ content: { padding: 16 } });

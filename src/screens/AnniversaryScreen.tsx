@@ -1,5 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useSelectedAnniversary } from '../anniversaries/useSelectedAnniversary.ts';
@@ -15,6 +15,7 @@ import { AnniversaryMissing } from '../ui/AnniversaryMissing.tsx';
 import { captionOf, conversions, labeledHeadline, occurrenceText } from '../ui/anniversaryText.ts';
 import { CountText } from '../ui/CountText.tsx';
 import { daysUntilText, joinNames, personName } from '../ui/format.ts';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { PhotoAnniversary } from '../ui/PhotoAnniversary.tsx';
 import { Group, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { ThatDay } from '../ui/ThatDay.tsx';
@@ -71,11 +72,7 @@ export function AnniversaryDetailsScreen() {
 
   return (
     <>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.content, { gap: space(24) }]}
-      >
+      <PageScroll gap={24}>
         <View style={[styles.header, { gap: space(8) }]}>
           <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{event.title}</Text>
           <CountText text={labeledHeadline(event, today, leapDayPolicy, s)} color={theme.accent} size={40} unitSize={26} />
@@ -132,7 +129,7 @@ export function AnniversaryDetailsScreen() {
         )}
 
         <YearlyRecords owner={{ kind: 'anniversary', id: event.id }} />
-      </ScrollView>
+      </PageScroll>
       <Stack.Screen options={{ title: '' }} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
@@ -149,7 +146,6 @@ export function AnniversaryDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16 },
   header: { alignItems: 'center' },
   title: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
   note: { fontSize: 17, lineHeight: 26, paddingHorizontal: 16 },

@@ -1,30 +1,20 @@
 import { Stack, useRouter } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
 
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { Group, NavigationRow } from '../ui/Rows.tsx';
-import { useTheme } from '../ui/theme.ts';
-import { useTextScale } from '../ui/useTextScale.ts';
 
 /** 日付や人の組み合わせから、年齢や節目を見つける画面の入口。 */
 export function DiscoverScreen() {
   const router = useRouter();
   const { s } = useSettings().i18n;
-  const theme = useTheme();
-  const { space } = useTextScale();
   return (
     <>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.content, { gap: space(20) }]}
-      >
+      <PageScroll gap={20}>
         <Group footer={s.discoverDayNote}><NavigationRow label={s.discoverDay} onPress={() => router.push('/birthdates/discover/day')} /></Group>
         <Group><NavigationRow label={s.pair} onPress={() => router.push('/birthdates/discover/pair')} /></Group>
-      </ScrollView>
+      </PageScroll>
       <Stack.Screen options={{ title: s.discover }} />
     </>
   );
 }
-
-const styles = StyleSheet.create({ content: { padding: 16 } });

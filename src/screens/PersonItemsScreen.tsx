@@ -1,21 +1,16 @@
 import { Stack } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { Group, SwitchRow } from '../ui/Rows.tsx';
-import { useTheme } from '../ui/theme.ts';
 
 /** 人物の画面に出す項目を選ぶ。 */
 export function PersonItemsScreen() {
-  const theme = useTheme();
   const { settings, update, i18n } = useSettings();
   const { s } = i18n;
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={styles.content}
-    >
+    <PageScroll contentStyle={styles.content}>
       <Stack.Screen options={{ title: s.personItems }} />
       <Group>
         {i18n.japaneseYearMonth &&
@@ -38,7 +33,7 @@ export function PersonItemsScreen() {
       <Group>
         <SwitchRow label={s.phoneAndEmail} value={settings.showContactMethods} onChange={(showContactMethods) => update({ showContactMethods })} />
       </Group>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

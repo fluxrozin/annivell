@@ -101,3 +101,17 @@ export function addMonths(date: CivilDate, months: number, policy: LeapDayPolicy
   if (months % 12 === 0) return dateInYear(year, month, date.day, policy);
   return civilDate(year, month, Math.min(date.day, daysInMonth(year, month)));
 }
+
+/** 「2026-12-31」。保存とバックアップで使う形なので、変えない。 */
+export function formatDate({ year, month, day }: CivilDate): string {
+  const pad = (value: number, length: number) => String(value).padStart(length, '0');
+  return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
+}
+
+/** formatDate の形でなければ、または実在しない日付なら undefined。 */
+export function parseDate(text: unknown): CivilDate | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text));
+  if (!match) return undefined;
+  const date = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  return isValidCivilDate(date) ? date : undefined;
+}

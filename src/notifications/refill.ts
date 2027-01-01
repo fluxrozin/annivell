@@ -25,7 +25,7 @@ const INTERVAL_MINUTES = 12 * 60;
 async function refill(): Promise<void> {
   const settings = readSettings();
   const i18n = createI18n(getLocales().map((l) => l.languageTag));
-  const [hidden, mutedPeople] = [readStoredPeople('hiddenPeople'), readStoredPeople('mutedPeople')];
+  const [hidden, mutedPeople] = [readStoredPeople('hidden'), readStoredPeople('muted')];
   const { events, people: local } = openRepository().load();
   const contacts = await loadContacts();
   const people = [...(contacts.status === 'ready' ? contacts.people : []), ...local.map(toPerson)].filter((p) => !hidden.has(p.id));

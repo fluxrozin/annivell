@@ -1,23 +1,18 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import { PageScroll } from './PageScroll.tsx';
 import { useTheme } from './theme.ts';
-import { useTextScale } from './useTextScale.ts';
 
 /** 一覧の代わりに出す説明。文字サイズを大きくしても読めるようスクロールできる。 */
 export function Message({ title, body, children }: { title: string; body?: string; children?: ReactNode }) {
   const theme = useTheme();
-  const { space } = useTextScale();
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[styles.content, { gap: space(16) }]}
-    >
+    <PageScroll gap={16} contentStyle={styles.content}>
       <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{title}</Text>
       {body !== undefined && <Text style={[styles.body, { color: theme.secondary }]}>{body}</Text>}
       {children}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

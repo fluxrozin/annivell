@@ -1,8 +1,9 @@
 import Constants from 'expo-constants';
 import { Stack } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { Group, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTextScale } from '../ui/useTextScale.ts';
@@ -14,11 +15,7 @@ export function AboutScreen() {
   const { s } = useSettings().i18n;
   return (
     <>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.content, { gap: space(28) }]}
-      >
+      <PageScroll gap={28}>
         <Group title={s.appName}><ValueRow label={s.version} value={Constants.expoConfig?.version ?? '-'} /></Group>
         <Group title={s.privacy}>
           {s.privacyItems.map(([title, body]) => (
@@ -28,14 +25,13 @@ export function AboutScreen() {
             </View>
           ))}
         </Group>
-      </ScrollView>
+      </PageScroll>
       <Stack.Screen options={{ title: s.about }} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16 },
   item: { paddingHorizontal: 16 },
   title: { fontSize: 17, fontWeight: '600' },
   body: { fontSize: 15, lineHeight: 22 },

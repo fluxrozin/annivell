@@ -27,7 +27,7 @@ export function BirthdaysScreen() {
   const { s } = i18n;
   const { birthdayRange: range, birthdayOrder: order, leapDayPolicy } = settings;
   const [query, setQuery] = useState('');
-  const { favoritePeople } = useMarkedPeople();
+  const { favorite: favoritePeople } = useMarkedPeople().marks;
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { listed } = useListedPeople();
   const { inList, tabs } = useListTabs(listed);

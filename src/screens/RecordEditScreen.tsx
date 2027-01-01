@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { photoUri } from '../anniversaries/photos.ts';
@@ -11,12 +11,11 @@ import { compareDates, dateInYear, type CivilDate } from '../domain/date/index.t
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { DateRow } from '../ui/DateRow.tsx';
 import { FramedPhoto } from '../ui/FramedPhoto.tsx';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { PhotoAdjuster } from '../ui/PhotoAdjuster.tsx';
 import { Group, InputRow, LinkRow, SwitchRow } from '../ui/Rows.tsx';
-import { useTheme } from '../ui/theme.ts';
 import { useDiscardGuard } from '../ui/useDiscardGuard.ts';
 import { useRecordYears } from '../ui/useRecordYears.ts';
-import { useTextScale } from '../ui/useTextScale.ts';
 import { YearRow } from '../ui/YearRow.tsx';
 
 const PREVIEW_HEIGHT = 320;
@@ -32,8 +31,6 @@ export function RecordEditScreen() {
   const { anniversaries, saveRecord, removeRecord } = useAnniversaries();
   const { today } = useContacts();
   const { settings: { leapDayPolicy }, i18n: { s } } = useSettings();
-  const theme = useTheme();
-  const { space } = useTextScale();
   const window = useWindowDimensions();
 
   const records = recordsOf(anniversaries.status === 'ready' ? anniversaries.records : NO_RECORDS, owner);
@@ -94,14 +91,7 @@ export function RecordEditScreen() {
 
   return (
     <>
-      <ScrollView
-        automaticallyAdjustKeyboardInsets
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardDismissMode="interactive"
-        keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.content, { gap: space(28) }]}
-      >
+      <PageScroll form gap={28}>
         <Group footer={taken ? s.recordYearTaken : undefined}>
           <YearRow
             label={s.recordYear} value={year} years={years} labelOf={yearLabel} initiallyOpen={previousYear === undefined}
@@ -131,7 +121,7 @@ export function RecordEditScreen() {
           </Group>
         )}
         {previousYear !== undefined && <Group><LinkRow destructive label={s.deleteRecord} onPress={() => onDelete(previousYear)} /></Group>}
-      </ScrollView>
+      </PageScroll>
       {adjusting && adjustingUri !== undefined && (
         <PhotoAdjuster
           uri={adjustingUri}
@@ -156,4 +146,4 @@ export function RecordEditScreen() {
   );
 }
 
-const styles = StyleSheet.create({ content: { padding: 16 }, preview: { alignItems: 'center', paddingVertical: 12 } });
+const styles = StyleSheet.create({ preview: { alignItems: 'center', paddingVertical: 12 } });

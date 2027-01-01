@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
+import { ACCENTS } from '../domain/accent.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
-import { ACCENTS, themeOf } from './palette.ts';
+import { themeOf } from './palette.ts';
 
 /** アプリのテーマカラーを、丸い見本から選ぶ。見本は、今の外観で実際に使う色で出す。 */
 export function AccentPicker() {

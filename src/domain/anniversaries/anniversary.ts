@@ -97,3 +97,13 @@ export function countOf(
   if (!(units.years || units.months || units.weeks) || compareDates(date, today) > 0) return dayCount(date, today, countStartMode);
   return { kind: 'span', ...splitSpan(date, today, units, policy) };
 }
+
+const NO_UNITS: SpanUnits = { years: false, months: false, weeks: false };
+/** 大きく出した日数を、ほかの単位でも示すときの分け方 */
+export const CONVERSIONS = {
+  days: NO_UNITS,
+  weeksDays: { ...NO_UNITS, weeks: true },
+  monthsDays: { ...NO_UNITS, months: true },
+  yearsMonthsDays: { ...NO_UNITS, years: true, months: true },
+} as const satisfies Record<string, SpanUnits>;
+export type Conversion = keyof typeof CONVERSIONS;

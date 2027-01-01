@@ -9,7 +9,6 @@ import { AppState } from 'react-native';
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useListedPeople, useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
-import { useStoredPeople, type MarkPeople } from '../contacts/storedPeople.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import type { PlannedNotification } from './content.ts';
 import { syncNotifications } from './device.ts';
@@ -34,10 +33,6 @@ type Value = Readonly<{
   /** 端末の予約を planned に合わせられなかった。前の予約が残っていることがある */
   failed: boolean;
   retry: () => void;
-  mutedPeople: ReadonlySet<string>;
-  setPersonMuted: MarkPeople;
-  /** バックアップの内容に入れ替える。保存できなければ例外を投げる */
-  replaceMutedPeople: (ids: readonly string[]) => void;
 }>;
 
 const NotificationsContext = createContext<Value | undefined>(undefined);
@@ -46,11 +41,11 @@ const NotificationsContext = createContext<Value | undefined>(undefined);
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { contacts, today } = useContacts();
   const { listed } = useListedPeople();
-  const { hiddenUnread } = useMarkedPeople();
+  const { marks: { muted: mutedPeople }, unreadMarks } = useMarkedPeople();
+  const unreadPeople = unreadMarks.hidden || unreadMarks.muted;
   const { anniversaries } = useAnniversaries();
   const { settings, unread: settingsUnread, i18n } = useSettings();
   const [permission, setPermission] = useState<Permission>('unknown');
-  const [mutedPeople, setPersonMuted, replaceMutedPeople, mutedUnread] = useStoredPeople('mutedPeople');
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
@@ -88,11 +83,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return plannedNotifications({
       settings, i18n, people: listed,
       // 非表示や通知オフの人を読めなければ、その人まで知らせないよう、連絡先を読めないときと同じに扱う。
-      contactsStatus: hiddenUnread || mutedUnread ? 'error' : contacts.status,
+      contactsStatus: unreadPeople ? 'error' : contacts.status,
       events: anniversaries.status === 'ready' ? anniversaries.events : undefined, mutedPeople, now: new Date(),
     });
     // today は、日付が変わったときに計算し直すために見る。
-  }, [permission, settings, settingsUnread, i18n, contacts, listed, anniversaries, mutedPeople, hiddenUnread, mutedUnread, today]);
+  }, [permission, settings, settingsUnread, i18n, contacts, listed, anniversaries, mutedPeople, unreadPeople, today]);
 
   useEffect(() => void requestBackgroundRefill(), []);
 
@@ -102,8 +97,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [planned, attempt]);
 
   const value = useMemo(
-    () => ({ permission, requestPermission, planned, failed, retry, mutedPeople, setPersonMuted, replaceMutedPeople }),
-    [permission, requestPermission, planned, failed, retry, mutedPeople, setPersonMuted, replaceMutedPeople],
+    () => ({ permission, requestPermission, planned, failed, retry }),
+    [permission, requestPermission, planned, failed, retry],
   );
   return <NotificationsContext value={value}>{children}</NotificationsContext>;
 }

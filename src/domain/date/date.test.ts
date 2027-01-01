@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addDays, addMonths, civilDate, compareDates, currentAge, dayCount, dayOfWeek, diffDays, fromEpochDay,
-  isValidBirthDate, localToday, monthsAndDays, nextBirthday, nextOccurrences, nextTarget, toEpochDay,
+  addDays, addMonths, civilDate, compareDates, currentAge, dayCount, dayOfWeek, diffDays, formatDate, fromEpochDay,
+  isValidBirthDate, localToday, monthsAndDays, nextBirthday, nextOccurrences, nextTarget, parseDate, toEpochDay,
   splitSpan, type SpanUnits,
   type CivilDate, type EventSchedule, type LeapDayPolicy, type MilestoneRule, type RecurrenceRule,
 } from './index.ts';
@@ -43,6 +43,12 @@ test('不正な日付と範囲外を拒否する', () => {
   }
   assert.throws(() => addDays(d('9999-12-31'), 1), RangeError);
   assert.throws(() => addDays(d('0001-01-01'), -1), RangeError);
+});
+
+test('保存する日付の文字は、読み戻せる。形の違うものと、ない日付は読まない', () => {
+  for (const date of [civilDate(2024, 2, 29), civilDate(1, 1, 1), civilDate(9999, 12, 31)]) assert.deepEqual(parseDate(formatDate(date)), date);
+  assert.equal(formatDate(civilDate(987, 6, 5)), '0987-06-05');
+  for (const text of ['2025-02-29', '2025-2-1', '2025/02/01', '', null, undefined]) assert.equal(parseDate(text), undefined, String(text));
 });
 
 test('暦日差は年末・閏日をまたいでも正しい', () => {

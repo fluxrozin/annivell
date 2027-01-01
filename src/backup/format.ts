@@ -1,7 +1,8 @@
-import { formatDate, isMilestoneRule, isRecurrenceRule, parseDate } from '../anniversaries/repository.ts';
 import { COUNT_START_MODES, normalizeTags, RECORD_KINDS, sameRecord, type Anniversary, type YearRecord } from '../domain/anniversaries/index.ts';
-import { compareDates, isValidBirthDate, type BirthDate, type CivilDate } from '../domain/date/index.ts';
-import { isLocalPerson, type LocalPerson } from '../domain/people/index.ts';
+import {
+  compareDates, formatDate, isMilestoneRule, isRecurrenceRule, isValidBirthDate, parseDate, type BirthDate, type CivilDate,
+} from '../domain/date/index.ts';
+import { forEachMark, isLocalPerson, type LocalPerson, type MarkedPeople } from '../domain/people/index.ts';
 import { parseBackground } from '../domain/photo/background.ts';
 import { parseFraming } from '../domain/photo/framing.ts';
 import { parseSettings, type Settings } from '../settings/settings.ts';
@@ -14,18 +15,6 @@ const APP = 'hitokoyomi';
 /** 改名する前の Annivell で作ったバックアップも読む。中身の形は同じで、名前だけが違う。 */
 export const OLD_DATA_FILE = 'annivell.json';
 const OLD_APP = 'annivell';
-
-export type MarkedPeople = Readonly<{
-  favorite: readonly string[];
-  hidden: readonly string[];
-  muted: readonly string[];
-  /** 成長の節目を出す人と、厄年を男性・女性の年齢で出す人。1.0 より前の版2のバックアップにはない */
-  growth: readonly string[];
-  unluckyMen: readonly string[];
-  unluckyWomen: readonly string[];
-  /** 自分。空文字なら選んでいない */
-  self: string;
-}>;
 
 export type Backup = Readonly<{
   createdAt: Date;
@@ -88,11 +77,8 @@ export function parseBackup(json: string): Backup {
   return {
     createdAt, selection: value['selection'] === true, anniversaries, localPeople, records,
     settings: parseSettings(JSON.stringify(value['settings'])),
-    people: {
-      favorite: strings(people['favorite']), hidden: strings(people['hidden']), muted: strings(people['muted']),
-      growth: strings(people['growth']), unluckyMen: strings(people['unluckyMen']), unluckyWomen: strings(people['unluckyWomen']),
-      self: typeof people['self'] === 'string' ? people['self'] : '',
-    },
+    // 前の版にない印は、だれにも付いていないものとして読む。
+    people: { ...forEachMark((kind) => strings(people[kind])), self: typeof people['self'] === 'string' ? people['self'] : '' },
   };
 }
 

@@ -2,7 +2,7 @@ import { File } from 'expo-file-system';
 import { printAsync, printToFileAsync } from 'expo-print';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { Alert } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { discardExports, moveToExports } from '../backup/files.ts';
@@ -16,23 +16,20 @@ import { useSettings } from '../settings/SettingsProvider.tsx';
 import { PAGE, timelineHtml, type PrintedRow } from '../share/timelineHtml.ts';
 import { personName } from '../ui/format.ts';
 import { Message } from '../ui/Message.tsx';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { Group, LinkRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { shareFile } from '../ui/shareFile.ts';
-import { useTheme } from '../ui/theme.ts';
 import { timelineTitle } from '../ui/timelineText.ts';
-import { useTextScale } from '../ui/useTextScale.ts';
 
 /** 1人の年表を、印刷するか、PDF にして共有する。用紙は印刷の画面で選ぶ。 */
 export function PrintTimelineScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { today } = useContacts();
   const { everyone } = usePeople();
-  const { growthPeople } = useMarkedPeople();
+  const { growth: growthPeople } = useMarkedPeople().marks;
   const { anniversaries } = useAnniversaries();
   const { settings: { leapDayPolicy: policy, showLongevity, preferNickname }, i18n } = useSettings();
   const { s, japaneseCustoms } = i18n;
-  const theme = useTheme();
-  const { space } = useTextScale();
   const [withName, setWithName] = useState(true);
   const [withAge, setWithAge] = useState(true);
   const [withFuture, setWithFuture] = useState(true);
@@ -92,11 +89,7 @@ export function PrintTimelineScreen() {
 
   return (
     <>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.content, { gap: space(24) }]}
-      >
+      <PageScroll gap={24}>
         <Group title={s.printContents}>
           <SwitchRow label={s.personNames} value={withName} onChange={setWithName} />
           {person.birth?.year !== undefined && <SwitchRow label={s.age} value={withAge} onChange={setWithAge} />}
@@ -110,10 +103,8 @@ export function PrintTimelineScreen() {
             {!busy && <LinkRow label={s.sharePdf} onPress={() => void onShare()} />}
           </Group>
         )}
-      </ScrollView>
+      </PageScroll>
       <Stack.Screen options={{ title: s.printTimeline }} />
     </>
   );
 }
-
-const styles = StyleSheet.create({ content: { padding: 16 } });

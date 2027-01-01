@@ -1,8 +1,8 @@
+import { ACCENTS, type Accent } from '../domain/accent.ts';
 import type { LeapDayPolicy } from '../domain/date/index.ts';
 import { LEAD_DAYS, type LeadDays } from '../domain/notifications/index.ts';
 import { YEAR_KINDS, type SortOrder, type YearKind } from '../domain/people/index.ts';
 import { DATE_RANGES, type DateRange } from '../domain/range.ts';
-import { ACCENTS, type Accent } from '../ui/palette.ts';
 
 export const APPEARANCES = ['system', 'light', 'dark'] as const;
 export type Appearance = (typeof APPEARANCES)[number];

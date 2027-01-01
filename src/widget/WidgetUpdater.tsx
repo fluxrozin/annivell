@@ -12,7 +12,7 @@ import { widgetContent } from './widgetData.ts';
 export function WidgetUpdater() {
   const { contacts, today } = useContacts();
   const { listed } = useListedPeople();
-  const { hiddenUnread } = useMarkedPeople();
+  const { hidden: hiddenUnread } = useMarkedPeople().unreadMarks;
   const { attempt } = useWidgetUpdateStatus();
   const { anniversaries } = useAnniversaries();
   const { settings, unread: settingsUnread, i18n } = useSettings();

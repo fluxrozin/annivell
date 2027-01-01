@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useSelectedAnniversary } from '../anniversaries/useSelectedAnniversary.ts';
 import type { Anniversary } from '../domain/anniversaries/index.ts';
@@ -10,6 +10,7 @@ import { useActionMenu } from '../ui/ActionMenu.tsx';
 import { ComparisonCard } from '../ui/ComparisonCard.tsx';
 import { FramedPhoto } from '../ui/FramedPhoto.tsx';
 import { Message } from '../ui/Message.tsx';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { Group, LinkRow, NavigationRow, Segments } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
 import { useTabPaths } from '../ui/useTabPaths.ts';
@@ -56,11 +57,7 @@ function YearPhotos({ event }: { event: Anniversary }) {
   const height = window.height * 0.55;
   const width = height * (window.width / window.height);
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[styles.content, { gap: space(20) }]}
-    >
+    <PageScroll gap={20} contentStyle={styles.content}>
       {photos.length > 1 && (
         <View style={styles.inset}>
           <Segments options={[['single', s.oneByOne], ['side', s.sideBySide]]} value={mode} onChange={setMode} />
@@ -98,12 +95,12 @@ function YearPhotos({ event }: { event: Anniversary }) {
           </View>
         </>
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingVertical: 16 },
+  content: { paddingHorizontal: 0 },
   inset: { paddingHorizontal: 16 },
   page: { alignItems: 'center', gap: 8 },
   year: { fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'center' },

@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
@@ -11,10 +11,10 @@ import { addMonths, compareDates, daysInMonth, type CivilDate } from '../domain/
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { CalendarRow } from '../ui/CalendarRow.tsx';
 import { MonthGrid } from '../ui/MonthGrid.tsx';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { Segments } from '../ui/Rows.tsx';
 import { SectionedList } from '../ui/SectionedList.tsx';
 import { useTheme } from '../ui/theme.ts';
-import { useTextScale } from '../ui/useTextScale.ts';
 
 const VIEWS = ['month', 'upcoming'] as const;
 type CalendarView = (typeof VIEWS)[number];
@@ -34,7 +34,6 @@ export function CalendarScreen() {
   const { settings: { leapDayPolicy }, i18n } = useSettings();
   const { s } = i18n;
   const theme = useTheme();
-  const { space } = useTextScale();
   /** 選んでいる日。まだ選んでいなければ今日 */
   const [chosen, setDay] = useState<CivilDate>();
   const day = chosen ?? today;
@@ -94,11 +93,7 @@ export function CalendarScreen() {
 
   return (
     <>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.content, { gap: space(16) }]}
-      >
+      <PageScroll gap={16}>
         {segments}
         {pager}
         <MonthGrid selected={day} today={today} items={monthItems} onSelect={setDay} />
@@ -107,7 +102,7 @@ export function CalendarScreen() {
           ? <View style={styles.items}>{dayItems.map((item) => <CalendarRow key={item.key} item={item} today={today} />)}</View>
           : <Text style={[styles.none, { color: theme.secondary }]}>{s.nothingThatDay}</Text>}
         {note !== undefined && <Text style={[styles.none, { color: theme.secondary }]}>{note}</Text>}
-      </ScrollView>
+      </PageScroll>
       {title}
     </>
   );
@@ -127,7 +122,6 @@ function PagerButton({ label, name, disabled, onPress }: { label: string; name: 
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingVertical: 12 },
-  content: { padding: 16 },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   current: { flex: 1, alignItems: 'center', minHeight: 44, justifyContent: 'center' },
   title: { fontSize: 20, fontWeight: '700', textAlign: 'center' },

@@ -128,3 +128,15 @@ export function nextTarget(
     occurrences: all.filter((o) => o.daysUntil === first.daysUntil),
   };
 }
+
+/** 保存した内容やバックアップから読んだ規則を確かめる。 */
+export function isMilestoneRule(value: unknown): value is MilestoneRule {
+  if (typeof value !== 'object' || value === null) return false;
+  const rule = value as Record<string, unknown>;
+  return typeof rule['ruleId'] === 'string' && (rule['kind'] === 'interval' || rule['kind'] === 'exact')
+    && Number.isSafeInteger(rule['value']) && Number(rule['value']) > 0 && typeof rule['enabled'] === 'boolean';
+}
+
+export function isRecurrenceRule(value: unknown): value is RecurrenceRule {
+  return isMilestoneRule(value) && ['month', 'year'].includes((value as Partial<RecurrenceRule>).unit ?? '');
+}

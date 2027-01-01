@@ -1,6 +1,6 @@
 import { Stack, useIsFocused, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet } from 'react-native';
+import { Alert, Linking } from 'react-native';
 
 import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { discardBackups } from '../backup/files.ts';
@@ -17,16 +17,13 @@ import { anyNotice, usesWidgets, type Appearance } from '../settings/settings.ts
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AccentPicker } from '../ui/AccentPicker.tsx';
 import { personName } from '../ui/format.ts';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { PersonPicker } from '../ui/PersonPicker.tsx';
 import { ChoiceRow, Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
-import { useTheme } from '../ui/theme.ts';
-import { useTextScale } from '../ui/useTextScale.ts';
 import { useWidgetUpdateStatus } from '../widget/updateStatus.ts';
 
 export function SettingsScreen() {
   const router = useRouter();
-  const theme = useTheme();
-  const { space } = useTextScale();
   const { settings, update, i18n } = useSettings();
   const { s } = i18n;
   const { contacts, requestAccess, today } = useContacts();
@@ -61,11 +58,7 @@ export function SettingsScreen() {
 
   return (
     <>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.content, { gap: space(28) }]}
-      >
+      <PageScroll gap={28}>
         {/* はじめはオフで、気づかないと使われないものを先に置く。 */}
         <Group>
           <NavigationRow
@@ -141,7 +134,7 @@ export function SettingsScreen() {
         </Group>
 
         <Group><NavigationRow label={s.about} onPress={() => router.push('/settings/about')} /></Group>
-      </ScrollView>
+      </PageScroll>
       {choosingSelf && (
         <PersonPicker
           title={s.chooseSelf}
@@ -166,5 +159,3 @@ function accessText(contacts: ContactsState, s: Strings): string {
     case 'error': return s.errorTitle;
   }
 }
-
-const styles = StyleSheet.create({ content: { padding: 16 } });

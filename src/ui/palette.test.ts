@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { ACCENTS } from '../domain/accent.ts';
 import { BACKGROUNDS, TEXT_SHADE } from '../domain/photo/background.ts';
-import { ACCENTS, themeOf } from './palette.ts';
+import { themeOf } from './palette.ts';
 
 /** WCAG の明るさの比 */
 function contrast(a: string, b: string): number {

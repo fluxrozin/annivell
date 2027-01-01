@@ -1,14 +1,14 @@
 import { Stack, useNavigation, useRouter } from 'expo-router';
 import { useRef, useState, type ReactNode, type Ref } from 'react';
-import { Alert, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
+import { Alert, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef, releaseCapture } from 'react-native-view-shot';
 
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { PageScroll } from './PageScroll.tsx';
 import { Segments } from './Rows.tsx';
 import { shareFile } from './shareFile.ts';
 import { useTheme } from './theme.ts';
-import { useTextScale } from './useTextScale.ts';
 
 export type ImageShape = 'square' | 'screen';
 /** 書き出す画像に渡すもの。中の写真をすべて読み終えたら onReady を呼ぶ */
@@ -24,7 +24,6 @@ export function ImageShare({ initialShape, renderImage, children }: Readonly<{
   const navigation = useNavigation();
   const { s } = useSettings().i18n;
   const theme = useTheme();
-  const { space } = useTextScale();
   const window = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const [shape, setShape] = useState(initialShape);
@@ -61,11 +60,7 @@ export function ImageShare({ initialShape, renderImage, children }: Readonly<{
           {renderImage({ width, height, ref: card, onReady: () => void onReady(), onError: onFailed })}
         </View>
       )}
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.content, { gap: space(24), paddingBottom: bottom + 16 }]}
-      >
+      <PageScroll gap={24} contentStyle={{ paddingBottom: bottom + 16 }}>
         <View style={[styles.preview, { height: previewHeight }]}>
           <View accessible accessibilityRole="image" accessibilityLabel={s.sharePreview} style={{ width: width * fit, height: height * fit }}>
             <View style={{ width, height, transformOrigin: 'top left', transform: [{ scale: fit }] }}>{renderImage({ width, height })}</View>
@@ -73,7 +68,7 @@ export function ImageShare({ initialShape, renderImage, children }: Readonly<{
         </View>
         <Segments options={[['square', s.squareShape], ['screen', s.screenShape]]} value={shape} onChange={setShape} />
         {children}
-      </ScrollView>
+      </PageScroll>
       <Stack.Screen options={{ title: s.sharePreview }} />
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button onPress={() => router.back()}>{s.close}</Stack.Toolbar.Button>
@@ -88,6 +83,5 @@ export function ImageShare({ initialShape, renderImage, children }: Readonly<{
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   behind: { position: 'absolute', top: 0, left: 0 },
-  content: { padding: 16 },
   preview: { alignItems: 'center', justifyContent: 'center' },
 });

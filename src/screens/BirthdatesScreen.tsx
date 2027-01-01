@@ -29,7 +29,7 @@ export function BirthdatesScreen() {
   const yearKind = i18n.japaneseCustoms ? settings.birthdateYearKind : 'calendar';
   const [query, setQuery] = useState('');
   const [selectedDecade, setDecade] = useState<number>();
-  const { favoritePeople } = useMarkedPeople();
+  const { favorite: favoritePeople } = useMarkedPeople().marks;
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { listed } = useListedPeople();
   const { inList, tabs } = useListTabs(listed);

@@ -3,7 +3,6 @@ import { useCallback } from 'react';
 
 import { useMarkedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import type { Person } from '../domain/people/index.ts';
-import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { notifiesPeople } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { useActionMenu } from './ActionMenu.tsx';
@@ -19,18 +18,17 @@ export function usePersonMenu(): (person: Person) => void {
   const { settings, i18n: { s } } = useSettings();
   const { preferNickname } = settings;
   const notifies = notifiesPeople(settings);
-  const { favoritePeople, setPersonFavorite } = useMarkedPeople();
+  const { marks, setMark } = useMarkedPeople();
   const hide = useHidePeople();
-  const { mutedPeople, setPersonMuted } = useNotifications();
   return useCallback((person) => {
     const { id } = person;
-    const favorite = favoritePeople.has(id);
-    const muted = mutedPeople.has(id);
+    const favorite = marks.favorite.has(id);
+    const muted = marks.muted.has(id);
     showMenu(personName(person, preferNickname, s), [
-      { label: favorite ? s.removeFavorite : s.addFavorite, onSelect: () => setPersonFavorite(id, !favorite) },
+      { label: favorite ? s.removeFavorite : s.addFavorite, onSelect: () => setMark('favorite', id, !favorite) },
       { label: s.add, onSelect: () => router.push({ pathname: edit, params: { personId: id } }) },
-      ...(notifies ? [{ label: muted ? s.turnOnNotice : s.turnOffNotice, onSelect: () => setPersonMuted(id, !muted) }] : []),
+      ...(notifies ? [{ label: muted ? s.turnOnNotice : s.turnOffNotice, onSelect: () => setMark('muted', id, !muted) }] : []),
       { label: s.hideFromLists, onSelect: () => hide(id) },
     ]);
-  }, [router, showMenu, edit, preferNickname, notifies, s, favoritePeople, setPersonFavorite, hide, mutedPeople, setPersonMuted]);
+  }, [router, showMenu, edit, preferNickname, notifies, s, marks, setMark, hide]);
 }

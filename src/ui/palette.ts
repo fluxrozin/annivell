@@ -1,6 +1,4 @@
-export const ACCENTS = ['green', 'blue', 'indigo', 'purple', 'pink'] as const;
-/** アプリのテーマカラー */
-export type Accent = (typeof ACCENTS)[number];
+import type { Accent } from '../domain/accent.ts';
 
 const light = {
   background: '#f3f5f4', card: '#ffffff', text: '#14201d', secondary: '#55635f', placeholder: '#6a7672', disabled: '#98a3a0', separator: '#d9dfdd',

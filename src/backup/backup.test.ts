@@ -5,7 +5,6 @@ import { rulesFrom, type Anniversary } from '../domain/anniversaries/index.ts';
 import { civilDate } from '../domain/date/index.ts';
 import { parseSettings } from '../settings/settings.ts';
 import { BackupError, formatBackup, parseBackup, type Backup } from './format.ts';
-import { marksOf } from './marks.ts';
 import { crc32, readEntry, readZip, startsAsZip, writeZip, type ZipReader } from './zip.ts';
 
 const text = (value: string) => new TextEncoder().encode(value);
@@ -128,9 +127,4 @@ test('改名する前の Annivell で作ったバックアップも読める', (
   const saved = JSON.parse(formatBackup(backup)) as Record<string, unknown>;
   assert.equal(saved['app'], 'hitokoyomi');
   assert.deepEqual(parseBackup(JSON.stringify({ ...saved, app: 'annivell' })), backup);
-});
-
-test('足す人の印だけを選び、「自分」は含めない', () => {
-  const people = { self: 'a', favorite: ['a', 'x'], hidden: ['x', 'b'], muted: ['a'], growth: [], unluckyMen: ['b'], unluckyWomen: ['x'] };
-  assert.deepEqual(marksOf(people, ['a', 'b']), { favorite: ['a'], hidden: ['b'], muted: ['a'], growth: [], unluckyMen: ['b'], unluckyWomen: [] });
 });

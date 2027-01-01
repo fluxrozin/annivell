@@ -1,8 +1,8 @@
 import type { BackupProblem } from '../backup/format.ts';
+import type { Accent } from '../domain/accent.ts';
+import type { Conversion } from '../domain/anniversaries/index.ts';
 import type { MoonPhase } from '../domain/date/index.ts';
-import type { Accent } from '../ui/palette.ts';
 import type { BackgroundName } from '../domain/photo/background.ts';
-import type { Conversion } from '../ui/anniversaryText.ts';
 import type { ZodiacSign } from '../domain/people/index.ts';
 import type { GrowthKind, UnluckyKind } from '../domain/insights/index.ts';
 import type { DateRange } from '../domain/range.ts';

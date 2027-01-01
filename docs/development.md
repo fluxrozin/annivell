@@ -29,7 +29,7 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 - `src/notifications/`：端末内の通知の予約。何をいつ知らせるかの計算は `src/domain/notifications/`
 - `src/contacts/`：連絡先の読み込みと変換。連絡先はアプリ内に保存しない。連絡先の人とアプリで追加した人は `PeopleProvider.tsx` で合わせ、画面と通知はそこから読む。電話とメールは、人物の画面を開いたときにその人の分だけを読む
 - `src/settings/`、`src/i18n/`：設定の保存、日英の文言と日付の書式
-- `src/app/`：画面の経路（Expo Router）。中身は `src/screens/`、共通部品は `src/ui/`
+- `src/app/`：画面の経路（Expo Router）。中身は `src/screens/`、共通部品は `src/ui/`。1つの画面だけで使う部品は、`src/screens/` の下のフォルダーに置く。画面全体のスクロール枠は `ui/PageScroll.tsx` を使う
 - `src/share/`：印刷用の年表と、カレンダー用のファイル
 - `modules/passphrase-cipher/`：バックアップの暗号化に使う、iOS 標準の暗号（Swift）
 - `src/widget/`：ウィジェットとショートカットに渡す内容の計算と、その書き込み

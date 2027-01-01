@@ -1,7 +1,7 @@
 import {
   COUNT_START_MODES, normalizeTags, RECORD_KINDS, type Anniversary, type AnniversaryContent, type RecordOwner, type YearRecord,
 } from '../domain/anniversaries/index.ts';
-import { isValidBirthDate, isValidCivilDate, type BirthDate, type CivilDate, type MilestoneRule, type RecurrenceRule } from '../domain/date/index.ts';
+import { formatDate, isMilestoneRule, isRecurrenceRule, isValidBirthDate, parseDate, type BirthDate } from '../domain/date/index.ts';
 import { LOCAL_PERSON_PREFIX, type LocalPerson, type LocalPersonContent } from '../domain/people/index.ts';
 import { parseBackground } from '../domain/photo/background.ts';
 import { parseFraming } from '../domain/photo/framing.ts';
@@ -280,18 +280,6 @@ function newId(db: Database): string {
   return String(db.all('SELECT lower(hex(randomblob(16))) AS id')[0]?.['id']);
 }
 
-export function formatDate({ year, month, day }: CivilDate): string {
-  const pad = (value: number, length: number) => String(value).padStart(length, '0');
-  return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
-}
-
-export function parseDate(text: unknown): CivilDate | undefined {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text));
-  if (!match) return undefined;
-  const date = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
-  return isValidCivilDate(date) ? date : undefined;
-}
-
 /** ない日付のまま渡すと、計算するすべての画面で例外になるので、ここで外す。 */
 function toLocalPerson(row: Record<string, unknown>): LocalPerson | undefined {
   const year = Number(row['birth_year']);
@@ -343,15 +331,4 @@ function parseRules<T>(json: unknown, isValid: (value: unknown) => value is T): 
   } catch {
     return undefined;
   }
-}
-
-export function isMilestoneRule(value: unknown): value is MilestoneRule {
-  if (typeof value !== 'object' || value === null) return false;
-  const rule = value as Record<string, unknown>;
-  return typeof rule['ruleId'] === 'string' && (rule['kind'] === 'interval' || rule['kind'] === 'exact')
-    && Number.isSafeInteger(rule['value']) && Number(rule['value']) > 0 && typeof rule['enabled'] === 'boolean';
-}
-
-export function isRecurrenceRule(value: unknown): value is RecurrenceRule {
-  return isMilestoneRule(value) && ['month', 'year'].includes((value as Partial<RecurrenceRule>).unit ?? '');
 }

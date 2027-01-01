@@ -1,6 +1,6 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Stack, useRouter } from 'expo-router';
-import { Linking, ScrollView, StyleSheet } from 'react-native';
+import { Linking } from 'react-native';
 
 import { localToday } from '../domain/date/index.ts';
 import { LEAD_DAYS } from '../domain/notifications/index.ts';
@@ -8,14 +8,13 @@ import { useNotifications } from '../notifications/NotificationsProvider.tsx';
 import { lastBackgroundRefill } from '../notifications/refill.ts';
 import { anyNotice, leadDaysOf, toggleLeadDays, type LeadDaysChoice, type Settings } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
+import { PageScroll } from '../ui/PageScroll.tsx';
 import { ControlRow, Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useTheme } from '../ui/theme.ts';
-import { useTextScale } from '../ui/useTextScale.ts';
 
 export function NotificationSettingsScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const { space } = useTextScale();
   const { settings, update, i18n } = useSettings();
   const { s } = i18n;
   const { permission, requestPermission, planned, failed, retry } = useNotifications();
@@ -38,11 +37,7 @@ export function NotificationSettingsScreen() {
 
   return (
     <>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.content, { gap: space(28) }]}
-      >
+      <PageScroll gap={28}>
         {failed && <Group footer={anyOn ? s.notificationsFailed : s.notificationsNotCleared}><LinkRow label={s.tryAgain} onPress={retry} /></Group>}
         {anyOn && permission !== 'granted' && permission !== 'unknown' && (
           <Group footer={s.notificationsDenied}>
@@ -101,10 +96,8 @@ export function NotificationSettingsScreen() {
             )}
           </Group>
         )}
-      </ScrollView>
+      </PageScroll>
       <Stack.Screen options={{ title: s.notifications }} />
     </>
   );
 }
-
-const styles = StyleSheet.create({ content: { padding: 16 } });

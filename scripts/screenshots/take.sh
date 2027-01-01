@@ -55,6 +55,8 @@ for photo in "$here"/photos/*.jpg; do
 done
 
 echo '== 撮影'
+# 新しいシミュレータでは XCTest の初回起動に時間がかかる。画面ごとの待ち時間は flow.yaml のまま。
+export MAESTRO_DRIVER_STARTUP_TIMEOUT="${MAESTRO_DRIVER_STARTUP_TIMEOUT:-300000}"
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularBars 4
 result=0
 (cd "$work" && maestro --device "$device" test --test-output-dir "$work/maestro" "$here/flow.yaml") || result=$?

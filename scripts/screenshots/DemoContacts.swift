@@ -10,6 +10,7 @@ import UIKit
 struct Person: Decodable {
   let familyName, givenName, phoneticFamilyName, phoneticGivenName, list, phone, email: String
   let year, month, day: Int
+  let photo: String?
 }
 
 func replaceContacts() throws {
@@ -35,6 +36,9 @@ func replaceContacts() throws {
     contact.birthday = DateComponents(calendar: Calendar(identifier: .gregorian), year: person.year, month: person.month, day: person.day)
     contact.phoneNumbers = [CNLabeledValue(label: CNLabelPhoneNumberMobile, value: CNPhoneNumber(stringValue: person.phone))]
     contact.emailAddresses = [CNLabeledValue(label: CNLabelHome, value: person.email as NSString)]
+    if let photo = person.photo {
+      contact.imageData = try Data(contentsOf: Bundle.main.url(forResource: photo, withExtension: "jpg")!)
+    }
     addition.add(contact, toContainerWithIdentifier: nil)
     contacts.append((person, contact))
     if groups[person.list] == nil {

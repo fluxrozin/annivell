@@ -25,6 +25,7 @@ echo '== 架空の連絡先を入れる'
 demo="$work/DemoContacts.app"
 mkdir "$demo"
 node "$here/demo.ts" contacts > "$demo/contacts.json"
+cp "$here"/people/*.jpg "$demo/"
 cp "$here/DemoContacts.swift" "$work/main.swift"
 xcrun --sdk iphonesimulator swiftc -swift-version 5 -target "$(uname -m)-apple-ios17.0-simulator" "$work/main.swift" -o "$demo/DemoContacts"
 plutil -create xml1 "$demo/Info.plist"
@@ -61,4 +62,4 @@ if [ "$result" -ne 0 ]; then
   xcrun simctl io "$device" screenshot "$output/failed.png" || true
   exit "$result"
 fi
-for name in birthdays anniversaries anniversary person; do test -s "$output/$name.png"; done
+for name in birthdays anniversaries anniversary person calendar; do test -s "$output/$name.png"; done

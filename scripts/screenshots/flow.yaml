@@ -25,6 +25,19 @@ appId: com.annivell.app
 - waitForAnimationToEnd
 - takeScreenshot: person
 
+- launchApp:
+    permissions:
+      contacts: allow
+- extendedWaitUntil:
+    visible: '佐藤 ?花.*'
+    timeout: 60000
+- tapOn: カレンダー
+- extendedWaitUntil:
+    visible: 次の月
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: calendar
+
 # 暗い写真の全画面を開くと、次の画面のタブバーが暗く写ることがあるので、最後に撮る
 - launchApp:
     permissions:

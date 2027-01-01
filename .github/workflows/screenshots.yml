@@ -35,7 +35,7 @@ jobs:
         id: app
         with:
           path: Annivell.app
-          key: simulator-app-1-${{ hashFiles('package-lock.json', 'app.json', 'tsconfig.json', 'src/**', 'modules/**', 'assets/**', 'locales/**') }}
+          key: simulator-app-1-${{ hashFiles('package-lock.json', 'app.json', 'tsconfig.json', 'src/**', 'modules/**', 'assets/**', 'locales/**', 'targets/**', 'plugins/**') }}
       - name: Build for the simulator
         if: steps.app.outputs.cache-hit != 'true'
         run: |

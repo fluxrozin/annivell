@@ -76,6 +76,11 @@ export type Settings = Readonly<{
   cardAgeNow: boolean;
   cardSeason: boolean;
   cardMoon: boolean;
+  /** ウィジェットに誕生日と記念日を渡すか。名前を写すので、選んだときだけ */
+  widgetPeople: boolean;
+  widgetEvents: boolean;
+  /** ロック画面のウィジェットに、名前と題名を出さない */
+  hideNamesOnLock: boolean;
   /** 知らせる時刻。0時からの分 */
   notifyMinutes: number;
 }>;
@@ -127,6 +132,9 @@ const ALLOWED: { readonly [K in keyof Settings]: readonly [Settings[K], ...Setti
   cardAgeNow: [false, true],
   cardSeason: [false, true],
   cardMoon: [false, true],
+  widgetPeople: [false, true],
+  widgetEvents: [false, true],
+  hideNamesOnLock: [true, false],
   notifyMinutes: [9 * 60, ...Array.from({ length: 24 * 60 }, (_, minutes) => minutes)],
 };
 
@@ -149,4 +157,6 @@ export function parseSettings(json: string | null): Settings {
 export const notifiesPeople = (settings: Settings): boolean => settings.notifyBirthdays || settings.notifyMilestones;
 /** 記念日に関わる通知を使っているか */
 export const notifiesEvents = (settings: Settings): boolean => settings.notifyAnniversaries || settings.notifyMilestones;
+/** ウィジェットに、日ごとに変わる内容を渡しているか */
+export const usesWidgets = (settings: Settings): boolean => settings.widgetPeople || settings.widgetEvents;
 export const anyNotice = (settings: Settings): boolean => notifiesPeople(settings) || notifiesEvents(settings);

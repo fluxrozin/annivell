@@ -7,6 +7,6 @@ module.exports = (config) => ({
   displayName: 'Annivell',
   bundleIdentifier: '.widget',
   deploymentTarget: '17.0',
-  frameworks: ['SwiftUI', 'WidgetKit'],
+  frameworks: ['SwiftUI', 'WidgetKit', 'AppIntents'],
   entitlements: { [GROUPS]: config.ios.entitlements[GROUPS] },
 });

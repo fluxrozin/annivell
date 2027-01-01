@@ -1,4 +1,11 @@
 {
   "NSContactsUsageDescription": "連絡先の誕生日、年齢、電話番号、メールアドレスの表示と、記念日への人物の関連付けのために、この端末上だけで使用します。外部へ送信することはありません。",
-  "NSPhotoLibraryAddUsageDescription": "共有で「画像を保存」を選んだときに、記念画像を写真に追加します。ほかの写真は見ません。"
+  "NSPhotoLibraryAddUsageDescription": "共有で「画像を保存」を選んだときに、記念画像を写真に追加します。ほかの写真は見ません。",
+  "ios": {
+    "Localizable.strings": {
+      "Today’s Milestones": "今日の節目",
+      "Tells you about today’s birthdays and anniversaries, or the next ones.": "今日の誕生日と記念日か、次の予定を答えます。",
+      "Open Annivell once, then try again.": "Annivell を一度開いてから、もう一度試してください。"
+    }
+  }
 }

@@ -1,4 +1,11 @@
 {
   "NSContactsUsageDescription": "Annivell reads your contacts to show birthdays, ages, phone numbers, and email addresses, and to link people to your anniversaries, on this device. They are never sent anywhere.",
-  "NSPhotoLibraryAddUsageDescription": "Annivell saves an anniversary image to your photo library only when you choose to. It can’t see your other photos."
+  "NSPhotoLibraryAddUsageDescription": "Annivell saves an anniversary image to your photo library only when you choose to. It can’t see your other photos.",
+  "ios": {
+    "Localizable.strings": {
+      "Today’s Milestones": "Today’s Milestones",
+      "Tells you about today’s birthdays and anniversaries, or the next ones.": "Tells you about today’s birthdays and anniversaries, or the next ones.",
+      "Open Annivell once, then try again.": "Open Annivell once, then try again."
+    }
+  }
 }

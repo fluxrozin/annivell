@@ -6,7 +6,7 @@ const defaults = {
   appearance: 'system', accentColor: 'green', showContactPhotos: true, showContactLists: true, preferNickname: false, leapDayPolicy: 'feb28',
   showJapaneseYear: true, showTraditionalAge: true, showNextMilestone: true, showLongevity: true, showBirthstone: true, showSeason: true, showMoon: true,
   showZodiac: true, showChineseZodiac: true, showDaysSinceBirth: true, showContactMethods: true, showMemorialServices: true,
-  notifyMilestones: false, prepareFrom: 30, hideNamesInNotices: false,
+  notifyMilestones: false, prepareFrom: 30, hideNamesInNotices: false, widgetPeople: false, widgetEvents: false, hideNamesOnLock: true,
   cardTitle: true, cardNames: true, cardCount: true, cardDate: true, cardJapaneseYear: false, cardAgeThen: false, cardAgeNow: false, cardSeason: false, cardMoon: false,
   birthdayRange: 'year', birthdayOrder: 'asc', birthdateOrder: 'asc', birthdateYearKind: 'calendar',
   anniversaryView: 'elapsed', elapsedOrder: 'desc', upcomingRange: 'year', upcomingOrder: 'asc',

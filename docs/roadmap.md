@@ -30,10 +30,8 @@
 
 ## 段階7：iOS との連携
 
-始める前に、無料 Apple ID と Sideloadly で拡張機能と App Group が動くかを、最小のウィジェットで確かめる。動かなければ、ここだけは有料の Apple Developer Program が前提になる。
+ウィジェットとショートカットは実装済み。仕様は [development.md](development.md) に書いた。[device-checklist.md](device-checklist.md) での確認が残っている。
 
-- **ウィジェット**：ホーム画面、ロック画面、スタンバイ。次の誕生日と記念日、経過日数、写真、今日の暦。`expo-widgets` は App Group が必須。ロック画面では名前を伏せられるようにする。誕生日を出すと、連絡先の名前を共有の領域に書くことになるので、選んだときだけにし、説明も直す。
-- **ショートカットと Siri**：「今日の節目」を答える。
 - **Apple Watch**：次の誕生日と記念日。Expo の外で Swift の対象を足すことになり、実機の Watch も要る。
 
 ## 段階8：公開の前

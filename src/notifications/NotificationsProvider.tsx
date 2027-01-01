@@ -10,7 +10,7 @@ import { useAnniversaries } from '../anniversaries/AnniversariesProvider.tsx';
 import { useContacts } from '../contacts/ContactsProvider.tsx';
 import { useListedPeople } from '../contacts/MarkedPeopleProvider.tsx';
 import { useStoredPeople } from '../contacts/storedPeople.ts';
-import { anyNotice } from '../settings/settings.ts';
+import { anyNotice, usesWidgets } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import type { PlannedNotification } from './content.ts';
 import { syncNotifications } from './device.ts';
@@ -92,7 +92,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     // today は、日付が変わったときに計算し直すために見る。
   }, [permission, settings, i18n, contacts, listed, anniversaries, mutedPeople, preparedMilestones, today]);
 
-  const refills = permission === 'granted' && anyNotice(settings);
+  const refills = (permission === 'granted' && anyNotice(settings)) || usesWidgets(settings);
   useEffect(() => {
     if (permission !== 'unknown') void setBackgroundRefill(refills);
   }, [permission, refills]);

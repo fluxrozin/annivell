@@ -15,6 +15,7 @@ import { ActionMenuProvider } from '../ui/ActionMenu.tsx';
 import { TabBarVisibilityProvider, useTabBarHidden } from '../ui/TabBarVisibility.tsx';
 import { UndoProvider } from '../ui/UndoBar.tsx';
 import { useTheme } from '../ui/theme.ts';
+import { WidgetUpdater } from '../widget/WidgetUpdater.tsx';
 
 export default function RootLayout() {
   return (
@@ -23,6 +24,7 @@ export default function RootLayout() {
         <AnniversariesProvider>
           <PeopleProvider><MarkedPeopleProvider>
             <NotificationsProvider>
+              <WidgetUpdater />
               <StatusBar style="auto" />
               {/* 一覧の行のスワイプに要る。 */}
               <GestureHandlerRootView>

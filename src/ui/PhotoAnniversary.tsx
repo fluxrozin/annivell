@@ -1,15 +1,17 @@
 import { Stack, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Anniversary } from '../domain/anniversaries/index.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AnniversaryBackdrop, hasPhoto } from './AnniversaryBackdrop.tsx';
-import { useDarkBehindTabBar } from './TabBarVisibility.tsx';
 import { CAPTION_BOTTOM, PhotoCaption, type Caption } from './PhotoCaption.tsx';
 
-const WHITE = '#ffffff';
+// iOS 26 以降は戻るボタンと同じく、ガラスに載せる記号の色を iOS に任せる。
+const glass = Platform.OS === 'ios' && parseInt(Platform.Version, 10) >= 26;
+const headerColors = glass ? {} : { headerTintColor: '#ffffff' };
+const buttonColors = glass ? {} : { tintColor: '#ffffff' };
 
 type Props = Readonly<{
   event: Anniversary;
@@ -23,27 +25,30 @@ type Props = Readonly<{
 export function PhotoAnniversary({ event, caption, onShare, onDetails, onEdit }: Props) {
   const { s } = useSettings().i18n;
   const focused = useIsFocused();
-  useDarkBehindTabBar(); // 下側は文字のために暗くしてある
+  const dark = useColorScheme() === 'dark';
   const { width, height } = useWindowDimensions();
-  const bottom = Math.max(useSafeAreaInsets().bottom + 24, CAPTION_BOTTOM);
+  const insets = useSafeAreaInsets();
+  const bottom = Math.max(insets.bottom + 24, CAPTION_BOTTOM);
 
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill}><AnniversaryBackdrop event={event} width={width} height={height} /></View>
-      <View pointerEvents="none" style={[styles.topShade, !hasPhoto(event) && styles.lightShade]} />
+      <View pointerEvents="none" style={[styles.topShade, { height: insets.top + (glass ? 0 : 52) + 64 }]} />
       <PhotoCaption {...caption} onPhoto={hasPhoto(event)} bottom={bottom} />
+      {/* 日付の下からタブの背後だけを調整する。共有用の PhotoCaption には含めない。 */}
+      {glass && <View pointerEvents="none" style={[styles.tabShade, dark ? styles.darkTabs : styles.lightTabs, { height: bottom }]} />}
       {/* 詳細や別のタブへ移っても画面は残るため、見えている間だけ時刻などを白くする。 */}
       {focused && <StatusBar style="light" />}
-      <Stack.Screen options={{ title: '', headerTransparent: true, headerTintColor: WHITE }} />
+      <Stack.Screen options={{ title: '', headerTransparent: true, ...headerColors }} />
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu icon="square.and.arrow.up" title={s.exportImage} accessibilityLabel={s.share} tintColor={WHITE}>
+        <Stack.Toolbar.Menu icon="square.and.arrow.up" title={s.exportImage} accessibilityLabel={s.share} {...buttonColors}>
           {/* 見出しがボタンの文字にも使われないよう、ボタンの文字は空にする。 */}
           <Stack.Toolbar.Label>{''}</Stack.Toolbar.Label>
           <Stack.Toolbar.MenuAction icon="square" onPress={() => onShare('square')}>{s.squareImage}</Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction icon="iphone" onPress={() => onShare('screen')}>{s.screenImage}</Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
-        <Stack.Toolbar.Button icon="info.circle" accessibilityLabel={s.details} tintColor={WHITE} onPress={onDetails} />
-        <Stack.Toolbar.Button icon="pencil" accessibilityLabel={s.edit} tintColor={WHITE} onPress={onEdit} />
+        <Stack.Toolbar.Button icon="info.circle" accessibilityLabel={s.details} {...buttonColors} onPress={onDetails} />
+        <Stack.Toolbar.Button icon="pencil" accessibilityLabel={s.edit} {...buttonColors} onPress={onEdit} />
       </Stack.Toolbar>
     </View>
   );
@@ -51,10 +56,12 @@ export function PhotoAnniversary({ event, caption, onShare, onDetails, onEdit }:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#000000' },
-  // 明るい写真でも、上のボタンを読めるようにする。
+  // 時刻と、ガラスのない旧 iOS の白いボタンの背後を暗くする。
   topShade: {
-    position: 'absolute', top: 0, left: 0, right: 0, height: 140,
-    backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0))',
+    position: 'absolute', top: 0, left: 0, right: 0,
+    backgroundImage: 'linear-gradient(to top, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.56) 64px)',
   },
-  lightShade: { opacity: 0.4 },
+  tabShade: { position: 'absolute', bottom: 0, left: 0, right: 0 },
+  lightTabs: { backgroundImage: 'linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.68) 48%)' },
+  darkTabs: { backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.68) 48%)' },
 });

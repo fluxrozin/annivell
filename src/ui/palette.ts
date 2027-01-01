@@ -35,6 +35,15 @@ const ACCENT_COLORS: Record<Accent, Readonly<{ light: AccentColors; dark: Accent
   },
 };
 
+/** 半透明のタブでは、選択部分の背景が一覧の地色より中間色に近づく。 */
+export const TAB_COLORS = {
+  green: { light: '#103e35', dark: '#99e6d4' },
+  blue: { light: '#103971', dark: '#acd6ff' },
+  indigo: { light: '#292c78', dark: '#ced1ff' },
+  purple: { light: '#532478', dark: '#e3c8ff' },
+  pink: { light: '#6e1945', dark: '#ffc2db' },
+} as const satisfies Record<Accent, { light: string; dark: string }>;
+
 export type Theme = typeof light & AccentColors;
 
 export function themeOf(accent: Accent, scheme: 'light' | 'dark'): Theme {

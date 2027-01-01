@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { ACCENTS } from '../domain/accent.ts';
 import { BACKGROUNDS, TEXT_SHADE } from '../domain/photo/background.ts';
-import { themeOf } from './palette.ts';
+import { TAB_COLORS, themeOf } from './palette.ts';
 
 /** WCAG の明るさの比 */
 function contrast(a: string, b: string): number {
@@ -22,6 +22,15 @@ test('どのテーマカラーでも、明るい画面と暗い画面の文字�
     const t = themeOf(accent, scheme);
     const pairs = [[t.accent, t.card], [t.accent, t.background], [t.accentText, t.accent], [t.text, t.avatar], [t.placeholder, t.card]] as const;
     for (const [text, behind] of pairs) assert.ok(contrast(text, behind) >= 4.5, `${accent} ${scheme}: ${text} / ${behind}`);
+  }
+});
+
+test('選択中のタブは、ガラス越しの背景が灰色に寄っても小さい文字が読める', () => {
+  // ガラスの合成は iOS が行う。ここでは背景の許容範囲を確認し、実際の色は撮影して確かめる。
+  for (const accent of ACCENTS) {
+    const { light, dark } = TAB_COLORS[accent];
+    assert.ok(contrast(light, '#aaaaaa') >= 4.5, accent);
+    assert.ok(contrast(dark, '#5a5a5a') >= 4.5, accent);
   }
 });
 

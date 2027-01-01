@@ -3,17 +3,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 const HiddenContext = createContext(false);
 const SetHiddenContext = createContext<(hidden: boolean) => void>(() => {});
-const DarkContext = createContext(false);
-const SetDarkContext = createContext<(dark: boolean) => void>(() => {});
 
 export function TabBarVisibilityProvider({ children }: { children: ReactNode }) {
   const [hidden, setHidden] = useState(false);
-  const [dark, setDark] = useState(false);
   return (
     <SetHiddenContext value={setHidden}>
-      <SetDarkContext value={setDark}>
-        <HiddenContext value={hidden}><DarkContext value={dark}>{children}</DarkContext></HiddenContext>
-      </SetDarkContext>
+      <HiddenContext value={hidden}>{children}</HiddenContext>
     </SetHiddenContext>
   );
 }
@@ -29,18 +24,4 @@ export function useHideTabBar(): void {
     setHidden(true);
     return () => setHidden(false);
   }, [focused, setHidden]);
-}
-
-/** 暗い背景の上にタブバーが重なっているか */
-export const useTabBarOverDark = (): boolean => useContext(DarkContext);
-
-/** この画面が見えている間だけ、選択中のタブを暗い背景用の色にする。ライトの色は、暗い背景の上で読みにくい。 */
-export function useDarkBehindTabBar(): void {
-  const setDark = useContext(SetDarkContext);
-  const focused = useIsFocused();
-  useEffect(() => {
-    if (!focused) return undefined;
-    setDark(true);
-    return () => setDark(false);
-  }, [focused, setDark]);
 }

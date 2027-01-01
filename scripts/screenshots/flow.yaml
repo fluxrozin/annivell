@@ -38,7 +38,7 @@ appId: com.hitokoyomi.app
 - waitForAnimationToEnd
 - takeScreenshot: calendar
 
-# 暗い写真の全画面を開くと、次の画面のタブバーが暗く写ることがあるので、最後に撮る
+# 記念日の全画面
 - launchApp:
     permissions:
       contacts: allow
@@ -49,3 +49,34 @@ appId: com.hitokoyomi.app
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: anniversary
+
+# 全画面から移った後の選択色と、残りのタブの塗りつぶしも確認する
+- tapOn: 生年月日
+- waitForAnimationToEnd
+- takeScreenshot: check-birthdates
+- tapOn: 設定
+- waitForAnimationToEnd
+- takeScreenshot: check-settings
+
+# 明るいイラストと写真なしの背景でも、上のボタンと下のタブを確認する
+- launchApp:
+    permissions:
+      contacts: allow
+- tapOn: 記念日
+- tapOn: '猫を迎えた日.*'
+- extendedWaitUntil:
+    visible: 詳細
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: check-bright
+
+- launchApp:
+    permissions:
+      contacts: allow
+- tapOn: 記念日
+- tapOn: '結婚した日.*'
+- extendedWaitUntil:
+    visible: 詳細
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: check-pastel

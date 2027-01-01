@@ -33,7 +33,7 @@ export function PhotoAnniversary({ event, caption, onShare, onDetails, onEdit }:
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill}><AnniversaryBackdrop event={event} width={width} height={height} /></View>
-      <View pointerEvents="none" style={[styles.topShade, { height: insets.top + (glass ? 0 : 52) + 64 }]} />
+      <View pointerEvents="none" style={[styles.topShade, { height: insets.top + (glass ? 0 : 52) + 88 }]} />
       <PhotoCaption {...caption} onPhoto={hasPhoto(event)} bottom={bottom} />
       {/* 日付の下からタブの背後だけを調整する。共有用の PhotoCaption には含めない。 */}
       {glass && <View pointerEvents="none" style={[styles.tabShade, dark ? styles.darkTabs : styles.lightTabs, { height: bottom }]} />}
@@ -59,9 +59,12 @@ const styles = StyleSheet.create({
   // 時刻と、ガラスのない旧 iOS の白いボタンの背後を暗くする。
   topShade: {
     position: 'absolute', top: 0, left: 0, right: 0,
-    backgroundImage: 'linear-gradient(to top, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.56) 64px)',
+    backgroundImage: 'linear-gradient(to top, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.08) 26px, rgba(0, 0, 0, 0.56) 88px)',
   },
   tabShade: { position: 'absolute', bottom: 0, left: 0, right: 0 },
-  lightTabs: { backgroundImage: 'linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.68) 48%)' },
+  // アイコンとタブ名の後ろを中心に明るくし、画面の下端で再び写真を透かす。
+  lightTabs: {
+    backgroundImage: 'linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.08) 14%, rgba(255, 255, 255, 0.54) 50%, rgba(255, 255, 255, 0.50) 70%, rgba(255, 255, 255, 0.10))',
+  },
   darkTabs: { backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.68) 48%)' },
 });

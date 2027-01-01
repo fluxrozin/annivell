@@ -95,6 +95,7 @@ export function PersonScreen() {
   const born = birth && knownBirthDate(birth, today);
   const self = everyone.find((p) => p.id === selfId);
   const growing = growthPeople.has(person.id);
+  const growth = born ? growthMilestones(born, settings.leapDayPolicy).filter(({ date }) => compareDates(date, today) >= 0) : [];
   const unlucky = (['men', 'women'] as const).find((kind) => unluckyPeople[kind].has(person.id));
   const unluckyNext = born && unlucky && unluckyYear(born, today, unlucky);
   const methodRow = (method: ContactMethod) => (
@@ -129,8 +130,9 @@ export function PersonScreen() {
 
         {born && i18n.japaneseCustoms && (
           <Group title={s.growth} footer={growing || unlucky ? s.growthNote : undefined}>
-            <SwitchRow label={s.showGrowth} value={growing} onChange={(on) => setPersonGrowth(person.id, on)} />
-            {growing && growthMilestones(born, settings.leapDayPolicy).filter(({ date }) => compareDates(date, today) >= 0).map(({ kind, age, date }) => (
+            {/* すべて過ぎた人では、オンにしても何も出ない。 */}
+            {(growth.length > 0 || growing) && <SwitchRow label={s.showGrowth} value={growing} onChange={(on) => setPersonGrowth(person.id, on)} />}
+            {growing && growth.map(({ kind, age, date }) => (
               <ValueRow
                 key={`${kind}-${age}`} label={age === undefined ? s.growthNames[kind] : s.growthAge(s.growthNames[kind], age)}
                 value={kind === 'elementary' || kind === 'juniorHigh' ? i18n.yearMonth(date) : i18n.fullDate(date)}

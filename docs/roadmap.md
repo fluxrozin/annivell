@@ -34,10 +34,11 @@
 
 ## 段階8：公開の前
 
-- [device-checklist.md](device-checklist.md) に新しい機能を足し、すべて実機で確かめる。
-- README、アプリ内のプライバシーの説明、スクリーンショットを、実際の動きに合わせる。
-- 暗号化したバックアップがあるので、App Store に出すなら、輸出規制の質問への答え（`ITSAppUsesNonExemptEncryption`）を確かめる。
-- 設定と画面が増えるので、4つのタブのまま、初めての人が迷わないかを見直す。
+説明、設定の並び、確認項目は、1.0 の機能に合わせて直した。暗号の申告は [development.md](development.md) にまとめた。残りは次のとおり。
+
+- [device-checklist.md](device-checklist.md) の項目を、すべて実機で確かめる。
+- README のスクリーンショットを撮り直し、カレンダーを足す。
+- 確認が終わったら、版を 1.0.0 に上げて `main` に取り込む。
 
 ## 1.0 の後に回すもの
 

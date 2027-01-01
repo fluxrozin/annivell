@@ -62,17 +62,15 @@ export function SettingsScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.content, { gap: space(28) }]}
       >
-        <Group title={s.language} footer={s.languageNote}>
-          <LinkRow label={s.openSettings} onPress={() => void Linking.openSettings()} />
+        {/* はじめはオフで、気づかないと使われないものを先に置く。 */}
+        <Group>
+          <NavigationRow
+            label={s.notifications}
+            value={anyNotice(settings) ? s.on : s.off}
+            onPress={() => router.push('/settings/notifications')}
+          />
+          <NavigationRow label={s.widgets} value={usesWidgets(settings) ? s.on : s.off} onPress={() => router.push('/settings/widgets')} />
         </Group>
-
-        <Group title={s.appearance}>
-          {appearances.map(([appearance, text]) => (
-            <ChoiceRow key={appearance} label={text} selected={settings.appearance === appearance} onPress={() => update({ appearance })} />
-          ))}
-        </Group>
-
-        <Group title={s.accentColor}><AccentPicker /></Group>
 
         <Group title={s.self} footer={s.selfNote}>
           {self
@@ -102,15 +100,6 @@ export function SettingsScreen() {
             <NavigationRow label={s.missingPeople} value={s.peopleCount(missing.length)} onPress={() => router.push('/settings/missing')} />}
         </Group>
 
-        <Group>
-          <NavigationRow
-            label={s.notifications}
-            value={anyNotice(settings) ? s.on : s.off}
-            onPress={() => router.push('/settings/notifications')}
-          />
-          <NavigationRow label={s.widgets} value={usesWidgets(settings) ? s.on : s.off} onPress={() => router.push('/settings/widgets')} />
-        </Group>
-
         <Group title={s.leapDay}>
           <ChoiceRow label={s.leapDayFeb28} selected={settings.leapDayPolicy === 'feb28'} onPress={() => update({ leapDayPolicy: 'feb28' })} />
           <ChoiceRow label={s.leapDayMar1} selected={settings.leapDayPolicy === 'mar1'} onPress={() => update({ leapDayPolicy: 'mar1' })} />
@@ -130,6 +119,18 @@ export function SettingsScreen() {
             // 実機で空白の画面になる: https://github.com/expo/expo/issues/46977
             : <LinkRow label={s.openSettings} onPress={() => void Linking.openSettings()} />}
         </Group>
+
+        <Group title={s.language} footer={s.languageNote}>
+          <LinkRow label={s.openSettings} onPress={() => void Linking.openSettings()} />
+        </Group>
+
+        <Group title={s.appearance}>
+          {appearances.map(([appearance, text]) => (
+            <ChoiceRow key={appearance} label={text} selected={settings.appearance === appearance} onPress={() => update({ appearance })} />
+          ))}
+        </Group>
+
+        <Group title={s.accentColor}><AccentPicker /></Group>
 
         <Group title={s.data} footer={s.eraseNote}>
           <NavigationRow label={s.backup} value={last ? s.sinceBackup(Math.max(0, diffDays(localToday(() => last), today))) : s.neverBackedUp} onPress={() => router.push('/settings/backup')} />

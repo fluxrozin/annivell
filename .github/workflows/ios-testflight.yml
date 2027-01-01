@@ -1,0 +1,212 @@
+# 配布用の証明書で署名し、送信を選んだときだけ App Store Connect に送る。
+# 要る Secrets は docs/development.md にまとめてある。
+# リポジトリもログも公開なので、署名した IPA とビルドの記録は成果物に残さない。
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: 署名と検査の後、App Store Connect に送る
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  sign:
+    needs: check
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      # 同じ番号のビルドは2度送れない。やり直したときも変わるよう、試行の回数も付ける。
+      - name: Set build number
+        run: |
+          BUILD_NUMBER="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ios/Hitokoyomi/Info.plist
+      - name: Prepare signing
+        env:
+          DIST_P12_BASE64: ${{ secrets.DIST_P12_BASE64 }}
+          DIST_P12_PASSWORD: ${{ secrets.DIST_P12_PASSWORD }}
+          APP_PROFILE_BASE64: ${{ secrets.APP_PROFILE_BASE64 }}
+          WIDGET_PROFILE_BASE64: ${{ secrets.WIDGET_PROFILE_BASE64 }}
+        run: |
+          for name in DIST_P12_BASE64 DIST_P12_PASSWORD APP_PROFILE_BASE64 WIDGET_PROFILE_BASE64; do
+            [ -n "${!name}" ] || { echo "::error::Missing secret: $name"; exit 1; }
+          done
+
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo -n "$DIST_P12_BASE64" | base64 --decode -o "$RUNNER_TEMP/dist.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/dist.p12" -P "$DIST_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN" > /dev/null 2>&1
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychain -d user -s "$KEYCHAIN"
+          rm "$RUNNER_TEMP/dist.p12"
+
+          # 証明書の名前には氏名が入る。この後のログに出ないよう、先に伏せる。
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | sed -n 's/.*"\(.*\)".*/\1/p' | head -1)"
+          [ -n "$IDENTITY" ] || { echo "::error::No valid signing certificate in DIST_P12_BASE64"; exit 1; }
+          echo "::add-mask::$IDENTITY"
+          OWNER="${IDENTITY#*: }"
+          echo "::add-mask::${OWNER% (*}"
+
+          PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$PROFILES"
+          read_profile() { /usr/libexec/PlistBuddy -c "Print :$1" "$RUNNER_TEMP/profile.plist"; }
+          install_profile() { # Base64、アプリ ID。UUID を PROFILE_UUID に入れる
+            echo -n "$1" | base64 --decode -o "$RUNNER_TEMP/profile.mobileprovision"
+            security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" -o "$RUNNER_TEMP/profile.plist"
+            local team prefix
+            team="$(read_profile TeamIdentifier:0)"
+            prefix="$(read_profile ApplicationIdentifierPrefix:0)"
+            [ -z "$TEAM_ID" ] || [ "$TEAM_ID" = "$team" ] || { echo "::error::Signing teams differ"; exit 1; }
+            TEAM_ID="$team"
+            echo "::add-mask::$TEAM_ID"
+            [ "$(read_profile Entitlements:application-identifier)" = "$prefix.$2" ] || { echo "::error::The profile is not for $2"; exit 1; }
+            read_profile Entitlements:com.apple.security.application-groups | grep -qwF group.com.hitokoyomi.app \
+              || { echo "::error::Missing App Group in profile for $2"; exit 1; }
+            PROFILE_UUID="$(read_profile UUID)"
+            rm "$RUNNER_TEMP/profile.plist"
+            echo "$PROFILES/$PROFILE_UUID.mobileprovision" >> "$RUNNER_TEMP/installed-profiles"
+            mv "$RUNNER_TEMP/profile.mobileprovision" "$PROFILES/$PROFILE_UUID.mobileprovision"
+          }
+          TEAM_ID=""
+          install_profile "$APP_PROFILE_BASE64" com.hitokoyomi.app
+          APP_PROFILE="$PROFILE_UUID"
+          install_profile "$WIDGET_PROFILE_BASE64" com.hitokoyomi.app.widget
+          WIDGET_PROFILE="$PROFILE_UUID"
+
+          # xcconfig は全対象に効く。プロファイルは対象の名前で選び、Pods の部品では空になるようにする。
+          cat > "$RUNNER_TEMP/signing.xcconfig" <<XCCONFIG
+          CODE_SIGN_STYLE = Manual
+          DEVELOPMENT_TEAM = $TEAM_ID
+          CODE_SIGN_IDENTITY = Apple Distribution
+          CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution
+          PROFILE_FOR_Hitokoyomi = $APP_PROFILE
+          PROFILE_FOR_HitokoyomiWidget = $WIDGET_PROFILE
+          PROVISIONING_PROFILE_SPECIFIER = \$(PROFILE_FOR_\$(TARGET_NAME))
+          CURRENT_PROJECT_VERSION = $BUILD_NUMBER
+          XCCONFIG
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.hitokoyomi.app</key><string>$APP_PROFILE</string>
+              <key>com.hitokoyomi.app.widget</key><string>$WIDGET_PROFILE</string>
+            </dict>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          plutil -lint "$RUNNER_TEMP/ExportOptions.plist"
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -workspace ios/Hitokoyomi.xcworkspace \
+            -scheme Hitokoyomi \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            -archivePath "$RUNNER_TEMP/Hitokoyomi.xcarchive" \
+            -xcconfig "$RUNNER_TEMP/signing.xcconfig" \
+            > xcodebuild.log 2>&1 || {
+              # 署名者名を含む行は出さず、失敗の種類だけを知らせる。
+              reason="see build configuration"
+              if grep -qiE 'error:.*(provisioning|profile)' xcodebuild.log; then reason="provisioning profile"
+              elif grep -qiE 'error:.*(signing|certificate|entitlement)' xcodebuild.log; then reason="signing"
+              elif grep -qE '\.swift:[0-9]+:[0-9]+: error:' xcodebuild.log; then
+                reason=$(grep -oE '[[:alnum:]_-]+\.swift:[0-9]+:[0-9]+: error:' xcodebuild.log | head -1)
+              fi
+              echo "::error::Archive failed ($reason)"
+              exit 1
+            }
+      - name: Export IPA
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Hitokoyomi.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            > export.log 2>&1 || { echo "::error::IPA export failed"; exit 1; }
+          mv "$RUNNER_TEMP"/export/*.ipa "$RUNNER_TEMP/Hitokoyomi.ipa"
+      # 署名の宣言が欠けるとウィジェットが空になり、文言のファイルが欠けても送れてしまう。送る前に確かめる。
+      - name: Check IPA
+        run: |
+          unzip -q "$RUNNER_TEMP/Hitokoyomi.ipa" -d "$RUNNER_TEMP/ipa"
+          APP="$RUNNER_TEMP/ipa/Payload/Hitokoyomi.app"
+          codesign --verify --deep --strict "$APP"
+          VERSION=$(node -p "require('./app.json').expo.version")
+          for bundle in "$APP" "$APP/PlugIns/HitokoyomiWidget.appex"; do
+            ID=com.hitokoyomi.app
+            if [[ "$bundle" == *.appex ]]; then ID="$ID.widget"; fi
+            [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$bundle/Info.plist")" = "$ID" ] \
+              || { echo "::error::Wrong bundle ID for $ID"; exit 1; }
+            [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Info.plist")" = "$VERSION" ] \
+              || { echo "::error::Wrong version for $ID"; exit 1; }
+            codesign -d --entitlements - --xml "$bundle" > entitlements.plist 2>/dev/null
+            GROUP=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' entitlements.plist)
+            [ "$GROUP" = group.com.hitokoyomi.app ] || { echo "::error::Wrong App Group in $(basename "$bundle")"; exit 1; }
+            [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$bundle/Info.plist")" = "$BUILD_NUMBER" ] \
+              || { echo "::error::Wrong build number in $(basename "$bundle")"; exit 1; }
+          done
+          for file in InfoPlist.strings Localizable.strings AppShortcuts.strings PlugIns/HitokoyomiWidget.appex/InfoPlist.strings PlugIns/HitokoyomiWidget.appex/Localizable.strings; do
+            test -f "$APP/$(dirname "$file")/ja.lproj/$(basename "$file")" || { echo "::error::Missing: $file"; exit 1; }
+          done
+          echo "Verified $VERSION ($BUILD_NUMBER) — app and widget signatures, App Group, versions and Japanese resources" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload to App Store Connect
+        if: inputs.upload
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          for name in ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID; do
+            [ -n "${!name}" ] || { echo "::error::Missing secret: $name"; exit 1; }
+          done
+          KEYS="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$KEYS"
+          trap 'rm -f "$KEYS/AuthKey_$ASC_KEY_ID.p8"' EXIT
+          (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$KEYS/AuthKey_$ASC_KEY_ID.p8")
+          # Xcode 26 の altool は、失敗しても終了コードが 0 のことがある。成功の文言が出たかで見分ける。
+          STATUS=0
+          xcrun altool --upload-app -t ios -f "$RUNNER_TEMP/Hitokoyomi.ipa" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > upload.log 2>&1 || STATUS=$?
+          if [ "$STATUS" -ne 0 ] || ! grep -qiE 'UPLOAD SUCCEEDED|No errors uploading' upload.log; then
+            echo "::error::The upload did not report success"
+            exit 1
+          fi
+          echo "Uploaded build $BUILD_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+      - name: Delete signing files
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -f "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/profile."{plist,mobileprovision}
+          if [ -f "$RUNNER_TEMP/installed-profiles" ]; then
+            while IFS= read -r file; do rm -f "$file"; done < "$RUNNER_TEMP/installed-profiles"
+          fi

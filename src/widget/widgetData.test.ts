@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
 import { rulesFrom, type Anniversary } from '../domain/anniversaries/index.ts';
@@ -149,4 +150,17 @@ test('写真の切り出しは、画像の中に収まる', () => {
 test('共有の保管場所のコードは、アプリとウィジェットで同じ', () => {
   const read = (path: string) => readFileSync(new URL(`../../${path}/SharedGroup.swift`, import.meta.url), 'utf8');
   assert.equal(read('targets/widget'), read('modules/shared-store/ios'));
+});
+
+test('本体とウィジェットが署名で宣言した App Group をキーチェーンに明示する', () => {
+  const load = createRequire(import.meta.url);
+  const { expo } = load('../../app.json');
+  const widget = load('../../targets/widget/expo-target.config.js')(expo);
+  const key = 'com.apple.security.application-groups';
+  const groups = expo.ios.entitlements[key];
+  assert.deepEqual(groups, ['group.com.hitokoyomi.app']);
+  assert.deepEqual(widget.entitlements[key], groups);
+  const swift = readFileSync(new URL('../../targets/widget/SharedGroup.swift', import.meta.url), 'utf8');
+  assert.ok(swift.includes(`kSecAttrAccessGroup: "${groups[0]}"`));
+  assert.doesNotMatch(swift, /embedded\.mobileprovision/);
 });

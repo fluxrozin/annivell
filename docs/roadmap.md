@@ -6,7 +6,7 @@
 
 ## 段階1：不具合と説明を直す
 
-実装済み。[device-checklist.md](device-checklist.md) での確認が残っている。署名の期限（7日）が切れた後に予約済みの通知が届くかも、早めに確かめる。
+実装済み。[device-checklist.md](device-checklist.md) での確認が残っている。
 
 ## 段階2：データの土台
 
@@ -36,20 +36,21 @@
 
 説明、設定の並び、確認項目、README のスクリーンショットは、1.0 の機能に合わせて直した。暗号の申告は [development.md](development.md) にまとめた。残りは次のとおり。
 
-- [device-checklist.md](device-checklist.md) の項目を、すべて実機で確かめる。
-- 確認が終わったら、版を 1.0.0 に上げて `main` に取り込む。
+- 実機確認は内部 TestFlight に一本化する。旧開発版のバックアップを先に確保し、0.9.0 で署名、送信、復元とウィジェットの共有を試す。手順は [development.md](development.md) にある。
+- 公開に必要な修正を終えてから 1.0.0 に上げ、TestFlight で [実機確認](device-checklist.md) を行う。
+- [公開手順](release.md) に沿って、確認に合格した同じビルドを審査に出す。一般配布は App Store に限る。
 
 App Store に出す場合は、次のことも済ませる。
 
 - 「ひとこよみ」と Hitokoyomi の、商標と App Store での重複を調べる（2027-01-01 の時点で未調査。改名前の Annivell の調査は使えない）。主に見るのは第9類（アプリ、ソフトウェア）で、読みの近いものも含める。調べる先は [J-PlatPat](https://www.j-platpat.inpit.go.jp/)、[USPTO](https://tmsearch.uspto.gov/)、[TMview](https://www.tmdn.org/tmview/)、[WIPO](https://branddb.wipo.int/)。迷うときは、公開や出願の前に専門家に相談する。
-- 有料の Apple Developer Program に入る。無料の Apple ID では公開できない。
 - プライバシーポリシーとサポートの連絡先を用意し、データ収集の申告を実装に合わせる。
 - 英語の文言を、英語を母語とする人に見てもらう。
 
 ## 1.0 の後に回すもの
 
-- **Apple Watch**：次の誕生日と記念日。Sideloadly 0.80 は、無料の Apple ID では Watch アプリを取り除いてから入れるため、実機で確かめられない（2027-01-01 に試作で確認）。有料の Apple Developer Program に入るか、Mac の Xcode から入れられるか、Sideloadly が無料の Apple ID に対応したら再開する。キーチェーンは Watch と共有できないので、内容は WatchConnectivity で送る。
-
+- **Apple Watch**：次の誕生日と記念日。1.0 公開後に TestFlight での実機確認を含めて再検討する。内容は WatchConnectivity で送る。
+- **ウィジェットの保存先を App Group の共有コンテナに移す**：1.0 では App Group 名を使ってキーチェーンを共有する。将来は[共有コンテナ](https://developer.apple.com/documentation/foundation/filemanager/containerurl(forsecurityapplicationgroupidentifier:))に移し、キーチェーンの古い内容の消去、端末バックアップからの除外、ロック中の読み取りを確かめる。
+- **iCloud Drive への自動バックアップ**（設計は未決）：同期より先に作る。今の書き出しと復元を使い、変更があったときだけ保存して、古い世代も残す案。自動で暗号化する方法（今はパスフレーズを保存しない）、全データの削除で iCloud の分も消すか、写真の容量の見せ方を、先に決める。App ID に iCloud を足し、プロファイルを作り直す。
 - **iCloud での同期**（未決）：端末どうしで内容がぶつかったときの扱い、写真の同期、端末ごとに違う連絡先の ID を、先に設計する。
 - **付けた人の表示名の保存**（未決）：連絡先が見つからなくなると、誰との記念日かわからなくなる。同意を得て名前だけを保存する案がある。今は保存せず、記念日の題名や記録を手がかりに付け替える。
 

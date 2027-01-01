@@ -18,7 +18,7 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 - 日本語は「ひとこよみ」、英語は Hitokoyomi。2027-01-01 に Annivell から変えた。
 - `app.json` の `name` は英語にする。Xcode のプロジェクト名に使われ、日本語では作れない。ホーム画面などに出る名前は、`locales/` と `targets/widget/*.lproj/InfoPlist.strings` の `CFBundleDisplayName` で言語ごとに決める。アプリの中の文言は `i18n/ja.ts` と `i18n/en.ts` にある。
 - アプリの ID は `com.hitokoyomi.app`。Annivell（`com.annivell.app`）とは別のアプリになるので、データはバックアップで移す。
-- キーチェーンの名前（`com.hitokoyomi.shared`）は、`SharedGroup.swift` の2つと `ios-unsigned.yml` でそろえる。
+- 本体とウィジェットの App Group は `group.com.hitokoyomi.app`。`app.json` の宣言を `targets/widget/expo-target.config.js` でも使う。
 
 ## 構成
 
@@ -38,7 +38,7 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 - `plugins/`：ショートカット（Swift）を、アプリ本体の対象に入れる設定
 - `modules/menu-button/`：一覧の右上のメニュー（Swift）。標準の `Stack.Toolbar.Menu` は、メニューの外をタップすると下の行まで反応するため、開いている間だけ画面を透明な覆いで守る
 - `.github/workflows/check.yml`：ネイティブ部品の版、型、書き方、テストの確認。プッシュのたびに動き、IPA のビルドの前にも動く
-- `.github/workflows/ios-unsigned.yml`：未署名 IPA のビルド（手動実行のみ）
+- `.github/workflows/ios-testflight.yml`：配布用の署名と、App Store Connect への送信（手動実行のみ）
 - `.github/workflows/screenshots.yml`：README 用のスクリーンショットの撮影（手動実行のみ）
 
 `ios/` は毎回生成するため、リポジトリに含めない。ネイティブ設定は `app.json` で変更する。
@@ -57,16 +57,42 @@ npm test
 
 ## iPhone に入れる（Mac なし）
 
-無料 Apple ID での導入は Expo 公式の案内にない経路だが、Release 版で導入と起動を確認済み（2026-12-30）。
+1.0.0 以降の実機確認は開発中も含めて内部 TestFlight に統一し、一般配布は App Store から行う。移行の予行も 0.9.0 の TestFlight で行う。変更を実機で試すときは、GitHub Actions で新しい Release ビルドを作る。撮影用のシミュレータは引き続き使える。
 
-1. GitHub の Actions →「iOS unsigned build」→ Run workflow。最初は `Release` を選ぶ
-2. 完了後、成果物をダウンロードして展開し、`Hitokoyomi-unsigned.ipa` を取り出す
-3. Windows の Sideloadly で iPhone に入れる
-4. iPhone のデベロッパモードを有効にし、設定 → 一般 → VPN とデバイス管理で開発元を信頼する
+### 旧開発版からの移行
 
-無料 Apple ID の署名は7日で切れる。切れたら同じ IPA を入れ直す。
+1. 今のアプリが開けるうちに「設定」→「バックアップ」で、できれば暗号化してアプリ外に保存する。読み込みを試し、件数・写真とパスフレーズを確認して、置き換えの前にキャンセルする。開けずにバックアップもないときは、元のアプリを削除・上書きしない。
+2. バックアップの後、旧版のウィジェットと通知をオフにし、消去・取り消しの失敗が出ていないか確かめる。別の署名で保存したキーチェーンの内容は新版から消せないことがある。
+3. TestFlight から入れて、先にデータが残っているかを見る。自動で引き継がれるとは限らない。空のときはバックアップから復元する。新版に別のデータがある場合は、置き換える前にその分も別に保存する。
+4. 再起動後に記念日、写真、人物との関連付け、設定を確認する。通知とウィジェットの設定・許可を見直す。旧版が別に残った場合は、移行を確認するまで消さない。
 
-`Debug` 版は PC の開発サーバー（`npx expo start`）に接続して使い、画面やロジックの変更を再ビルドなしで反映できる。
+### TestFlight で入れる
+
+有料の Apple Developer Program の証明書で署名し、App Store Connect に送って、内部テスターとして入れる。Secrets は登録済み（2027-01-01）。署名と検査だけの実行では、送信用の API キーは使わない。
+
+1. 下の Secrets を GitHub のリポジトリに登録する（最初と、作り直したときだけ）
+2. GitHub の Actions →「iOS TestFlight」→ Run workflow。初回は送信をオフにして署名と IPA の検査まで試す。送信するときは、合格した変更内容で送信をオンにして新たに実行する。実行ごとに別のビルドになる
+3. App Store Connect の TestFlight で処理が終わるのを待ち、暗号の質問に答える（「暗号の申告」を参照）
+4. 「内部テスト」のグループに自分を入れ、ビルドが配られていなければグループに足す
+5. iPhone の TestFlight アプリから入れる
+
+ここまででは App Store に公開されない。公開されるのは、審査に提出し、承認の後にリリースしたとき。承認と同時に公開されないよう、リリースの方法は「手動」を選ぶ。外部テスターと公開リンクは使わない。
+
+送信用の IPA はランナーの中だけで扱い、ダウンロード用の成果物は作らない。
+
+| Secret | 内容 |
+|---|---|
+| `DIST_P12_BASE64` | 配布用の証明書と秘密鍵（`.p12`）の Base64 |
+| `DIST_P12_PASSWORD` | `.p12` のパスワード |
+| `APP_PROFILE_BASE64` | `com.hitokoyomi.app` の App Store Connect 用プロファイルの Base64 |
+| `WIDGET_PROFILE_BASE64` | `com.hitokoyomi.app.widget` の同じものの Base64 |
+| `ASC_KEY_P8` | App Store Connect の API キー（`.p8`）の中身 |
+| `ASC_KEY_ID`、`ASC_ISSUER_ID` | API キーの Key ID と Issuer ID |
+
+- 鍵と証明書は、リポジトリの外に置く。証明書とプロファイルは2028-01-01 に切れる。App ID の機能を変えたときも、プロファイルを作り直して登録し直す。
+- リポジトリもログも公開なので、氏名とチーム ID はログで伏せ、署名した IPA とビルドの記録は成果物に残さない。
+- TestFlight のビルドを使えるのは[90日間](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)。続けて使うには、期限の前に新しいビルドを送る。
+- ビルド番号は、実行の番号と試行の回数（`12.1` など）。版は `app.json` の `version`。
 
 ## スクリーンショットを撮り直す
 
@@ -234,20 +260,22 @@ iOS シミュレータに架空の連絡先と記念日を入れ、Maestro で�
 
 - ウィジェットは3つ。次の誕生日と記念日、経過日数（記念日を選べ、写真か記念日の色を背景にする）、今日の暦。スタンバイには、ホーム画面の小さいものが使われる。
 - 日数や暦の計算を Swift に書き直さないよう、アプリが45日分を日ごとの文にして渡す（`src/widget/widgetData.ts`）。ウィジェットは、その日の分を選んで出すだけ。次の予定は、45日のどの日から見ても1年先まで出せるように渡す。60件まで。45日を過ぎると、経過日数と暦は、アプリを開くよう案内する。経過日数で選べる記念日は、お気に入りを優先して200件まで。次の予定は、45日のどの日に見ても3件を出せるように足すので、60件を少し超えることがある。
-- 渡す場所はキーチェーン。無料の Apple ID と Sideloadly では、署名の後に App Group が残らず使えなかった（2027-01-01 に実機で確認）。キーチェーンは、署名で付いた名前を `embedded.mobileprovision` から読めば、両方から使える（`SharedGroup.swift`）。同じファイルを `targets/widget/` と `modules/shared-store/ios/` に置き、同じ内容かをテストで確かめる。
-- App Group の宣言は、動くことを実機で確かめた署名の組み合わせを変えないために残している。コードでは使わない。
-- キーチェーンの内容は、アプリを削除しても残ることがある。同じチームで署名したほかのアプリからも読めうる。そのため、誕生日と記念日は設定で選んだときだけ渡し、オフにするか全データを削除すると消す。ほかの端末には移らない設定で書く。
+- 渡す場所はキーチェーン。`SharedGroup.swift` で [App Group の名前をアクセスグループに使う](https://developer.apple.com/documentation/security/sharing-access-to-keychain-items-among-a-collection-of-apps)。読み書き・列挙・削除に毎回明示する。プロファイルの解析も既定グループの推測も行わない。
+- 両 App ID と配布用プロファイルに同じ App Group が必要。設定と Swift の一致はテストで、署名後の本体と拡張の権限はワークフローで確かめる。実機での共有とロック中の読み取りは未確認。
+- キーチェーンの内容は、アプリを削除しても残ることがある。同じ App Group に参加するほかのアプリからも読める。そのため、誕生日と記念日は設定で選んだときだけ渡し、オフにするか全データを削除すると消す。ほかの端末には移らない設定で書く。
 - 写真は480ピクセルの正方形に切り出し、お気に入りを優先して10枚まで渡す。名前に写真と位置のハッシュを入れ、変わったものだけを作り直す。
 - **ロック画面で名前を伏せる**：既定はオン。名前、題名、年齢の代わりに、誕生日か記念日かだけを出す。日数の前の言葉も、名前を含むことがあるので外す。`privacySensitive` も付けているので、iOS の設定でロック中の表示を止めることもできる。
 - 人、記念日、設定、日付が変わったときと、バックグラウンドでの補充のときに書き直す。内容が同じなら描き直しを頼まない。読めない内容があれば、今のものを残す。
 - **ショートカット**（`plugins/TodayShortcut.swift`）：「今日の節目」は、今日か次の節目を、アプリを開かずに答える。45日分の答えの文を、アプリの中だけに保存しておく。ウィジェットの設定にはよらない。名前を含むので、ロック中は解除を求める。
 - ショートカットの題名の日本語は `locales/ja.json`、Siri への言い方は `plugins/withShortcuts.js`、ウィジェットの文言は `targets/widget/*.lproj` にある。IPA のビルドで、対象に入ったかを確かめる。
 
-### 暗号の申告 (App Store に出す場合)
+### 暗号の申告
+
+TestFlight に送ったときも、App Store Connect で質問される。
 
 - 使っている暗号は、バックアップの PBKDF2 と AES-256-GCM だけで、どちらも iOS 標準の CommonCrypto と CryptoKit のもの。独自の暗号も、暗号のライブラリも入れていない。
 - Apple の[説明](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)では、OS に組み込まれた暗号の利用は、ふつう書類の提出が免除される。これに従えば `ITSAppUsesNonExemptEncryption` は `NO` になり、`app.json` では `ios.config.usesNonExemptEncryption: false` と書く。
-- 免除でも、米国政府への年末の自己分類の報告が要ることがある。申告は提出する人の責任になるので、出すと決めたときに App Store Connect の質問で確かめてから書く。今は入れていない。
+- 免除でも、米国政府への年末の自己分類の報告が要ることがある。申告は提出する人の責任になるので、App Store Connect の質問で確かめてから書く。今は入れていないので、ビルドを送るたびに質問に答える。
 
 ### 既知の制約
 

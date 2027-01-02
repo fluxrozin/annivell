@@ -16,6 +16,11 @@
     },
     "ios": {
       "bundleIdentifier": "com.hitokoyomi.app",
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
+      },
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false

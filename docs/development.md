@@ -44,6 +44,14 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 
 `ios/` は毎回生成するため、リポジトリに含めない。ネイティブ設定は `app.json` で変更する。
 
+### アプリアイコン
+
+`app.json` の [`ios.icon`](https://docs.expo.dev/versions/v58.0.0/config/app/#icon-1) に、1024×1024 ピクセルの PNG を3枚指定する。[Apple の手引き](https://developer.apple.com/documentation/xcode/configuring-your-app-icon)に沿って、ホーム画面の表示に合わせて使い分ける。
+
+- 標準の `assets/icon.png` は生成りの背景。共通の `icon` にも同じ画像を指定する。
+- ダークの `assets/icon-dark.png` はカレンダーの外側を透明にする。
+- 色合い調整用の `assets/icon-tinted.png` はダーク版を黒い背景に重ねてグレースケールに変換する。
+
 ### Xcode と iOS SDK
 
 - 配布と撮影は GitHub Actions の [xcode-27](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) で行う。`scripts/select-xcode.sh` で Xcode 27.2 と iOS 27.2 SDK を指定する。更新時はランナーに同じ版のシミュレータがあることも確認する。撮影用のキャッシュは Xcode のビルドごとに分ける。

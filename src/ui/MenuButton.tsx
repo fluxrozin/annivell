@@ -1,6 +1,7 @@
 import { requireNativeView } from 'expo';
-import type { StyleProp, ViewStyle } from 'react-native';
+import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
+import { ControlRow } from './Rows.tsx';
 import { useTheme } from './theme.ts';
 
 export type MenuSection = Readonly<{
@@ -14,6 +15,8 @@ type NativeProps = Readonly<{
   symbol: string;
   label: string;
   color: string;
+  /** 設定の行に重ねる。記号とメニューを右端に寄せる */
+  trailing?: boolean;
   sections: readonly Readonly<{ title: string; folded: boolean; options: readonly Readonly<{ id: string; label: string; selected: boolean }>[] }>[];
   onSelectOption: (event: { nativeEvent: { id: string } }) => void;
   style: StyleProp<ViewStyle>;
@@ -49,3 +52,34 @@ export function MenuButton({ label, filtering = false, sections }: Readonly<{
     />
   );
 }
+
+/** 今の値を右に出し、行を押すと iOS 標準のメニューから1つを選ぶ行。 */
+export function MenuRow<T extends string>({ label, options, value, onChange }: Readonly<{
+  label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void;
+}>) {
+  const { secondary } = useTheme();
+  const current = options.find(([key]) => key === value)?.[1] ?? '';
+  return (
+    <ControlRow label={label}>
+      <Text accessibilityElementsHidden style={[styles.value, { color: secondary }]}>{current}</Text>
+      <NativeMenuButton
+        trailing
+        symbol="chevron.up.chevron.down"
+        label={`${label}, ${current}`}
+        color={secondary}
+        sections={[{ title: '', folded: false, options: options.map(([id, text]) => ({ id, label: text, selected: id === value })) }]}
+        onSelectOption={({ nativeEvent }) => {
+          const chosen = options.find(([key]) => key === nativeEvent.id);
+          if (chosen) onChange(chosen[0]);
+        }}
+        style={styles.overRow}
+      />
+    </ControlRow>
+  );
+}
+
+const styles = StyleSheet.create({
+  // 右の余白は、重ねたボタンが描く上下の矢印の分。
+  value: { flexShrink: 1, marginLeft: 'auto', paddingRight: 20, fontSize: 17 },
+  overRow: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 16 },
+});

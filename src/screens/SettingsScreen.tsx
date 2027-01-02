@@ -13,13 +13,14 @@ import { useMissingPeople } from '../contacts/useMissingPeople.ts';
 import { diffDays, localToday } from '../domain/date/index.ts';
 import type { Strings } from '../i18n/strings.ts';
 import { useNotifications } from '../notifications/NotificationsProvider.tsx';
-import { anyNotice, usesWidgets, type Appearance } from '../settings/settings.ts';
+import { anyNotice, usesWidgets } from '../settings/settings.ts';
 import { useSettings } from '../settings/SettingsProvider.tsx';
 import { AccentPicker } from '../ui/AccentPicker.tsx';
 import { personName } from '../ui/format.ts';
+import { MenuRow } from '../ui/MenuButton.tsx';
 import { PageScroll } from '../ui/PageScroll.tsx';
 import { PersonPicker } from '../ui/PersonPicker.tsx';
-import { ChoiceRow, Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
+import { Group, LinkRow, NavigationRow, SwitchRow, ValueRow } from '../ui/Rows.tsx';
 import { useWidgetUpdateStatus } from '../widget/updateStatus.ts';
 
 export function SettingsScreen() {
@@ -54,7 +55,6 @@ export function SettingsScreen() {
       },
     },
   ]);
-  const appearances: [Appearance, string][] = [['system', s.followDevice], ['light', s.light], ['dark', s.dark]];
 
   return (
     <>
@@ -120,13 +120,14 @@ export function SettingsScreen() {
             : <LinkRow label={s.openSettings} onPress={() => void Linking.openSettings()} />}
         </Group>
 
-        <Group title={s.appearance}>
-          {appearances.map(([appearance, text]) => (
-            <ChoiceRow key={appearance} label={text} selected={settings.appearance === appearance} onPress={() => update({ appearance })} />
-          ))}
+        <Group title={s.accentColor}>
+          <AccentPicker />
+          <MenuRow
+            label={s.appearance}
+            options={[['system', s.system], ['light', s.light], ['dark', s.dark]]}
+            value={settings.appearance} onChange={(appearance) => update({ appearance })}
+          />
         </Group>
-
-        <Group title={s.accentColor}><AccentPicker /></Group>
 
         <Group title={s.data} footer={s.eraseNote}>
           <NavigationRow label={s.backup} value={last ? s.sinceBackup(Math.max(0, diffDays(localToday(() => last), today))) : s.neverBackedUp} onPress={() => router.push('/settings/backup')} />

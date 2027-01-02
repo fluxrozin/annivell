@@ -36,7 +36,7 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 - `targets/widget/`：ウィジェット（Swift）。`@bacons/apple-targets` が、プロジェクトの生成時に対象として加える
 - `modules/shared-store/`：ウィジェットと共有するキーチェーンへの読み書き（Swift）
 - `plugins/`：ショートカット（Swift）を、アプリ本体の対象に入れる設定
-- `modules/menu-button/`：一覧の右上のメニュー（Swift）。標準の `Stack.Toolbar.Menu` は、メニューの外をタップすると下の行まで反応するため、開いている間だけ画面を透明な覆いで守る
+- `modules/menu-button/`：一覧の右上のメニューと、設定の「外観」の行のメニュー（Swift）。標準の `Stack.Toolbar.Menu` は、メニューの外をタップすると下の行まで反応するため、開いている間だけ画面を透明な覆いで守る
 - `.github/workflows/check.yml`：ネイティブ部品の版、型、書き方、テストの確認。プッシュのたびに動き、IPA のビルドの前にも動く
 - `.github/workflows/ios-testflight.yml`：配布用の署名と、App Store Connect への送信（手動実行のみ）
 - `.github/workflows/testflight-status.yml`：送信後の Apple 側の処理状況と内部テストの照会（手動実行のみ）

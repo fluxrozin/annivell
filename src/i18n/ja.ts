@@ -465,8 +465,8 @@ export const ja = {
   recordContentNeeded: 'メモを書くか、写真を選んでください。',
   deleteFailed: '削除できませんでした',
 
-  followDevice: 'iPhone の設定に合わせる',
   appearance: '外観',
+  system: 'システム',
   light: 'ライト',
   dark: 'ダーク',
   accentColor: 'テーマカラー',

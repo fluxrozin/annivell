@@ -7,6 +7,8 @@ final class MenuButtonView: ExpoView {
   var symbol = ""
   var label = ""
   var color: UIColor?
+  /// 設定の行に重ねて使う。記号とメニューを右端に寄せる。
+  var trailing = false
   var sections: [MenuSection] = []
 
   private let button = ShieldedMenuButton(type: .system)
@@ -20,7 +22,11 @@ final class MenuButtonView: ExpoView {
   }
 
   func update() {
-    let size = UIImage.SymbolConfiguration(pointSize: 17, weight: .regular, scale: .large)
+    let size = trailing
+      ? UIImage.SymbolConfiguration(pointSize: 13, weight: .medium)
+      : UIImage.SymbolConfiguration(pointSize: 17, weight: .regular, scale: .large)
+    button.contentHorizontalAlignment = trailing ? .trailing : .center
+    button.opensMenuAtTrailingEdge = trailing
     button.setImage(UIImage(systemName: symbol, withConfiguration: size), for: .normal)
     button.tintColor = color
     button.accessibilityLabel = label
@@ -38,7 +44,14 @@ final class MenuButtonView: ExpoView {
 /// iOS のメニューは、外側のタップで閉じるとき、そのタップを下の画面にも渡す。
 /// 開いている間だけ画面全体に透明な覆いを置き、外側のタップを閉じる操作だけにする。
 private final class ShieldedMenuButton: UIButton {
+  var opensMenuAtTrailingEdge = false
   private var shield: UIView?
+
+  override func menuAttachmentPoint(for configuration: UIContextMenuConfiguration) -> CGPoint {
+    guard opensMenuAtTrailingEdge else { return super.menuAttachmentPoint(for: configuration) }
+    let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+    return CGPoint(x: isRightToLeft ? bounds.minX : bounds.maxX, y: bounds.maxY)
+  }
 
   override func contextMenuInteraction(
     _ interaction: UIContextMenuInteraction,

@@ -461,8 +461,8 @@ export const en: Strings = {
   recordContentNeeded: 'Write a note or choose a photo.',
   deleteFailed: 'Couldn’t delete',
 
-  followDevice: 'Match iPhone',
   appearance: 'Appearance',
+  system: 'System',
   light: 'Light',
   dark: 'Dark',
   accentColor: 'Theme color',

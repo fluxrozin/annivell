@@ -16,6 +16,9 @@ public final class MenuButtonModule: Module {
       Prop("color") { (view, color: UIColor?) in
         view.color = color
       }
+      Prop("trailing") { (view, trailing: Bool?) in
+        view.trailing = trailing ?? false
+      }
       Prop("sections") { (view, sections: [MenuSection]) in
         view.sections = sections
       }

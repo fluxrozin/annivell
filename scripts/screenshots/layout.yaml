@@ -5,8 +5,10 @@ appId: com.hitokoyomi.app
     permissions:
       contacts: allow
 - extendedWaitUntil:
-    visible: '田中 ?陽太.*'
-    timeout: 60000
+    visible:
+      id: person-row
+      index: 0
+    timeout: 120000
 - waitForAnimationToEnd
 - takeScreenshot: birthdays
 - tapOn: 記念日

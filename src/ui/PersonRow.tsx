@@ -29,6 +29,7 @@ export const PersonRow = memo(function PersonRow({ person, name, showPhoto, onPr
   return (
     <ListRow
       {...row}
+      testID="person-row"
       leading={showPhoto && <Avatar person={person} size={avatar(44)} showPhoto />}
       title={name}
       onPress={() => onPress(person.id)}

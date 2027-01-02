@@ -7,6 +7,7 @@ import { useTheme } from './theme.ts';
 import { useTextScale } from './useTextScale.ts';
 
 type Props = Readonly<{
+  testID?: string;
   /** 左端に出す写真など */
   leading?: ReactNode;
   title: string;
@@ -27,7 +28,7 @@ type Props = Readonly<{
 }>;
 
 /** 一覧の1行。画面の幅に対して文字が大きいときは、右側の値を下へ回す。 */
-export function ListRow({ leading, title, detail, value, note, highlighted = false, favorite = false, onPress, onMenu: menu, swipe, selected }: Props) {
+export function ListRow({ testID, leading, title, detail, value, note, highlighted = false, favorite = false, onPress, onMenu: menu, swipe, selected }: Props) {
   const { s } = useSettings().i18n;
   const theme = useTheme();
   const { space, stacked } = useTextScale();
@@ -39,6 +40,7 @@ export function ListRow({ leading, title, detail, value, note, highlighted = fal
   );
   const row = (
     <Pressable
+      testID={testID}
       accessible
       accessibilityRole={selecting ? 'checkbox' : 'button'}
       accessibilityState={selecting ? { checked: selected } : undefined}

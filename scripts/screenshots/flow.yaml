@@ -1,12 +1,14 @@
-# 画面を順に開いて撮る。文字は正規表現で、読み上げ用のラベル（「名前, 日付, …」）全体と比べる。
+# 架空の連絡先は誕生日順。先頭が今日、2行目が3日後の人物。
 appId: com.hitokoyomi.app
 ---
 - launchApp:
     permissions:
       contacts: allow
 - extendedWaitUntil:
-    visible: '佐藤 ?花.*'
-    timeout: 60000
+    visible:
+      id: person-row
+      index: 1
+    timeout: 120000
 - waitForAnimationToEnd
 - takeScreenshot: birthdays
 
@@ -32,7 +34,9 @@ appId: com.hitokoyomi.app
 - takeScreenshot: anniversaries
 
 - tapOn: 誕生日
-- tapOn: '佐藤 ?花.*'
+- tapOn:
+    id: person-row
+    index: 1
 - extendedWaitUntil:
     visible: '誕生石.*'
     timeout: 20000
@@ -43,7 +47,9 @@ appId: com.hitokoyomi.app
     permissions:
       contacts: allow
 - extendedWaitUntil:
-    visible: '佐藤 ?花.*'
+    visible:
+      id: person-row
+      index: 1
     timeout: 60000
 - tapOn: カレンダー
 - extendedWaitUntil:

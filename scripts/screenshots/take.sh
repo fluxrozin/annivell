@@ -66,4 +66,5 @@ if [ "$result" -ne 0 ]; then
   xcrun simctl io "$device" screenshot "$output/failed.png" || true
   exit "$result"
 fi
-for name in birthdays anniversaries anniversary person calendar check-birthdates check-settings check-bright check-pastel; do test -s "$output/$name.png"; done
+for name in birthdays anniversaries anniversary person calendar check-birthdates check-settings check-bright check-pastel \
+  check-appearance check-appearance-menu check-appearance-dark; do test -s "$output/$name.png"; done

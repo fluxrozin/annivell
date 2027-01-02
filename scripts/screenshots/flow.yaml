@@ -80,3 +80,28 @@ appId: com.hitokoyomi.app
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: check-pastel
+
+# 設定の「外観」の行と、押して開くメニュー、選んだ後の画面を確認する
+- launchApp:
+    permissions:
+      contacts: allow
+- tapOn: 設定
+- scrollUntilVisible:
+    element: '外観, システム'
+    direction: DOWN
+    centerElement: true # タブバーに隠れない位置まで送る
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: check-appearance
+- tapOn: '外観, システム'
+- extendedWaitUntil:
+    visible: ダーク
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: check-appearance-menu
+- tapOn: ダーク
+- extendedWaitUntil:
+    visible: '外観, ダーク'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: check-appearance-dark

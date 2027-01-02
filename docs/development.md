@@ -79,7 +79,7 @@ npm test
 
 1. 下の Secrets を GitHub のリポジトリに登録する（最初と、作り直したときだけ）
 2. GitHub の Actions →「iOS TestFlight」→ Run workflow。初回は送信をオフにして署名と IPA の検査まで試す。送信するときは、合格した変更内容で送信をオンにして新たに実行する。実行ごとに別のビルドになる
-3. App Store Connect の TestFlight で処理が終わるのを待ち、暗号の質問に答える（「暗号の申告」を参照）
+3. App Store Connect の TestFlight で処理が終わるのを待つ。暗号の質問は、`app.json` の申告で省く（「暗号の申告」を参照）
 4. 「内部テスト」のグループに自分を入れ、ビルドが配られていなければグループに足す
 5. iPhone の TestFlight アプリから入れる
 
@@ -106,7 +106,7 @@ npm test
 
 Actions の「TestFlight status」を `main` で実行し、送信したビルド番号（例 `6`）を入力する。旧形式の番号（例 `4.1`）も使える。`app.json` と同じアプリ・版の[ビルドを照会](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-builds)する。送信用の API キーを使い、読み取りだけに絞った短時間の[トークン](https://developer.apple.com/documentation/appstoreconnectapi/generating-tokens-for-api-requests)で問い合わせる。ログには処理状態と内部グループへの割り当ての有無だけを出す。個々のテスターの参加状況は調べない。
 
-一覧にまだないときや処理中のときは、時間を置いて照会だけをやり直す。暗号の回答待ちなら App Store Connect で確認する。照会が成功しても配布できるとは限らない。送信、申告、グループの変更は行わない。
+一覧にまだないときや処理中のときは、時間を置いて照会だけをやり直す。暗号の回答待ち（`MISSING_EXPORT_COMPLIANCE`）なら、申告が入っていないビルドなので App Store Connect で答える。照会が成功しても配布できるとは限らない。送信、申告、グループの変更は行わない。
 
 ## スクリーンショットを撮り直す
 
@@ -287,11 +287,12 @@ iOS シミュレータに架空の連絡先と記念日を入れ、Maestro で�
 
 ### 暗号の申告
 
-TestFlight に送ったときも、App Store Connect で質問される。
+書類の提出が要る暗号は使っていないと、`app.json` の `ios.config.usesNonExemptEncryption: false` で申告する（2027-01-02 に決定）。Info.plist の `ITSAppUsesNonExemptEncryption` が `NO` になり、[ビルドを送るたびの質問](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance)に答えなくてよくなる。
 
 - 使っている暗号は、バックアップの PBKDF2 と AES-256-GCM だけで、どちらも iOS 標準の CommonCrypto と CryptoKit のもの。独自の暗号も、暗号のライブラリも入れていない。
-- Apple の[説明](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)では、OS に組み込まれた暗号の利用は、ふつう書類の提出が免除される。これに従えば `ITSAppUsesNonExemptEncryption` は `NO` になり、`app.json` では `ios.config.usesNonExemptEncryption: false` と書く。
-- 免除でも、米国政府への年末の自己分類の報告が要ることがある。申告は提出する人の責任になるので、App Store Connect の質問で確かめてから書く。今は入れていないので、ビルドを送るたびに質問に答える。
+- Apple の[説明](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)では、OS に組み込まれた暗号の利用は、ふつう書類の提出が免除される。
+- 暗号の使い方を変えたり、暗号を含むライブラリを足したりするときは、送る前に申告を見直す。申告は提出する人の責任になる。
+- 免除でも、米国政府への年末の自己分類の報告が要ることがある。報告の要否と、フランスで配信する場合の扱いは確かめていない。
 
 ### 既知の制約
 

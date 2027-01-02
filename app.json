@@ -17,6 +17,9 @@
     "ios": {
       "bundleIdentifier": "com.hitokoyomi.app",
       "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "UIPrefersShowingLanguageSettings": true,

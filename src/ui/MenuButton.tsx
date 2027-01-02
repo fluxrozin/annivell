@@ -1,8 +1,8 @@
 import { requireNativeView } from 'expo';
-import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { ControlRow } from './Rows.tsx';
 import { useTheme } from './theme.ts';
+import { useTextScale } from './useTextScale.ts';
 
 export type MenuSection = Readonly<{
   title: string;
@@ -57,28 +57,37 @@ export function MenuButton({ label, filtering = false, sections }: Readonly<{
 export function MenuRow<T extends string>({ label, options, value, onChange }: Readonly<{
   label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void;
 }>) {
-  const { secondary } = useTheme();
+  const { text, secondary } = useTheme();
+  const { space } = useTextScale();
   const current = options.find(([key]) => key === value)?.[1] ?? '';
   return (
-    <ControlRow label={label}>
-      <Text accessibilityElementsHidden style={[styles.value, { color: secondary }]}>{current}</Text>
+    <View style={[styles.row, { paddingVertical: space(10) }]}>
+      {/* 読み上げは、重ねたボタンに任せる。 */}
+      <View accessibilityElementsHidden style={styles.line}>
+        <Text style={[styles.label, { color: text }]}>{label}</Text>
+        <Text style={[styles.value, { color: secondary }]}>{current}</Text>
+      </View>
       <NativeMenuButton
         trailing
         symbol="chevron.up.chevron.down"
         label={`${label}, ${current}`}
         color={secondary}
-        sections={[{ title: '', folded: false, options: options.map(([id, text]) => ({ id, label: text, selected: id === value })) }]}
+        sections={[{ title: '', folded: false, options: options.map(([id, name]) => ({ id, label: name, selected: id === value })) }]}
         onSelectOption={({ nativeEvent }) => {
           const chosen = options.find(([key]) => key === nativeEvent.id);
           if (chosen) onChange(chosen[0]);
         }}
         style={styles.overRow}
       />
-    </ControlRow>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // 折り返す行に直接 minHeight を付けると、余りが下に付いて文字が上へずれる。外側の枠で中央にそろえる。
+  row: { justifyContent: 'center', paddingHorizontal: 16, minHeight: 48 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  label: { flexShrink: 1, fontSize: 17 },
   // 右の余白は、重ねたボタンが描く上下の矢印の分。
   value: { flexShrink: 1, marginLeft: 'auto', paddingRight: 20, fontSize: 17 },
   overRow: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 16 },

@@ -16,7 +16,7 @@
 - [ ] App Store Connect で最新の契約と、`com.hitokoyomi.app` の[アプリレコード](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)の有無を確認する。未作成の場合は名称、主言語、SKU、アクセス範囲を決め、作成の承認を得る。[開発手順](development.md)にある Secrets 7件の登録名は確認済み。API キーの送信権限は送信時に確認する。
 - [ ] 公開ログに証明書名、チーム ID、プロファイルや送信結果の生ログが出ないことを確認する。[自動マスクには限界がある](https://docs.github.com/en/actions/reference/security/secure-use)。署名済みファイルは成果物にしない。
 - [ ] 両プロファイルのチーム、対象 ID、App Group の許可を確認する。ウィジェットは [App Group 名をキーチェーンに明示](https://developer.apple.com/documentation/security/sharing-access-to-keychain-items-among-a-collection-of-apps)する。
-- [ ] `main` にワークフローと対象の変更がそろっていることを確かめる。[手動実行には既定ブランチ上の定義が必要](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)。先に送信をオフにして署名と検査まで試す。
+- [ ] `main` にワークフローと対象の変更がそろい、送信対象のコミットで「CI」が成功したことを確かめる。[手動実行には既定ブランチ上の定義が必要](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)。先に送信をオフにして署名と検査まで試す。
 
 ## 2. 0.9.0 で内部配布を試す
 

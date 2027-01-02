@@ -37,10 +37,11 @@ iPhone の連絡先にある誕生日と、自分で登録した大切な日を�
 - `modules/shared-store/`：ウィジェットと共有するキーチェーンへの読み書き（Swift）
 - `plugins/`：ショートカット（Swift）を、アプリ本体の対象に入れる設定
 - `modules/menu-button/`：一覧の右上のメニューと、設定の「外観」の行のメニュー（Swift）。標準の `Stack.Toolbar.Menu` は、メニューの外をタップすると下の行まで反応するため、開いている間だけ画面を透明な覆いで守る
-- `.github/workflows/check.yml`：ネイティブ部品の版、型、書き方、テストの確認。プッシュのたびに動き、IPA のビルドの前にも動く
+- `.github/workflows/check.yml`：作業ブランチへのプッシュ、CI と IPA ビルドの基本検査。スクリプトの構文、ネイティブ部品の版、型、書き方、単体テストを確認する
+- `.github/workflows/ci.yml`：`main` へのプッシュ、プルリクエストと手動実行で、基本検査と iOS の検査を行う
 - `.github/workflows/ios-testflight.yml`：配布用の署名と、App Store Connect への送信（手動実行のみ）
 - `.github/workflows/testflight-status.yml`：送信後の Apple 側の処理状況と内部テストの照会（手動実行のみ）
-- `.github/workflows/screenshots.yml`：README 用のスクリーンショットの撮影（手動実行のみ）
+- `.github/workflows/screenshots.yml`：CI から呼び出すシミュレータでの検査と、単独で実行できる手動撮影
 
 `ios/` は毎回生成するため、リポジトリに含めない。ネイティブ設定は `app.json` で変更する。
 
@@ -86,7 +87,7 @@ npm test
 有料の Apple Developer Program の証明書で署名し、App Store Connect に送って、内部テスターとして入れる。Secrets は登録済み（2027-01-01）。署名と検査だけの実行では、送信用の API キーは使わない。
 
 1. 下の Secrets を GitHub のリポジトリに登録する（最初と、作り直したときだけ）
-2. GitHub の Actions →「iOS TestFlight」→ Run workflow。初回は送信をオフにして署名と IPA の検査まで試す。送信するときは、合格した変更内容で送信をオンにして新たに実行する。実行ごとに別のビルドになる
+2. GitHub の Actions →「iOS TestFlight」→ Run workflow。初回は送信をオフにして署名と IPA の検査まで試す。送信するときは、`main` で同じコミットの「CI」が成功した後に、送信をオンにして新たに実行する。「Check」だけの成功では送信できない。実行ごとに別のビルドになる
 3. App Store Connect の TestFlight で処理が終わるのを待つ。暗号の質問は、`app.json` の申告で省く（「暗号の申告」を参照）
 4. 「内部テスト」のグループに自分を入れ、ビルドが配られていなければグループに足す
 5. iPhone の TestFlight アプリから入れる
@@ -116,16 +117,24 @@ Actions の「TestFlight status」を `main` で実行し、送信したビル�
 
 一覧にまだないときや処理中のときは、時間を置いて照会だけをやり直す。暗号の回答待ち（`MISSING_EXPORT_COMPLIANCE`）なら、申告が入っていないビルドなので App Store Connect で答える。照会が成功しても配布できるとは限らない。送信、申告、グループの変更は行わない。
 
+## CI での画面確認
+
+「CI」では毎回シミュレータ向けにビルドする。Expo の prebuild 後に `scripts/screenshots/add-ui-tests.cjs` でテスト用ターゲットとスキームを追加する。配布用のビルドには追加しない。
+
+- iPhone 17 で日本語と英語の4タブを開き、Apple の[アクセシビリティ監査](https://developer.apple.com/documentation/xcuiautomation/xcuiaccessibilityaudittype)でタップ領域、属性、文字の切れを確認する。監査に失敗しても撮影は試み、CI は失敗として扱う。
+- Maestro で一覧の全選択と解除、詳細画面や設定への移動などを確認する。通常の撮影に加えて、高コントラストと最大文字の画像も残す。
+- Actions から「CI」を手動で実行すると、iPhone SE（第3世代）のライトと iPhone 18 Pro Max のダークでも、標準文字と最大文字で誕生日、記念日、設定を撮る。成果物 `screenshots` の `small` と `large` に入る。画像の確認は目視で行い、VoiceOver の操作感は実機で確かめる。
+
 ## スクリーンショットを撮り直す
 
-1. GitHub の Actions →「Screenshots」→ Run workflow で、ライトかダークを選ぶ
+1. GitHub の Actions →「Screenshots」→ Run workflow で、機種、外観、最大文字の有無を選ぶ。README 用には iPhone 17 の標準文字を使う。最大文字では誕生日、記念日、設定の3枚を撮る
 2. 完了後、成果物の `screenshots` をダウンロードし、確認用の `check-` で始まる画像を除いて幅603ピクセルに縮小して `docs/screenshots/` に置く
 
-iOS シミュレータに架空の連絡先と記念日を入れ、Maestro で画面を開いて撮る（`scripts/screenshots/`）。撮影は約12分。アプリの中身が前回と違うときは、ビルドに約10分が加わる。
+iOS シミュレータに架空の連絡先と記念日を入れ、Maestro で画面を開いて撮る（`scripts/screenshots/`）。単独撮影では前回と同じアプリのビルドを再利用できる。CI と単独撮影の画像は14日間保管する。
 
 - 人物と記念日は `demo.ts` で変える。日付は撮影日から逆算する。記念日の写真は `photos/`、連絡先の写真は `people/` に置く。どちらも架空のもの（模擬写真とイラスト）。
 - 撮る画面は `flow.yaml` で変える。画面の文言を変えたら、ここも合わせる。ライトとダークで、4タブの選択状態と、夕景・明るいイラスト・写真なしの3通りの全画面を確認できる。設定の「外観」は、行、開いたメニュー、ダークを選んだ後の3枚を撮る。
-- 失敗したときは、最後の画面が `failed.png` として成果物に入る。
+- 最大文字などの確認用の操作は `layout.yaml` にある。Maestro が失敗したときは、途中までの画像と最後の画面（`failed.png`）を残す。
 
 ## 実装済みの機能
 

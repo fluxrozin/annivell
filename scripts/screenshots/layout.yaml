@@ -1,0 +1,23 @@
+# 小さい画面で文字を最大にしても、画面内に必ずある項目を待つ。
+appId: com.hitokoyomi.app
+---
+- launchApp:
+    permissions:
+      contacts: allow
+- extendedWaitUntil:
+    visible: '田中 ?陽太.*'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: birthdays
+- tapOn: 記念日
+- extendedWaitUntil:
+    visible: '今の会社に入った日.*'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: anniversaries
+- tapOn: 設定
+- extendedWaitUntil:
+    visible: '通知.*'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: settings

@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+  app:
+    uses: ./.github/workflows/screenshots.yml
+    with:
+      audit: true
+      layout: ${{ github.event_name == 'workflow_dispatch' }}

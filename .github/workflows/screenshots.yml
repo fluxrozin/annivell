@@ -1,8 +1,15 @@
-# iOS シミュレータに架空の連絡先と記念日を入れ、README 用のスクリーンショットを撮る。
-# 結果は成果物として出すだけで、リポジトリは変えない。macOS ランナーを使うので、手動実行に限る。
+# 架空のデータだけを使う。署名や配布は ios-testflight.yml で手動実行する。
 name: Screenshots
 
 on:
+  workflow_call:
+    inputs:
+      audit:
+        type: boolean
+        required: true
+      layout:
+        type: boolean
+        required: true
   workflow_dispatch:
     inputs:
       appearance:
@@ -10,6 +17,15 @@ on:
         type: choice
         options: [light, dark]
         default: light
+      device:
+        description: 機種
+        type: choice
+        options: [iPhone 17, iPhone SE (3rd generation), iPhone 18 Pro Max]
+        default: iPhone 17
+      largest:
+        description: 文字を最大にして主要画面を撮影する
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,33 +36,42 @@ jobs:
     timeout-minutes: 75
     env:
       TZ: Asia/Tokyo
-      APPEARANCE: ${{ inputs.appearance }}
+      APPEARANCE: ${{ inputs.appearance || 'light' }}
+      DEVICE: ${{ inputs.device || 'iPhone 17' }}
+      AUDIT: ${{ inputs.audit }}
       MAESTRO_VERSION: 2.14.0
       MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
       MAESTRO_CLI_NO_ANALYTICS: 1
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - id: xcode
         run: bash scripts/select-xcode.sh
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      # アプリの中身が同じなら、前にビルドしたものを使い、撮影だけをやり直す。
+      # 手動撮影ではアプリを再利用できる。自動検査ではテスト用のビルドも毎回行う。
       - uses: actions/cache/restore@v6
+        if: ${{ !inputs.audit }}
         id: app
         with:
           path: Hitokoyomi.app
-          key: simulator-app-${{ steps.xcode.outputs.build }}-${{ hashFiles('package-lock.json', 'app.json', 'tsconfig.json', 'src/**', 'modules/**', 'assets/**', 'locales/**', 'targets/**', 'plugins/**') }}
+          key: simulator-app-${{ steps.xcode.outputs.build }}-${{ hashFiles('package*.json', 'app.json', 'index.ts', 'tsconfig.json', 'src/**', 'modules/**', 'assets/**', 'locales/**', 'targets/**', 'plugins/**') }}
       - name: Build for the simulator
         if: steps.app.outputs.cache-hit != 'true'
         run: |
           npm ci
           npx expo prebuild --platform ios --no-install
+          build=(build -scheme Hitokoyomi)
+          if [ "$AUDIT" = true ]; then
+            node scripts/screenshots/add-ui-tests.cjs
+            build=(build-for-testing -scheme HitokoyomiCI)
+          fi
           (cd ios && pod install)
-          xcodebuild build \
+          xcodebuild "${build[@]}" \
             -workspace ios/Hitokoyomi.xcworkspace \
-            -scheme Hitokoyomi \
             -configuration Release \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
@@ -54,7 +79,7 @@ jobs:
             > xcodebuild.log 2>&1 || { grep -E 'error:' xcodebuild.log; tail -30 xcodebuild.log; exit 1; }
           cp -R build/Build/Products/Release-iphonesimulator/Hitokoyomi.app .
       - uses: actions/cache/save@v6
-        if: steps.app.outputs.cache-hit != 'true'
+        if: ${{ !inputs.audit && steps.app.outputs.cache-hit != 'true' }}
         with:
           path: Hitokoyomi.app
           key: ${{ steps.app.outputs.cache-primary-key }}
@@ -64,14 +89,27 @@ jobs:
           echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
-      - name: Take screenshots
+      - name: Test UI and take screenshots
+        env:
+          LARGEST: ${{ inputs.largest }}
         run: |
           sudo systemsetup -settimezone "$TZ" > /dev/null # シミュレータは Mac の時刻帯に従う
-          scripts/screenshots/take.sh Hitokoyomi.app screenshots
+          if [ "$LARGEST" = true ]; then
+            scripts/screenshots/take.sh Hitokoyomi.app screenshots largest
+          else
+            scripts/screenshots/take.sh Hitokoyomi.app screenshots
+          fi
+      - name: Check small and large layouts
+        if: ${{ !cancelled() && inputs.layout && hashFiles('Hitokoyomi.app/Info.plist') != '' }}
+        run: |
+          result=0
+          DEVICE="iPhone SE (3rd generation)" APPEARANCE=light scripts/screenshots/take.sh Hitokoyomi.app screenshots/small layout || result=$?
+          DEVICE="iPhone 18 Pro Max" APPEARANCE=dark scripts/screenshots/take.sh Hitokoyomi.app screenshots/large layout || result=$?
+          exit "$result"
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: screenshots
           path: screenshots
-          if-no-files-found: warn
-          retention-days: 7
+          if-no-files-found: error
+          retention-days: 14

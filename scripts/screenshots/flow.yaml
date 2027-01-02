@@ -10,6 +10,20 @@ appId: com.hitokoyomi.app
 - waitForAnimationToEnd
 - takeScreenshot: birthdays
 
+# 一括操作の開始と終了を確認し、データは変更しない。
+- tapOn: 選択
+- extendedWaitUntil:
+    visible: すべて選択
+    timeout: 20000
+- tapOn: すべて選択
+- assertVisible: すべて解除
+- tapOn: すべて解除
+- assertVisible: すべて選択
+- tapOn: 完了
+- extendedWaitUntil:
+    visible: 選択
+    timeout: 20000
+
 - tapOn: 記念日
 - extendedWaitUntil:
     visible: '出会った日.*'

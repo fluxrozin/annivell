@@ -1,10 +1,9 @@
-# プッシュのたびに、型、書き方、テスト、ネイティブ部品の版を確かめる。
-# TestFlight 用のビルドの前にも、ここを呼んで同じ確認をする。
+# main と PR では CI から呼ぶ。作業ブランチへのプッシュではこれだけを実行する。
 name: Check
 
 on:
   push:
-    branches: ['**']
+    branches-ignore: [main]
   workflow_call:
 
 permissions:
@@ -16,11 +15,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Check scripts
+        run: |
+          for script in scripts/*.sh scripts/screenshots/*.sh; do bash -n "$script"; done
+          for script in scripts/*.mjs scripts/screenshots/*.cjs; do node --check "$script"; done
       - run: npm run check:native
       - run: npm run typecheck
       - run: npm run lint
